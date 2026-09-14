@@ -56,9 +56,10 @@ The authorization response includes `iss` (RFC 9207).
 
 1. Use a maintained OIDC client library with discovery, for example `openid-client` for Node.js, Authlib for Python, or `jumbojett/openid-connect-php`.
 2. Configure the issuer, Client ID, Client secret, and redirect URI. Let the library verify the ID token (signature, `iss`, `aud`, `exp`, `nonce`) and use state and PKCE.
-3. Find the local user by `sub` if already linked, otherwise by `email`, then store `sub`. Decide what happens to users with no local account. Do not grant administrator rights based on the token: permissions inside the other system stay under its control.
-4. Start the session the same way a normal password login does.
+3. Find the local user by `sub` if already linked, otherwise by `email`, then store `sub`. Do not grant administrator rights based on the token: permissions inside the other system stay under its control.
+4. **Lenog's access grant is the approval.** For someone with no local account, create an active account with the system's lowest role and sign them in. Approve an existing pending account the same way. Accounts the system itself has rejected or disabled stay blocked.
+5. Start the session the same way a normal password login does, but make sessions started through Lenog expire after at most 1 day.
 
 ## Access removal
 
-Removing a user's access, or removing the system, stops Lenog from issuing new codes and tokens immediately. A session the user already has open on the other system continues until that system ends it, so keep the other system's session lifetime reasonable.
+Removing a user's access, or removing the system, stops Lenog from issuing new codes and tokens immediately. A session the user already has open on the other system continues until that system ends it, which is why sessions started through Lenog should last no more than 1 day.
