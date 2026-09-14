@@ -158,6 +158,47 @@ export interface Jwks {
   keys: JwksKeysItem[];
 }
 
+export type ImportUsersInputUsersItem = {
+  /** @maxLength 320 */
+  email: string;
+  /** @maxLength 150 */
+  fullName: string;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  passwordHash?: string | null;
+};
+
+export interface ImportUsersInput {
+  /**
+     * @minItems 1
+     * @maxItems 1000
+     */
+  users: ImportUsersInputUsersItem[];
+  grantSystemId?: number;
+}
+
+export type ImportUsersResultResultsItemOutcome = typeof ImportUsersResultResultsItemOutcome[keyof typeof ImportUsersResultResultsItemOutcome];
+
+
+export const ImportUsersResultResultsItemOutcome = {
+  created: 'created',
+  existing: 'existing',
+  skipped: 'skipped',
+  failed: 'failed',
+} as const;
+
+export type ImportUsersResultResultsItem = {
+  email: string;
+  outcome: ImportUsersResultResultsItemOutcome;
+  detail: string;
+};
+
+export interface ImportUsersResult {
+  results: ImportUsersResultResultsItem[];
+}
+
 export interface Message {
   message: string;
 }

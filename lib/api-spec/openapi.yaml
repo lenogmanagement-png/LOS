@@ -359,6 +359,33 @@
         }
       }
     },
+    "/admin/import-users": {
+      "post": {
+        "operationId": "importUsers",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportUsersInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Per-user import results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportUsersResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sso/jwks.json": {
       "get": {
         "operationId": "getSsoJwks",
@@ -767,6 +794,83 @@
             "items": {
               "type": "object",
               "additionalProperties": true
+            }
+          }
+        }
+      },
+      "ImportUsersInput": {
+        "type": "object",
+        "required": [
+          "users"
+        ],
+        "properties": {
+          "users": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1000,
+            "items": {
+              "type": "object",
+              "required": [
+                "email",
+                "fullName"
+              ],
+              "properties": {
+                "email": {
+                  "type": "string",
+                  "format": "email",
+                  "maxLength": 320
+                },
+                "fullName": {
+                  "type": "string",
+                  "maxLength": 150
+                },
+                "passwordHash": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 500
+                }
+              }
+            }
+          },
+          "grantSystemId": {
+            "type": "integer"
+          }
+        }
+      },
+      "ImportUsersResult": {
+        "type": "object",
+        "required": [
+          "results"
+        ],
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "email",
+                "outcome",
+                "detail"
+              ],
+              "properties": {
+                "email": {
+                  "type": "string"
+                },
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "created",
+                    "existing",
+                    "skipped",
+                    "failed"
+                  ]
+                },
+                "detail": {
+                  "type": "string"
+                }
+              }
             }
           }
         }

@@ -3,6 +3,7 @@ import healthRouter from "./health";
 import accountsRouter from "./accounts";
 import systemsRouter from "./systems";
 import oidcRouter from "./oidc";
+import importRouter from "./import";
 
 const router: IRouter = Router();
 
@@ -10,5 +11,6 @@ router.use(healthRouter);
 router.use(accountsRouter);
 router.use(systemsRouter);
 router.use(oidcRouter);
+router.use(importRouter);
 
 export default router;

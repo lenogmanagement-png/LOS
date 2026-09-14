@@ -5,9 +5,9 @@ import { db, accounts, resetRequests } from "@workspace/db";
 import { and, desc, eq, sql, TransactionRollbackError } from "drizzle-orm";
 import { CreateUserBody, RequestPasswordResetBody, ResolveResetRequestBody } from "@workspace/api-zod";
 import { requireAccount, requireAdmin, writeGuard } from "../middlewares/auth";
+import { titleCase } from "../lib/text";
 
 const router = Router();
-const titleCase = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase().replace(/(^|[\s'-])\p{L}/gu, char => char.toUpperCase());
 router.get("/me", requireAccount, (_req, res) => { res.json(res.locals.account); });
 router.get("/users", requireAccount, requireAdmin, async (_req, res) => {
   res.json(await db.select().from(accounts).orderBy(desc(accounts.createdAt)));

@@ -228,6 +228,34 @@ export const RotateSystemSecretResponse = zod.object({
 })
 
 
+export const importUsersBodyUsersItemEmailMax = 320;
+
+export const importUsersBodyUsersItemFullNameMax = 150;
+
+export const importUsersBodyUsersItemPasswordHashMax = 500;
+
+export const importUsersBodyUsersMax = 1000;
+
+
+
+export const ImportUsersBody = zod.object({
+  "users": zod.array(zod.object({
+  "email": zod.string().email().max(importUsersBodyUsersItemEmailMax),
+  "fullName": zod.string().max(importUsersBodyUsersItemFullNameMax),
+  "passwordHash": zod.string().max(importUsersBodyUsersItemPasswordHashMax).nullish()
+})).min(1).max(importUsersBodyUsersMax),
+  "grantSystemId": zod.number().int().optional()
+})
+
+export const ImportUsersResponse = zod.object({
+  "results": zod.array(zod.object({
+  "email": zod.string(),
+  "outcome": zod.enum(['created', 'existing', 'skipped', 'failed']),
+  "detail": zod.string()
+}))
+})
+
+
 export const GetSsoJwksResponse = zod.object({
   "keys": zod.array(zod.record(zod.string(), zod.unknown()))
 })

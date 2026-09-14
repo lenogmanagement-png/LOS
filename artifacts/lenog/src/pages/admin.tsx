@@ -27,6 +27,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { SystemsAdmin } from "@/components/systems-admin";
+import { ImportUsers } from "@/components/import-users";
 
 const createUserSchema = z.object({
   email: z.string().email("Valid email required"),
@@ -39,7 +40,7 @@ export default function Admin() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<"users" | "resets" | "systems">("users");
+  const [activeTab, setActiveTab] = useState<"users" | "resets" | "systems" | "import">("users");
   
   // Dialog state
   const [resolveDialogState, setResolveDialogState] = useState<{ 
@@ -181,9 +182,17 @@ export default function Admin() {
           >
             Systems
           </Button>
+          <Button
+            variant={activeTab === "import" ? "default" : "outline"}
+            onClick={() => setActiveTab("import")}
+            className={activeTab === "import" ? "bg-[#116952] text-white" : ""}
+          >
+            Import users
+          </Button>
         </div>
 
         {activeTab === "systems" && <SystemsAdmin users={users} />}
+        {activeTab === "import" && <ImportUsers />}
 
         {activeTab === "users" && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
