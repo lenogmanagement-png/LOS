@@ -290,7 +290,7 @@ export default function Admin() {
                     <TableRow key={req.id}>
                       <TableCell>{format(new Date(req.createdAt), 'MMM d, yyyy HH:mm')}</TableCell>
                       <TableCell>{req.email}</TableCell>
-                      <TableCell>{req.fullName}</TableCell>
+                      <TableCell>{req.fullName || <span className="text-muted-foreground">Not registered</span>}</TableCell>
                       <TableCell>
                         <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium capitalize
                           ${req.status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 

@@ -42,18 +42,22 @@ router.post("/reset-requests", writeGuard, rateLimit({
   message: { error: "Too many reset requests. Please try again in 15 minutes." },
 }), async (req, res) => {
   const parsed = RequestPasswordResetBody.safeParse(req.body);
-  if (!parsed.success) { res.status(400).json({ error: "Enter a valid work email and full name." }); return; }
+  if (!parsed.success) { res.status(400).json({ error: "Enter a valid work email." }); return; }
   const email = parsed.data.email.trim().toLowerCase();
-  const fullName = titleCase(parsed.data.fullName);
+  // Same response whether or not the email is registered, so the form can't be used to discover accounts.
   await db.transaction(async tx => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${email}))`);
     const existing = await tx.select().from(resetRequests).where(and(eq(resetRequests.email, email), eq(resetRequests.status, "pending")));
-    if (!existing.length) await tx.insert(resetRequests).values({ email, fullName });
+    if (!existing.length) await tx.insert(resetRequests).values({ email, fullName: "" });
   });
   res.json({ message: "Your password-reset request has been submitted to the superadmin for review." });
 });
 router.get("/reset-requests", requireAccount, requireAdmin, async (_req, res) => {
-  res.json(await db.select().from(resetRequests).orderBy(desc(resetRequests.createdAt)));
+  // The name shown is the registered account's, or empty when the email has no account.
+  res.json(await db.select({
+    id: resetRequests.id, email: resetRequests.email, fullName: sql<string>`coalesce(${accounts.fullName}, '')`,
+    status: resetRequests.status, createdAt: resetRequests.createdAt, resolvedBy: resetRequests.resolvedBy, resolvedAt: resetRequests.resolvedAt,
+  }).from(resetRequests).leftJoin(accounts, eq(accounts.email, resetRequests.email)).orderBy(desc(resetRequests.createdAt)));
 });
 router.patch("/reset-requests/:id", writeGuard, requireAccount, requireAdmin, async (req, res) => {
   const id = Number(req.params.id);
@@ -69,8 +73,8 @@ router.patch("/reset-requests/:id", writeGuard, requireAccount, requireAdmin, as
       if (request.status !== "pending") { failure = { code: 409, error: "This request has already been handled." }; return; }
       const [account] = parsed.data.status === "resolved"
         ? await tx.select().from(accounts).where(eq(accounts.email, request.email)) : [];
-      if (parsed.data.status === "resolved" && (!account || titleCase(account.fullName) !== titleCase(request.fullName))) {
-        failure = { code: 400, error: "The work email and full name do not match a registered account. Verify identity before proceeding." }; return;
+      if (parsed.data.status === "resolved" && !account) {
+        failure = { code: 400, error: "This work email is not registered. Reject the request instead." }; return;
       }
       // Record the resolution before touching Clerk, so a failed DB write can never leave
       // a changed password behind a request that still shows as pending.

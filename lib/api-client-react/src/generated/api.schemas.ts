@@ -39,11 +39,6 @@ export interface AccountInput {
 
 export interface ResetInput {
   email: string;
-  /**
-     * @minLength 2
-     * @maxLength 150
-     */
-  fullName: string;
 }
 
 export type ResetRequestStatus = typeof ResetRequestStatus[keyof typeof ResetRequestStatus];

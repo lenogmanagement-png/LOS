@@ -7,9 +7,4 @@
 
 export interface ResetInput {
   email: string;
-  /**
-     * @minLength 2
-     * @maxLength 150
-     */
-  fullName: string;
 }

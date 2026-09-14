@@ -61,14 +61,8 @@ export const ListResetRequestsResponseItem = zod.object({
 export const ListResetRequestsResponse = zod.array(ListResetRequestsResponseItem)
 
 
-export const requestPasswordResetBodyFullNameMin = 2;
-export const requestPasswordResetBodyFullNameMax = 150;
-
-
-
 export const RequestPasswordResetBody = zod.object({
-  "email": zod.string().email(),
-  "fullName": zod.string().min(requestPasswordResetBodyFullNameMin).max(requestPasswordResetBodyFullNameMax)
+  "email": zod.string().email()
 })
 
 export const RequestPasswordResetResponse = zod.object({
