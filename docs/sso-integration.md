@@ -12,7 +12,7 @@ In **Superadmin Portal → Systems**:
 2. Copy the **Client ID** and **Client secret** from the dialog. The secret is shown once; Lenog stores only a hash. Put both in the other system's Replit Secrets; never paste the secret into chat or email. If it is lost, use **New secret** (the old one stops working immediately).
 3. Click **Access** and tick the users who may use it.
 
-The **Connection Details** card shows the **Issuer** and **Discovery address** for the environment you are viewing. Development and published Lenog have different issuers, signing keys, and system lists, so register the system in the same environment the other system points at.
+The **Connection Details** card shows the **Issuer** and **Discovery address** for the environment you are viewing. Development and published Lenog have different issuers and separate databases, so register and edit the system in the same environment the other system points at. If the production database was created as a copy of development data, it starts with the same signing key and systems, but nothing changed afterwards carries over.
 
 ## 2. Provider details
 

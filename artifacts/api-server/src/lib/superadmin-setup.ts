@@ -7,7 +7,7 @@ import { titleCase } from "./text";
 type SetupInput = { email: string; password: string; name?: string };
 
 // Gives an operator-chosen email a superadmin login in the current Clerk environment. If the email already
-// has a Lenog account under another Clerk user ID (dev and published share this database but not Clerk),
+// has a Lenog account under another Clerk user ID (e.g. copied from development, which uses a separate Clerk),
 // the account, its access grants and its audit references move to the new ID. Safe to run repeatedly.
 export async function runSuperadminSetup({ email: rawEmail, password, name }: SetupInput) {
   const email = rawEmail.trim().toLowerCase();
@@ -47,7 +47,7 @@ export async function runSuperadminSetup({ email: rawEmail, password, name }: Se
 }
 
 // Operator-only bootstrap, never an endpoint: runs at startup when both BOOTSTRAP_SUPERADMIN_* Secrets are set,
-// and only with live Clerk keys, so the dev server can't pull the shared account back to its test user.
+// and only with live Clerk keys, so it never touches development accounts.
 export async function bootstrapSuperadmin() {
   const email = process.env.BOOTSTRAP_SUPERADMIN_EMAIL, password = process.env.BOOTSTRAP_SUPERADMIN_PASSWORD;
   if (!email || !password) return;

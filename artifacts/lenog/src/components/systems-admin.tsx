@@ -231,7 +231,7 @@ export function SystemsAdmin({ users }: { users: Profile[] }) {
           <CardHeader>
             <CardTitle>Connection Details</CardTitle>
             <CardDescription>
-              Configure the other system's OpenID Connect client with this issuer. Development and published Lenog have different issuers, keys, and systems.
+              Configure the other system's OpenID Connect client with this issuer. Development and published Lenog have different issuers and separate databases, so changes here only apply to this one.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
