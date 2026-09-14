@@ -23,6 +23,44 @@ export default function Login() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [verification, setVerification] = useState<"email" | "totp" | null>(null);
+  const [code, setCode] = useState("");
+  const [verificationError, setVerificationError] = useState("");
+
+  const finishSignIn = async () => {
+    const { error } = await signIn.finalize({
+      navigate: () => { setLocation("/app"); },
+    });
+    if (error) throw new Error(error.message);
+  };
+
+  const sendVerificationCode = async () => {
+    setVerificationError("");
+    setIsLoading(true);
+    try {
+      const { error } = await signIn.mfa.sendEmailCode();
+      if (error) throw new Error(error.message);
+      toast({ title: "Verification code sent", description: "Check your work email, including the spam folder." });
+    } catch (error) {
+      setVerificationError(error instanceof Error ? error.message : "Unable to send a code. Please try again.");
+    } finally { setIsLoading(false); }
+  };
+
+  const verifySignIn = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setIsLoading(true);
+    setVerificationError("");
+    try {
+      const { error } = verification === "totp"
+        ? await signIn.mfa.verifyTOTP({ code: code.trim() })
+        : await signIn.mfa.verifyEmailCode({ code: code.trim() });
+      if (error) throw new Error(error.message);
+      if (signIn.status !== "complete") throw new Error("Verification is not complete. Please try again.");
+      await finishSignIn();
+    } catch (error) {
+      setVerificationError(error instanceof Error ? error.message : "Unable to verify the code.");
+    } finally { setIsLoading(false); }
+  };
 
   useEffect(() => {
     if (isSignedIn) {
@@ -56,15 +94,26 @@ export default function Login() {
       }
 
       if (signIn.status === 'complete') {
-        await signIn.finalize({
-          navigate: () => {
-            setLocation("/app");
-          }
-        });
+        await finishSignIn();
+      } else if (signIn.status === "needs_client_trust" || signIn.status === "needs_second_factor") {
+        const hasEmail = signIn.supportedSecondFactors?.some(factor => factor.strategy === "email_code");
+        const hasTotp = signIn.supportedSecondFactors?.some(factor => factor.strategy === "totp");
+        if (hasEmail || signIn.status === "needs_client_trust") {
+          setVerification("email");
+          form.setValue("password", "");
+          await sendVerificationCode();
+        } else if (hasTotp) {
+          setVerification("totp");
+          form.setValue("password", "");
+        } else {
+          throw new Error("This account requires a verification method that is not supported here. Contact your superadmin.");
+        }
       } else {
         toast({
-          title: "Sign in incomplete",
-          description: "Additional verification required. Ensure this user is fully verified in Clerk.",
+          title: "Unable to complete sign in",
+          description: signIn.status === "needs_new_password"
+            ? "Your password must be changed. Use Reset password to contact the superadmin."
+            : `Sign-in requires another step (${signIn.status}). Please contact your superadmin.`,
           variant: "destructive",
         });
       }
@@ -93,6 +142,26 @@ export default function Login() {
           </div>
         </CardHeader>
         <CardContent className="pb-10 px-8">
+          {verification ? (
+            <form onSubmit={verifySignIn} className="space-y-5">
+              <p className="text-sm text-gray-600">
+                {verification === "email"
+                  ? "Verify this sign-in using the code sent to your work email."
+                  : "Enter the code from your authenticator app."}
+              </p>
+              <label htmlFor="verification-code" className="block text-sm text-gray-700">Verification code</label>
+              <Input id="verification-code" value={code} onChange={event => setCode(event.target.value)}
+                autoComplete="one-time-code" inputMode="numeric" maxLength={6} pattern="[0-9]{6}" required autoFocus />
+              {verificationError && <p role="alert" className="text-sm text-red-600">{verificationError}</p>}
+              <Button type="submit" className="w-full" disabled={isLoading || fetchStatus === "fetching" || code.length !== 6}>
+                {isLoading ? "Verifying..." : "Verify and sign in"}
+              </Button>
+              {verification === "email" && <Button type="button" variant="outline" className="w-full"
+                disabled={isLoading || fetchStatus === "fetching"} onClick={sendVerificationCode}>Send a new code</Button>}
+              <Button type="button" variant="ghost" className="w-full" disabled={isLoading}
+                onClick={() => { setVerification(null); setCode(""); setVerificationError(""); }}>Back to sign in</Button>
+            </form>
+          ) : (
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
               <FormField
@@ -104,6 +173,7 @@ export default function Login() {
                     <FormControl>
                       <Input
                         type="email"
+                        autoComplete="username"
                         className="h-11 border-gray-300 focus-visible:ring-primary focus-visible:border-primary transition-colors"
                         {...field}
                       />
@@ -121,6 +191,7 @@ export default function Login() {
                     <FormControl>
                       <Input
                         type="password"
+                        autoComplete="current-password"
                         className="h-11 border-gray-300 focus-visible:ring-primary focus-visible:border-primary transition-colors"
                         {...field}
                       />
@@ -148,6 +219,7 @@ export default function Login() {
               </div>
             </form>
           </Form>
+          )}
         </CardContent>
       </Card>
     </div>

@@ -1,0 +1,1 @@
+- [Clerk device verification](clerk-device-verification.md) — verified accounts can still require a device-trust challenge; password checks do not prove browser sign-in.
