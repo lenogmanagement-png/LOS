@@ -1,0 +1,371 @@
+import { useState } from "react";
+import { useClerk } from "@clerk/react";
+import { Link, useLocation } from "wouter";
+import { z } from "zod";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
+import { 
+  useGetProfile, 
+  getGetProfileQueryKey,
+  useListUsers,
+  getListUsersQueryKey,
+  useListResetRequests,
+  getListResetRequestsQueryKey,
+  useCreateUser,
+  useResolveResetRequest,
+} from "@workspace/api-client-react";
+import { format } from "date-fns";
+
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useToast } from "@/hooks/use-toast";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+
+const createUserSchema = z.object({
+  email: z.string().email("Valid email required"),
+  fullName: z.string().min(2, "Min 2 chars"),
+  password: z.string().min(12, "Password must be at least 12 characters"),
+});
+
+export default function Admin() {
+  const { signOut } = useClerk();
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState<"users" | "resets">("users");
+  
+  // Dialog state
+  const [resolveDialogState, setResolveDialogState] = useState<{ 
+    isOpen: boolean; 
+    id: number | null; 
+    status: "resolved" | "rejected" | null; 
+  }>({ isOpen: false, id: null, status: null });
+  const [resetPasswordInput, setResetPasswordInput] = useState("");
+  const [identityVerified, setIdentityVerified] = useState(false);
+  
+  const { data: profile, isLoading: profileLoading, isError } = useGetProfile({
+    query: { queryKey: getGetProfileQueryKey(), retry: false }
+  });
+
+  const { data: users = [] } = useListUsers({
+    query: {
+      queryKey: getListUsersQueryKey(),
+      enabled: profile?.role === "superadmin",
+    }
+  });
+
+  const { data: resets = [] } = useListResetRequests({
+    query: {
+      queryKey: getListResetRequestsQueryKey(),
+      enabled: profile?.role === "superadmin",
+      refetchInterval: 30000, // Poll 30s
+    }
+  });
+
+  const createUser = useCreateUser();
+  const resolveReset = useResolveResetRequest();
+
+  const form = useForm<z.infer<typeof createUserSchema>>({
+    resolver: zodResolver(createUserSchema),
+    defaultValues: { email: "", fullName: "", password: "" },
+  });
+
+  const onUserSubmit = (values: z.infer<typeof createUserSchema>) => {
+    createUser.mutate({ data: values }, {
+      onSuccess: () => {
+        toast({ title: "User created successfully" });
+        form.reset();
+        queryClient.invalidateQueries({ queryKey: getListUsersQueryKey() });
+      },
+      onError: (err: any) => {
+        toast({ title: "Creation failed", description: err.message, variant: "destructive" });
+      }
+    });
+  };
+
+  const promptResolve = (id: number, status: "resolved" | "rejected") => {
+    setResolveDialogState({ isOpen: true, id, status });
+    setResetPasswordInput("");
+    setIdentityVerified(false);
+  };
+
+  const handleConfirmResolve = () => {
+    if (!resolveDialogState.id || !resolveDialogState.status) return;
+    
+    if (resolveDialogState.status === "resolved") {
+      if (resetPasswordInput.length < 12) {
+        toast({ title: "Failed", description: "Password must be at least 12 chars", variant: "destructive" });
+        return;
+      }
+    }
+
+    resolveReset.mutate({
+      id: resolveDialogState.id,
+      data: { 
+        status: resolveDialogState.status, 
+        password: resolveDialogState.status === "resolved" ? resetPasswordInput : undefined 
+      }
+    }, {
+      onSuccess: () => {
+        toast({ title: `Request ${resolveDialogState.status}` });
+        queryClient.invalidateQueries({ queryKey: getListResetRequestsQueryKey() });
+        setResolveDialogState({ isOpen: false, id: null, status: null });
+      },
+      onError: (err: any) => {
+        toast({ title: "Failed", description: err.message, variant: "destructive" });
+      }
+    });
+  };
+
+  const handleLogout = async () => {
+    queryClient.clear();
+    await signOut({ redirectUrl: "/" });
+  };
+
+  if (profileLoading) return <div className="p-8 text-center">Loading...</div>;
+
+  if (isError || profile?.role !== "superadmin") {
+    setLocation("/app");
+    return null;
+  }
+
+  return (
+    <div className="min-h-screen bg-[#f7f8f9] p-8">
+      <div className="max-w-6xl mx-auto space-y-8">
+        <div className="flex justify-between items-center bg-white p-4 rounded-lg border shadow-sm">
+          <div className="flex items-center gap-4">
+            <img src="/logo.png" alt="Lenog Logo" className="h-8 object-contain" />
+            <h1 className="text-xl font-medium text-gray-900">Superadmin Portal</h1>
+          </div>
+          <Button onClick={handleLogout} variant="outline" className="border-gray-300">Log out</Button>
+        </div>
+
+        <div className="flex space-x-2">
+          <Button 
+            variant={activeTab === "users" ? "default" : "outline"} 
+            onClick={() => setActiveTab("users")}
+            className={activeTab === "users" ? "bg-[#116952] text-white" : ""}
+          >
+            Users
+          </Button>
+          <Button 
+            variant={activeTab === "resets" ? "default" : "outline"} 
+            onClick={() => setActiveTab("resets")}
+            className={activeTab === "resets" ? "bg-[#116952] text-white" : ""}
+          >
+            Reset Requests
+            {resets.filter(r => r.status === "pending").length > 0 && (
+              <span className="ml-2 bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
+                {resets.filter(r => r.status === "pending").length}
+              </span>
+            )}
+          </Button>
+        </div>
+
+        {activeTab === "users" && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="md:col-span-1">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Create User</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onUserSubmit)} className="space-y-4">
+                      <FormField control={form.control} name="email" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Work email</FormLabel>
+                          <FormControl><Input {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="fullName" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Full name</FormLabel>
+                          <FormControl><Input {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="password" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Initial password</FormLabel>
+                          <FormControl><Input type="password" {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                      <Button type="submit" disabled={createUser.isPending} className="w-full bg-[#116952] text-white hover:bg-[#0e5c47]">
+                        Create
+                      </Button>
+                    </form>
+                  </Form>
+                </CardContent>
+              </Card>
+            </div>
+            <div className="md:col-span-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Registered Users</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Role</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {users.map(user => (
+                        <TableRow key={user.id}>
+                          <TableCell>{user.email}</TableCell>
+                          <TableCell>{user.fullName}</TableCell>
+                          <TableCell className="capitalize">{user.role}</TableCell>
+                        </TableRow>
+                      ))}
+                      {users.length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={3} className="text-center text-muted-foreground">No users found</TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "resets" && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Password Reset Requests</CardTitle>
+              <CardDescription>Verify user identity before resolving.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {resets.map(req => (
+                    <TableRow key={req.id}>
+                      <TableCell>{format(new Date(req.createdAt), 'MMM d, yyyy HH:mm')}</TableCell>
+                      <TableCell>{req.email}</TableCell>
+                      <TableCell>{req.fullName}</TableCell>
+                      <TableCell>
+                        <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium capitalize
+                          ${req.status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 
+                            req.status === 'resolved' ? 'bg-green-100 text-green-800' : 
+                            'bg-red-100 text-red-800'}`}
+                        >
+                          {req.status}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {req.status === "pending" && (
+                          <div className="flex justify-end gap-2">
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              className="text-red-600 border-red-200 hover:bg-red-50"
+                              onClick={() => promptResolve(req.id, "rejected")}
+                              disabled={resolveReset.isPending}
+                            >
+                              Reject
+                            </Button>
+                            <Button 
+                              size="sm"
+                              className="bg-[#116952] text-white hover:bg-[#0e5c47]"
+                              onClick={() => promptResolve(req.id, "resolved")}
+                              disabled={resolveReset.isPending}
+                            >
+                              Resolve
+                            </Button>
+                          </div>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {resets.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center text-muted-foreground">No reset requests</TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      <Dialog open={resolveDialogState.isOpen} onOpenChange={(open) => !open && setResolveDialogState({ isOpen: false, id: null, status: null })}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {resolveDialogState.status === "resolved" ? "Resolve Password Reset" : "Reject Password Reset"}
+            </DialogTitle>
+            <DialogDescription>
+              {resolveDialogState.status === "resolved" 
+                ? "Generate a new password for this user. You must verify their identity before proceeding."
+                : "Are you sure you want to reject this password reset request?"}
+            </DialogDescription>
+          </DialogHeader>
+
+          {resolveDialogState.status === "resolved" && (
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="new-password">New Password (min 12 characters)</Label>
+                <Input 
+                  id="new-password"
+                  type="password" 
+                  value={resetPasswordInput}
+                  onChange={(e) => setResetPasswordInput(e.target.value)}
+                  placeholder="Enter new password"
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="flex items-start space-x-2 py-4">
+            <Checkbox 
+              id="verify-identity" 
+              checked={identityVerified} 
+              onCheckedChange={(checked) => setIdentityVerified(checked as boolean)}
+            />
+            <Label htmlFor="verify-identity" className="text-sm leading-tight text-gray-700 font-normal">
+              {resolveDialogState.status === "resolved"
+                ? "I confirm that I have verified the user's identity and will share this password securely."
+                : "I confirm that this request should be rejected and I have notified the user if necessary."}
+            </Label>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setResolveDialogState({ isOpen: false, id: null, status: null })}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleConfirmResolve}
+              disabled={!identityVerified || resolveReset.isPending || (resolveDialogState.status === "resolved" && resetPasswordInput.length < 12)}
+              className={resolveDialogState.status === "resolved" ? "bg-[#116952] text-white hover:bg-[#0e5c47]" : "bg-red-600 text-white hover:bg-red-700"}
+            >
+              {resolveReset.isPending ? "Processing..." : "Confirm"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

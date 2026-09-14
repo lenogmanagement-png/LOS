@@ -1,6 +1,6 @@
-# [Project name]
+# Lenog Operating System
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Private staff login with superadmin-managed registration and password-reset requests.
 
 ## Run & Operate
 
@@ -26,7 +26,9 @@ _Populate as you build — short repo map plus pointers to the source-of-truth f
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Clerk handles passwords and sessions; the local accounts table is the application access allowlist. Never grant access or superadmin rights automatically to the first person who signs in.
+- Initial superadmin provisioning is an operator-only action after the owner supplies their work email and name. Never expose a public bootstrap or registration endpoint.
+- Password resets are reviewed manually in the app, not automatically emailed. The superadmin must verify the requester's identity and share the replacement password through a trusted channel.
 
 ## Product
 
