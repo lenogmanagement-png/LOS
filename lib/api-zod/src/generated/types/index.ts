@@ -29,6 +29,8 @@ export * from './resetRequest';
 export * from './resetRequestStatus';
 export * from './resetResolution';
 export * from './resetResolutionStatus';
+export * from './roleInput';
+export * from './roleInputRole';
 export * from './signInTicket';
 export * from './systemAccessInput';
 export * from './systemInput';

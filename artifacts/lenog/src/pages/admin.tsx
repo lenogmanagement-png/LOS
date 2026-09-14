@@ -14,6 +14,8 @@ import {
   getListResetRequestsQueryKey,
   useCreateUser,
   useResolveResetRequest,
+  useSetUserRole,
+  type Profile,
 } from "@workspace/api-client-react";
 import { format } from "date-fns";
 
@@ -50,6 +52,7 @@ export default function Admin() {
   }>({ isOpen: false, id: null, status: null });
   const [resetPasswordInput, setResetPasswordInput] = useState("");
   const [identityVerified, setIdentityVerified] = useState(false);
+  const [roleChangeFor, setRoleChangeFor] = useState<Profile | null>(null);
   
   const { data: profile, isLoading: profileLoading, isError } = useGetProfile({
     query: { queryKey: getGetProfileQueryKey(), retry: false }
@@ -72,6 +75,7 @@ export default function Admin() {
 
   const createUser = useCreateUser();
   const resolveReset = useResolveResetRequest();
+  const setUserRole = useSetUserRole();
 
   const form = useForm<z.infer<typeof createUserSchema>>({
     resolver: zodResolver(createUserSchema),
@@ -121,6 +125,25 @@ export default function Admin() {
       },
       onError: (err: any) => {
         toast({ title: "Failed", description: err.message, variant: "destructive" });
+      }
+    });
+  };
+
+  const newRole = roleChangeFor?.role === "superadmin" ? "user" : "superadmin";
+  const changingOwnRole = roleChangeFor?.id === profile?.id;
+
+  const confirmRoleChange = () => {
+    if (!roleChangeFor) return;
+    setUserRole.mutate({ id: roleChangeFor.id, data: { role: newRole } }, {
+      onSuccess: user => {
+        toast({ title: user.role === "superadmin" ? `${user.fullName} is now a superadmin` : `${user.fullName} is now a user` });
+        setRoleChangeFor(null);
+        queryClient.invalidateQueries({ queryKey: getListUsersQueryKey() });
+        // Demoting yourself removes portal access; refreshing the profile sends you home.
+        if (changingOwnRole) queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
+      },
+      onError: (err: any) => {
+        toast({ title: "Could not change role", description: err.message, variant: "destructive" });
       }
     });
   };
@@ -245,6 +268,7 @@ export default function Admin() {
                         <TableHead>Email</TableHead>
                         <TableHead>Name</TableHead>
                         <TableHead>Role</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -253,11 +277,16 @@ export default function Admin() {
                           <TableCell>{user.email}</TableCell>
                           <TableCell>{user.fullName}</TableCell>
                           <TableCell className="capitalize">{user.role}</TableCell>
+                          <TableCell className="text-right">
+                            <Button size="sm" variant="outline" onClick={() => setRoleChangeFor(user)} disabled={setUserRole.isPending}>
+                              {user.role === "superadmin" ? "Make user" : "Make superadmin"}
+                            </Button>
+                          </TableCell>
                         </TableRow>
                       ))}
                       {users.length === 0 && (
                         <TableRow>
-                          <TableCell colSpan={3} className="text-center text-muted-foreground">No users found</TableCell>
+                          <TableCell colSpan={4} className="text-center text-muted-foreground">No users found</TableCell>
                         </TableRow>
                       )}
                     </TableBody>
@@ -388,6 +417,33 @@ export default function Admin() {
               className={resolveDialogState.status === "resolved" ? "bg-[#116952] text-white hover:bg-[#0e5c47]" : "bg-red-600 text-white hover:bg-red-700"}
             >
               {resolveReset.isPending ? "Processing..." : "Confirm"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!roleChangeFor} onOpenChange={open => !open && setRoleChangeFor(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {newRole === "superadmin" ? `Make ${roleChangeFor?.fullName} a superadmin?` : `Make ${roleChangeFor?.fullName} a regular user?`}
+            </DialogTitle>
+            <DialogDescription>
+              {newRole === "superadmin"
+                ? "They will get full access to the Superadmin Portal: creating users, resetting passwords, managing systems and access, importing users, and changing roles."
+                : changingOwnRole
+                  ? "You will lose access to the Superadmin Portal immediately. Another superadmin will have to restore it."
+                  : "They will lose access to the Superadmin Portal. Their Lenog account and system access stay the same."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRoleChangeFor(null)}>Cancel</Button>
+            <Button
+              onClick={confirmRoleChange}
+              disabled={setUserRole.isPending}
+              className={newRole === "superadmin" ? "bg-[#116952] text-white hover:bg-[#0e5c47]" : "bg-red-600 text-white hover:bg-red-700"}
+            >
+              {setUserRole.isPending ? "Saving..." : "Confirm"}
             </Button>
           </DialogFooter>
         </DialogContent>

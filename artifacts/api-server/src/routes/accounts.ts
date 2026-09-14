@@ -3,7 +3,7 @@ import { clerkClient } from "@clerk/express";
 import { rateLimit } from "express-rate-limit";
 import { db, accounts, resetRequests } from "@workspace/db";
 import { and, desc, eq, sql, TransactionRollbackError } from "drizzle-orm";
-import { CreateUserBody, RequestPasswordResetBody, ResolveResetRequestBody } from "@workspace/api-zod";
+import { CreateUserBody, RequestPasswordResetBody, ResolveResetRequestBody, SetUserRoleBody } from "@workspace/api-zod";
 import { requireAccount, requireAdmin, writeGuard } from "../middlewares/auth";
 import { titleCase } from "../lib/text";
 
@@ -36,6 +36,28 @@ router.post("/users", writeGuard, requireAccount, requireAdmin, async (req, res)
     await clerkClient.users.deleteUser(user.id);
     throw error;
   }
+});
+router.put("/users/:id/role", writeGuard, requireAccount, requireAdmin, async (req, res) => {
+  const parsed = SetUserRoleBody.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: "Choose a role: user or superadmin." }); return; }
+  const { role } = parsed.data;
+  let failure: { code: number; error: string } | undefined;
+  let updated: typeof accounts.$inferSelect | undefined;
+  await db.transaction(async tx => {
+    // One role change at a time, so two superadmins demoting each other can't leave Lenog without one.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('lenog:roles'))`);
+    const [target] = await tx.select().from(accounts).where(eq(accounts.id, String(req.params.id)));
+    if (!target) { failure = { code: 404, error: "User not found." }; return; }
+    if (target.role === role) { updated = target; return; }
+    if (role === "user") {
+      const [{ superadmins }] = await tx.select({ superadmins: sql<number>`count(*)::int` }).from(accounts).where(eq(accounts.role, "superadmin"));
+      if (superadmins <= 1) { failure = { code: 409, error: "Lenog needs at least one superadmin. Make someone else a superadmin first." }; return; }
+    }
+    [updated] = await tx.update(accounts).set({ role }).where(eq(accounts.id, target.id)).returning();
+  });
+  if (failure) { res.status(failure.code).json({ error: failure.error }); return; }
+  req.log.info({ role }, "User role changed");
+  res.json(updated);
 });
 router.post("/reset-requests", writeGuard, rateLimit({
   windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: "draft-8", legacyHeaders: false,

@@ -51,6 +51,22 @@ export const CreateUserResponse = zod.object({
 })
 
 
+export const SetUserRoleParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const SetUserRoleBody = zod.object({
+  "role": zod.enum(['user', 'superadmin'])
+})
+
+export const SetUserRoleResponse = zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "fullName": zod.string(),
+  "role": zod.enum(['user', 'superadmin'])
+})
+
+
 export const ListResetRequestsResponseItem = zod.object({
   "id": zod.number().int(),
   "email": zod.string(),

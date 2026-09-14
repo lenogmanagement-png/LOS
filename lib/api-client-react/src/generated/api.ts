@@ -36,6 +36,7 @@ import type {
   ResetInput,
   ResetRequest,
   ResetResolution,
+  RoleInput,
   SignInTicket,
   SystemAccessInput,
   SystemInput,
@@ -362,6 +363,89 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getCreateUserMutationOptions(options));
+    }
+
+export const getSetUserRoleUrl = (id: string,) => {
+
+
+
+
+  return `/api/users/${id}/role`
+}
+
+export const setUserRole = async (id: string,
+    roleInput: RoleInput, options?: Parameters<typeof customFetch>[1]): Promise<Profile> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Profile>(getSetUserRoleUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(roleInput)
+  }
+);}
+
+
+
+
+
+export const getSetUserRoleMutationKey = () => ['setUserRole'] as const;
+
+export const getSetUserRoleMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setUserRole>>, TError,SetUserRoleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setUserRole>>, TError,SetUserRoleMutationVariables, TContext> => {
+
+const mutationKey = getSetUserRoleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setUserRole>>, SetUserRoleMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setUserRole(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetUserRoleMutationResult = NonNullable<Awaited<ReturnType<typeof setUserRole>>>
+    export type SetUserRoleMutationBody = BodyType<RoleInput>
+    export type SetUserRoleMutationError = ErrorType<unknown>
+    export type SetUserRoleMutationVariables = {id: string;data: BodyType<RoleInput>}
+
+    export const useSetUserRole = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setUserRole>>, TError,SetUserRoleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setUserRole>>,
+        TError,
+        SetUserRoleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetUserRoleMutationOptions(options));
     }
 
 export const getListResetRequestsUrl = () => {

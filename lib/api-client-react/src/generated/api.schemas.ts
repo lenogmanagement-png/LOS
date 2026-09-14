@@ -153,6 +153,18 @@ export interface Jwks {
   keys: JwksKeysItem[];
 }
 
+export type RoleInputRole = typeof RoleInputRole[keyof typeof RoleInputRole];
+
+
+export const RoleInputRole = {
+  user: 'user',
+  superadmin: 'superadmin',
+} as const;
+
+export interface RoleInput {
+  role: RoleInputRole;
+}
+
 export interface PasswordSignInInput {
   /** @maxLength 320 */
   email: string;
