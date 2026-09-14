@@ -5,7 +5,6 @@ import {
   getListManagedSystemsQueryKey,
   getListUsersQueryKey,
   useImportUsers,
-  type ImportUsersInput,
   type ImportUsersResult,
 } from "@workspace/api-client-react";
 
@@ -16,8 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-
-type ExportedUser = ImportUsersInput["users"][number];
+import { parseExportFile, type ExportedUser } from "@/lib/import-file";
 const NO_SYSTEM = "none";
 // Must match toClerkPassword in artifacts/api-server/src/lib/import-users.ts
 const hasUsablePassword = (user: ExportedUser) =>
@@ -52,16 +50,9 @@ export function ImportUsers() {
     event.target.value = "";
     if (!selected) return;
     try {
-      const data = JSON.parse(await selected.text());
-      if (!Array.isArray(data?.users) || !data.users.length) throw new Error("No users");
-      const users = data.users.map((user: any) => ({
-        email: String(user?.email ?? "").trim(),
-        fullName: String(user?.fullName ?? "").trim(),
-        passwordHash: typeof user?.passwordHash === "string" ? user.passwordHash : null,
-      }));
-      setFile({ name: selected.name, users });
+      setFile({ name: selected.name, users: parseExportFile(await selected.text()) });
     } catch {
-      setFileError("This file isn't a valid export. Choose the JSON file created by the other system.");
+      setFileError("This file isn't a valid export. It must be JSON containing a \"users\" list, as created by the other system.");
     }
   };
 
