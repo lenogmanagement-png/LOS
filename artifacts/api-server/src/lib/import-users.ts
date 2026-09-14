@@ -6,11 +6,16 @@ import { titleCase } from "./text";
 export type ImportEntry = { email: string; fullName: string; passwordHash?: string | null };
 export type ImportOutcome = { email: string; outcome: "created" | "existing" | "skipped" | "failed"; detail: string };
 
-// ODOS stores `scrypt:<salt hex>:<key hex>` from Node's crypto.scrypt with default N/r/p, a 64-byte key,
-// and the salt text itself as input. Clerk verifies that as a Werkzeug-style scrypt digest.
-export function toClerkDigest(stored: string | null | undefined) {
-  const match = stored?.match(/^scrypt:([0-9a-f]{32}):([0-9a-f]{128})$/);
-  return match ? `scrypt:16384:8:1$${match[1]}$${match[2]}` : undefined;
+// Maps a stored hash to a Clerk password import, or undefined when Clerk can't verify it.
+// - ODOS: `scrypt:<salt hex>:<key hex>` from Node's crypto.scrypt with default N/r/p, a 64-byte key and the salt
+//   text itself as input, which Clerk verifies as a Werkzeug-style scrypt digest.
+// - Task Management System: standard bcrypt modular-crypt strings ($2a$/$2b$/$2y$), imported as-is.
+export function toClerkPassword(stored: string | null | undefined) {
+  if (!stored) return undefined;
+  const scrypt = stored.match(/^scrypt:([0-9a-f]{32}):([0-9a-f]{128})$/);
+  if (scrypt) return { passwordDigest: `scrypt:16384:8:1$${scrypt[1]}$${scrypt[2]}`, passwordHasher: "scrypt_werkzeug" as const };
+  if (/^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/.test(stored)) return { passwordDigest: stored, passwordHasher: "bcrypt" as const };
+  return undefined;
 }
 
 // Imported users always get the plain user role: superadmin rights are never granted through an import.
@@ -29,13 +34,13 @@ export async function importUsers(entries: ImportEntry[], grantSystemId: number 
     if (existing) {
       results.push({ email, outcome: "existing", detail: "Already has a Lenog account. Password unchanged." });
     } else {
-      const digest = toClerkDigest(entry.passwordHash);
+      const imported = toClerkPassword(entry.passwordHash);
       let userId: string;
       try {
         const user = await clerkClient.users.createUser({
           emailAddress: [email],
           firstName: fullName.split(" ")[0], lastName: fullName.split(" ").slice(1).join(" "),
-          ...(digest ? { passwordDigest: digest, passwordHasher: "scrypt_werkzeug" as const } : { skipPasswordRequirement: true }),
+          ...(imported ?? { skipPasswordRequirement: true }),
           skipPasswordChecks: true, skipLegalChecks: true,
         });
         userId = user.id;
@@ -49,7 +54,7 @@ export async function importUsers(entries: ImportEntry[], grantSystemId: number 
         results.push({ email, outcome: "failed", detail: "The account could not be saved." }); continue;
       }
       accountId = userId;
-      results.push({ email, outcome: "created", detail: digest ? "Signs in with their existing password." : "No usable password. They must request a password reset." });
+      results.push({ email, outcome: "created", detail: imported ? "Signs in with their existing password." : "No usable password. They must request a password reset." });
     }
     if (grantSystemId !== undefined && accountId) {
       await db.insert(systemAccess).values({ accountId, systemId: grantSystemId, grantedBy: adminId }).onConflictDoNothing();

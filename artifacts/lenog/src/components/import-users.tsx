@@ -19,8 +19,9 @@ import { useToast } from "@/hooks/use-toast";
 
 type ExportedUser = ImportUsersInput["users"][number];
 const NO_SYSTEM = "none";
-// Must match toClerkDigest in artifacts/api-server/src/lib/import-users.ts
-const hasUsablePassword = (user: ExportedUser) => /^scrypt:[0-9a-f]{32}:[0-9a-f]{128}$/.test(user.passwordHash ?? "");
+// Must match toClerkPassword in artifacts/api-server/src/lib/import-users.ts
+const hasUsablePassword = (user: ExportedUser) =>
+  /^scrypt:[0-9a-f]{32}:[0-9a-f]{128}$/.test(user.passwordHash ?? "") || /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/.test(user.passwordHash ?? "");
 
 // Creates Lenog accounts from a user export (e.g. ODOS) so staff keep their existing email and password.
 export function ImportUsers() {
