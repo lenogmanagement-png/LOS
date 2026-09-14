@@ -20,12 +20,22 @@ import type {
 
 import type {
   AccountInput,
+  AuthorizationRequest,
+  AuthorizationResult,
+  ClientSecret,
+  CreatedSystem,
   HealthStatus,
+  Jwks,
+  ManagedSystem,
   Message,
+  OidcConfiguration,
   Profile,
   ResetInput,
   ResetRequest,
-  ResetResolution
+  ResetResolution,
+  SystemAccessInput,
+  SystemInput,
+  SystemTile
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -502,6 +512,756 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getRequestPasswordResetMutationOptions(options));
     }
+
+export const getListMySystemsUrl = () => {
+
+
+
+
+  return `/api/systems`
+}
+
+export const listMySystems = async ( options?: Parameters<typeof customFetch>[1]): Promise<SystemTile[]> => {
+
+  return customFetch<SystemTile[]>(getListMySystemsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMySystemsQueryKey = () => {
+    return [
+    `/api/systems`
+    ] as const;
+    }
+
+
+export const getListMySystemsQueryOptions = <TData = Awaited<ReturnType<typeof listMySystems>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMySystems>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMySystemsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMySystems>>> = ({ signal }) => listMySystems({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMySystems>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListMySystemsQueryResult = NonNullable<Awaited<ReturnType<typeof listMySystems>>>
+export type ListMySystemsQueryError = ErrorType<unknown>
+
+
+
+export function useListMySystems<TData = Awaited<ReturnType<typeof listMySystems>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMySystems>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListMySystemsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetOidcConfigurationUrl = () => {
+
+
+
+
+  return `/api/.well-known/openid-configuration`
+}
+
+export const getOidcConfiguration = async ( options?: Parameters<typeof customFetch>[1]): Promise<OidcConfiguration> => {
+
+  return customFetch<OidcConfiguration>(getGetOidcConfigurationUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOidcConfigurationQueryKey = () => {
+    return [
+    `/api/.well-known/openid-configuration`
+    ] as const;
+    }
+
+
+export const getGetOidcConfigurationQueryOptions = <TData = Awaited<ReturnType<typeof getOidcConfiguration>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOidcConfiguration>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOidcConfigurationQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOidcConfiguration>>> = ({ signal }) => getOidcConfiguration({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOidcConfiguration>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetOidcConfigurationQueryResult = NonNullable<Awaited<ReturnType<typeof getOidcConfiguration>>>
+export type GetOidcConfigurationQueryError = ErrorType<unknown>
+
+
+
+export function useGetOidcConfiguration<TData = Awaited<ReturnType<typeof getOidcConfiguration>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOidcConfiguration>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetOidcConfigurationQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getApproveAuthorizationUrl = () => {
+
+
+
+
+  return `/api/oidc/authorize/approve`
+}
+
+export const approveAuthorization = async (authorizationRequest: AuthorizationRequest, options?: Parameters<typeof customFetch>[1]): Promise<AuthorizationResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AuthorizationResult>(getApproveAuthorizationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(authorizationRequest)
+  }
+);}
+
+
+
+
+
+export const getApproveAuthorizationMutationKey = () => ['approveAuthorization'] as const;
+
+export const getApproveAuthorizationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveAuthorization>>, TError,ApproveAuthorizationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof approveAuthorization>>, TError,ApproveAuthorizationMutationVariables, TContext> => {
+
+const mutationKey = getApproveAuthorizationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approveAuthorization>>, ApproveAuthorizationMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  approveAuthorization(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApproveAuthorizationMutationResult = NonNullable<Awaited<ReturnType<typeof approveAuthorization>>>
+    export type ApproveAuthorizationMutationBody = BodyType<AuthorizationRequest>
+    export type ApproveAuthorizationMutationError = ErrorType<unknown>
+    export type ApproveAuthorizationMutationVariables = {data: BodyType<AuthorizationRequest>}
+
+    export const useApproveAuthorization = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveAuthorization>>, TError,ApproveAuthorizationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof approveAuthorization>>,
+        TError,
+        ApproveAuthorizationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getApproveAuthorizationMutationOptions(options));
+    }
+
+export const getListManagedSystemsUrl = () => {
+
+
+
+
+  return `/api/admin/systems`
+}
+
+export const listManagedSystems = async ( options?: Parameters<typeof customFetch>[1]): Promise<ManagedSystem[]> => {
+
+  return customFetch<ManagedSystem[]>(getListManagedSystemsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListManagedSystemsQueryKey = () => {
+    return [
+    `/api/admin/systems`
+    ] as const;
+    }
+
+
+export const getListManagedSystemsQueryOptions = <TData = Awaited<ReturnType<typeof listManagedSystems>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listManagedSystems>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListManagedSystemsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listManagedSystems>>> = ({ signal }) => listManagedSystems({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listManagedSystems>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListManagedSystemsQueryResult = NonNullable<Awaited<ReturnType<typeof listManagedSystems>>>
+export type ListManagedSystemsQueryError = ErrorType<unknown>
+
+
+
+export function useListManagedSystems<TData = Awaited<ReturnType<typeof listManagedSystems>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listManagedSystems>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListManagedSystemsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateSystemUrl = () => {
+
+
+
+
+  return `/api/admin/systems`
+}
+
+export const createSystem = async (systemInput: SystemInput, options?: Parameters<typeof customFetch>[1]): Promise<CreatedSystem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CreatedSystem>(getCreateSystemUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(systemInput)
+  }
+);}
+
+
+
+
+
+export const getCreateSystemMutationKey = () => ['createSystem'] as const;
+
+export const getCreateSystemMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSystem>>, TError,CreateSystemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSystem>>, TError,CreateSystemMutationVariables, TContext> => {
+
+const mutationKey = getCreateSystemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSystem>>, CreateSystemMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSystem(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSystemMutationResult = NonNullable<Awaited<ReturnType<typeof createSystem>>>
+    export type CreateSystemMutationBody = BodyType<SystemInput>
+    export type CreateSystemMutationError = ErrorType<unknown>
+    export type CreateSystemMutationVariables = {data: BodyType<SystemInput>}
+
+    export const useCreateSystem = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSystem>>, TError,CreateSystemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createSystem>>,
+        TError,
+        CreateSystemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateSystemMutationOptions(options));
+    }
+
+export const getUpdateSystemUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/systems/${id}`
+}
+
+export const updateSystem = async (id: number,
+    systemInput: SystemInput, options?: Parameters<typeof customFetch>[1]): Promise<ManagedSystem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ManagedSystem>(getUpdateSystemUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(systemInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateSystemMutationKey = () => ['updateSystem'] as const;
+
+export const getUpdateSystemMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSystem>>, TError,UpdateSystemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSystem>>, TError,UpdateSystemMutationVariables, TContext> => {
+
+const mutationKey = getUpdateSystemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSystem>>, UpdateSystemMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateSystem(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSystemMutationResult = NonNullable<Awaited<ReturnType<typeof updateSystem>>>
+    export type UpdateSystemMutationBody = BodyType<SystemInput>
+    export type UpdateSystemMutationError = ErrorType<unknown>
+    export type UpdateSystemMutationVariables = {id: number;data: BodyType<SystemInput>}
+
+    export const useUpdateSystem = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSystem>>, TError,UpdateSystemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateSystem>>,
+        TError,
+        UpdateSystemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateSystemMutationOptions(options));
+    }
+
+export const getDeleteSystemUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/systems/${id}`
+}
+
+export const deleteSystem = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getDeleteSystemUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteSystemMutationKey = () => ['deleteSystem'] as const;
+
+export const getDeleteSystemMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSystem>>, TError,DeleteSystemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteSystem>>, TError,DeleteSystemMutationVariables, TContext> => {
+
+const mutationKey = getDeleteSystemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteSystem>>, DeleteSystemMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteSystem(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteSystemMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSystem>>>
+
+    export type DeleteSystemMutationError = ErrorType<unknown>
+    export type DeleteSystemMutationVariables = {id: number}
+
+    export const useDeleteSystem = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSystem>>, TError,DeleteSystemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteSystem>>,
+        TError,
+        DeleteSystemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteSystemMutationOptions(options));
+    }
+
+export const getSetSystemAccessUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/systems/${id}/access`
+}
+
+export const setSystemAccess = async (id: number,
+    systemAccessInput: SystemAccessInput, options?: Parameters<typeof customFetch>[1]): Promise<ManagedSystem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ManagedSystem>(getSetSystemAccessUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(systemAccessInput)
+  }
+);}
+
+
+
+
+
+export const getSetSystemAccessMutationKey = () => ['setSystemAccess'] as const;
+
+export const getSetSystemAccessMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setSystemAccess>>, TError,SetSystemAccessMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setSystemAccess>>, TError,SetSystemAccessMutationVariables, TContext> => {
+
+const mutationKey = getSetSystemAccessMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setSystemAccess>>, SetSystemAccessMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setSystemAccess(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetSystemAccessMutationResult = NonNullable<Awaited<ReturnType<typeof setSystemAccess>>>
+    export type SetSystemAccessMutationBody = BodyType<SystemAccessInput>
+    export type SetSystemAccessMutationError = ErrorType<unknown>
+    export type SetSystemAccessMutationVariables = {id: number;data: BodyType<SystemAccessInput>}
+
+    export const useSetSystemAccess = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setSystemAccess>>, TError,SetSystemAccessMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setSystemAccess>>,
+        TError,
+        SetSystemAccessMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetSystemAccessMutationOptions(options));
+    }
+
+export const getRotateSystemSecretUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/systems/${id}/secret`
+}
+
+export const rotateSystemSecret = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<ClientSecret> => {
+
+  return customFetch<ClientSecret>(getRotateSystemSecretUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRotateSystemSecretMutationKey = () => ['rotateSystemSecret'] as const;
+
+export const getRotateSystemSecretMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rotateSystemSecret>>, TError,RotateSystemSecretMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof rotateSystemSecret>>, TError,RotateSystemSecretMutationVariables, TContext> => {
+
+const mutationKey = getRotateSystemSecretMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rotateSystemSecret>>, RotateSystemSecretMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  rotateSystemSecret(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RotateSystemSecretMutationResult = NonNullable<Awaited<ReturnType<typeof rotateSystemSecret>>>
+
+    export type RotateSystemSecretMutationError = ErrorType<unknown>
+    export type RotateSystemSecretMutationVariables = {id: number}
+
+    export const useRotateSystemSecret = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rotateSystemSecret>>, TError,RotateSystemSecretMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof rotateSystemSecret>>,
+        TError,
+        RotateSystemSecretMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRotateSystemSecretMutationOptions(options));
+    }
+
+export const getGetSsoJwksUrl = () => {
+
+
+
+
+  return `/api/sso/jwks.json`
+}
+
+export const getSsoJwks = async ( options?: Parameters<typeof customFetch>[1]): Promise<Jwks> => {
+
+  return customFetch<Jwks>(getGetSsoJwksUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSsoJwksQueryKey = () => {
+    return [
+    `/api/sso/jwks.json`
+    ] as const;
+    }
+
+
+export const getGetSsoJwksQueryOptions = <TData = Awaited<ReturnType<typeof getSsoJwks>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSsoJwks>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSsoJwksQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSsoJwks>>> = ({ signal }) => getSsoJwks({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSsoJwks>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSsoJwksQueryResult = NonNullable<Awaited<ReturnType<typeof getSsoJwks>>>
+export type GetSsoJwksQueryError = ErrorType<unknown>
+
+
+
+export function useGetSsoJwks<TData = Awaited<ReturnType<typeof getSsoJwks>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSsoJwks>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSsoJwksQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getResolveResetRequestUrl = (id: number,) => {
 

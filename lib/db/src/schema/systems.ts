@@ -1,0 +1,45 @@
+import { integer, jsonb, pgTable, primaryKey, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { accounts } from "./accounts";
+
+// External systems (OpenID Connect clients) users can open from Lenog with single sign-on.
+export const systems = pgTable("systems", {
+  id: serial("id").primaryKey(),
+  clientId: text("client_id").notNull().unique(),
+  // SHA-256 of the client secret. The secret itself is shown to the superadmin once and never stored.
+  clientSecretHash: text("client_secret_hash").notNull(),
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  // The system's login-start page. The home page tile opens it, and it redirects back to Lenog's authorize endpoint.
+  launchUrl: text("launch_url").notNull(),
+  // Exact-match allowlist for redirect_uri.
+  redirectUris: text("redirect_uris").array().notNull().default([]),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const systemAccess = pgTable("system_access", {
+  accountId: text("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  systemId: integer("system_id").notNull().references(() => systems.id, { onDelete: "cascade" }),
+  grantedBy: text("granted_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, table => [primaryKey({ columns: [table.accountId, table.systemId] })]);
+
+// One-time authorization codes. Only a hash is stored; rows are deleted when redeemed.
+export const oidcCodes = pgTable("oidc_codes", {
+  codeHash: text("code_hash").primaryKey(),
+  systemId: integer("system_id").notNull().references(() => systems.id, { onDelete: "cascade" }),
+  accountId: text("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  redirectUri: text("redirect_uri").notNull(),
+  scope: text("scope").notNull(),
+  nonce: text("nonce"),
+  codeChallenge: text("code_challenge").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Signing keys for ID and access tokens. Generated on first use, so each environment's database has its own.
+export const ssoKeys = pgTable("sso_keys", {
+  kid: text("kid").primaryKey(),
+  privateJwk: jsonb("private_jwk").$type<object>().notNull(),
+  publicJwk: jsonb("public_jwk").$type<object>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

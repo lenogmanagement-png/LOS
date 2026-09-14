@@ -29,6 +29,7 @@ _Populate as you build — short repo map plus pointers to the source-of-truth f
 - Clerk handles passwords and sessions; the local accounts table is the application access allowlist. Never grant access or superadmin rights automatically to the first person who signs in.
 - Initial superadmin provisioning is an operator-only action after the owner supplies their work email and name. Never expose a public bootstrap or registration endpoint.
 - Password resets are reviewed manually in the app, not automatically emailed. The superadmin must verify the requester's identity and share the replacement password through a trusted channel.
+- Lenog is an OpenID Connect provider for other systems (authorization code + PKCE S256, ES256 ID tokens, `email_verified: true`, no consent screen). The issuer is `https://<first REPLIT_DOMAINS entry>/api` unless `OIDC_ISSUER` is set; clients compare it character for character, so changing domains breaks every connected system until they update. Sign-in state lives in Clerk in the browser, so `/api/oidc/authorize` redirects to the `/authorize` app page, which calls `/api/oidc/authorize/approve`. Access is per user, granted by the superadmin, and re-checked at token and userinfo time. Client secrets are stored only as SHA-256 hashes and shown once. Signing keys are generated on first use and stored in `sso_keys`, so dev and published databases have separate keys and issuers. The other side's contract is in `docs/sso-integration.md`.
 
 ## Product
 

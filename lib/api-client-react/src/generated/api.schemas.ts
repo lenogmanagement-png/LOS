@@ -80,6 +80,84 @@ export interface ResetResolution {
   password?: string;
 }
 
+export interface SystemTile {
+  id: number;
+  name: string;
+  description: string;
+  launchUrl: string;
+}
+
+export interface ManagedSystem {
+  id: number;
+  clientId: string;
+  name: string;
+  description: string;
+  launchUrl: string;
+  redirectUris: string[];
+  accountIds: string[];
+  createdAt: string;
+}
+
+export interface SystemInput {
+  /**
+     * @minLength 2
+     * @maxLength 100
+     */
+  name: string;
+  /** @maxLength 300 */
+  description?: string;
+  /** @maxLength 2000 */
+  launchUrl: string;
+  /**
+     * @minItems 1
+     * @maxItems 10
+     * @items.maxLength 2000
+     */
+  redirectUris: string[];
+}
+
+export interface CreatedSystem {
+  id: number;
+  clientId: string;
+  clientSecret: string;
+  name: string;
+  description: string;
+  launchUrl: string;
+  redirectUris: string[];
+  accountIds: string[];
+  createdAt: string;
+}
+
+export interface ClientSecret {
+  clientSecret: string;
+}
+
+export interface OidcConfiguration {
+  issuer: string;
+  [key: string]: unknown;
+ }
+
+export interface AuthorizationRequest {[key: string]: string}
+
+export interface AuthorizationResult {
+  redirectTo?: string;
+  loginRequired?: boolean;
+}
+
+export interface SystemAccessInput {
+  /**
+     * @maxItems 1000
+     * @items.maxLength 100
+     */
+  accountIds: string[];
+}
+
+export type JwksKeysItem = { [key: string]: unknown };
+
+export interface Jwks {
+  keys: JwksKeysItem[];
+}
+
 export interface Message {
   message: string;
 }

@@ -18,3 +18,6 @@ expertMode = true
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 20000
+
+[env]
+CLAUDE_CONFIG_DIR = "/home/runner/workspace/.claude-home"

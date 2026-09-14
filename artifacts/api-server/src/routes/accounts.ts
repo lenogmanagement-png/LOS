@@ -1,31 +1,13 @@
-import { Router, type RequestHandler } from "express";
-import { clerkClient, getAuth } from "@clerk/express";
+import { Router } from "express";
+import { clerkClient } from "@clerk/express";
 import { rateLimit } from "express-rate-limit";
 import { db, accounts, resetRequests } from "@workspace/db";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql, TransactionRollbackError } from "drizzle-orm";
 import { CreateUserBody, RequestPasswordResetBody, ResolveResetRequestBody } from "@workspace/api-zod";
+import { requireAccount, requireAdmin, writeGuard } from "../middlewares/auth";
 
 const router = Router();
 const titleCase = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase().replace(/(^|[\s'-])\p{L}/gu, char => char.toUpperCase());
-const writeGuard: RequestHandler = (req, res, next) => {
-  if (req.headers["sec-fetch-site"] === "cross-site") {
-    res.status(403).json({ error: "Cross-site requests are not allowed." });
-    return;
-  }
-  next();
-};
-const requireAccount: RequestHandler = async (req, res, next) => {
-  const id = getAuth(req).userId;
-  if (!id) { res.status(401).json({ error: "Please sign in." }); return; }
-  const [account] = await db.select().from(accounts).where(eq(accounts.id, id));
-  if (!account) { res.status(403).json({ error: "Your account has not been registered by the superadmin." }); return; }
-  res.locals.account = account;
-  next();
-};
-const requireAdmin: RequestHandler = (_req, res, next) => {
-  if (res.locals.account.role !== "superadmin") { res.status(403).json({ error: "Superadmin access required." }); return; }
-  next();
-};
 router.get("/me", requireAccount, (_req, res) => { res.json(res.locals.account); });
 router.get("/users", requireAccount, requireAdmin, async (_req, res) => {
   res.json(await db.select().from(accounts).orderBy(desc(accounts.createdAt)));
@@ -79,23 +61,33 @@ router.patch("/reset-requests/:id", writeGuard, requireAccount, requireAdmin, as
   if (!Number.isSafeInteger(id) || !parsed.success || (parsed.data.status === "resolved" && !parsed.data.password)) {
     res.status(400).json({ error: "Choose an action and provide a new password of at least 12 characters when approving." }); return;
   }
-  await db.transaction(async tx => {
-    const [request] = await tx.select().from(resetRequests).where(eq(resetRequests.id, id)).for("update");
-    if (!request) { res.status(404).json({ error: "Request not found." }); return; }
-    if (request.status !== "pending") { res.status(409).json({ error: "This request has already been handled." }); return; }
-    if (parsed.data.status === "resolved") {
-      const [account] = await tx.select().from(accounts).where(eq(accounts.email, request.email));
-      if (!account || titleCase(account.fullName) !== titleCase(request.fullName)) {
-        res.status(400).json({ error: "The work email and full name do not match a registered account. Verify identity before proceeding." }); return;
+  let failure: { code: number; error: string } | undefined;
+  try {
+    await db.transaction(async tx => {
+      const [request] = await tx.select().from(resetRequests).where(eq(resetRequests.id, id)).for("update");
+      if (!request) { failure = { code: 404, error: "Request not found." }; return; }
+      if (request.status !== "pending") { failure = { code: 409, error: "This request has already been handled." }; return; }
+      const [account] = parsed.data.status === "resolved"
+        ? await tx.select().from(accounts).where(eq(accounts.email, request.email)) : [];
+      if (parsed.data.status === "resolved" && (!account || titleCase(account.fullName) !== titleCase(request.fullName))) {
+        failure = { code: 400, error: "The work email and full name do not match a registered account. Verify identity before proceeding." }; return;
       }
-      try {
-        await clerkClient.users.updateUser(account.id, { password: parsed.data.password, signOutOfOtherSessions: true });
-      } catch {
-        res.status(400).json({ error: "Password could not be changed. Please use a stronger, uncompromised password and try again." }); return;
+      // Record the resolution before touching Clerk, so a failed DB write can never leave
+      // a changed password behind a request that still shows as pending.
+      await tx.update(resetRequests).set({ status: parsed.data.status, resolvedBy: res.locals.account.id, resolvedAt: new Date() }).where(eq(resetRequests.id, id));
+      if (account) {
+        try {
+          await clerkClient.users.updateUser(account.id, { password: parsed.data.password, signOutOfOtherSessions: true });
+        } catch {
+          failure = { code: 400, error: "Password could not be changed. Please use a stronger, uncompromised password and try again." };
+          tx.rollback();
+        }
       }
-    }
-    await tx.update(resetRequests).set({ status: parsed.data.status, resolvedBy: res.locals.account.id, resolvedAt: new Date() }).where(eq(resetRequests.id, id));
-    res.json({ message: parsed.data.status === "resolved" ? "Password updated. Share the new password securely with the verified user." : "Request rejected." });
-  });
+    });
+  } catch (error) {
+    if (!(error instanceof TransactionRollbackError)) throw error;
+  }
+  if (failure) { res.status(failure.code).json({ error: failure.error }); return; }
+  res.json({ message: parsed.data.status === "resolved" ? "Password updated. Share the new password securely with the verified user." : "Request rejected." });
 });
 export default router;

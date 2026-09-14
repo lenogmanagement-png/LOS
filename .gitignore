@@ -47,3 +47,6 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Claude Code login + history (contains credentials, never commit)
+.claude-home/

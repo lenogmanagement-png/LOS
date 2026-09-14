@@ -1,0 +1,64 @@
+# Connecting another system to Lenog single sign-on
+
+Lenog is an **OpenID Connect provider**. Other systems sign staff in through Lenog using a standard OIDC client library (authorization code flow with PKCE). Only users the superadmin has given access to a system can sign in to it.
+
+## 1. Register the system in Lenog
+
+In **Superadmin Portal → Systems**:
+
+1. **Add** the system with:
+   - **Login-start address**: the page on the other system that starts sign-in (for example `https://other.example.com/api/auth/sso/start`). The system's box on the Lenog home page opens it.
+   - **Redirect addresses**: the other system's callback URLs, one per line. They must match the `redirect_uri` the client sends exactly, character for character.
+2. Copy the **Client ID** and **Client secret** from the dialog. The secret is shown once; Lenog stores only a hash. Put both in the other system's Replit Secrets; never paste the secret into chat or email. If it is lost, use **New secret** (the old one stops working immediately).
+3. Click **Access** and tick the users who may use it.
+
+The **Connection Details** card shows the **Issuer** and **Discovery address** for the environment you are viewing. Development and published Lenog have different issuers, signing keys, and system lists, so register the system in the same environment the other system points at.
+
+## 2. Provider details
+
+| Setting | Value |
+|---------|-------|
+| Issuer | `https://<Lenog domain>/api` (no trailing slash). Override with the `OIDC_ISSUER` env var, e.g. after adding a custom domain |
+| Discovery | `<issuer>/.well-known/openid-configuration` |
+| Authorization endpoint | `<issuer>/oidc/authorize` (GET or POST) |
+| Token endpoint | `<issuer>/oidc/token` |
+| Userinfo endpoint | `<issuer>/oidc/userinfo` |
+| JWKS | `<issuer>/sso/jwks.json` |
+| Response type / mode | `code` / `query` only |
+| PKCE | Required, `S256` only |
+| Client authentication | `client_secret_basic` or `client_secret_post` |
+| ID token signing | `ES256` |
+| Scopes | `openid` (required), `email`, `profile`. Other scopes are ignored |
+
+The authorization response includes `iss` (RFC 9207).
+
+### ID token claims
+
+| Claim | Meaning |
+|-------|---------|
+| `iss` | The issuer above |
+| `aud` | The system's Client ID |
+| `sub` | The user's permanent Lenog user ID. Use this to link accounts |
+| `email`, `email_verified` | Work email (lowercase) and boolean `true`, with the `email` scope. The superadmin enters every email and users cannot change it |
+| `name` | Full name, with the `profile` scope |
+| `nonce` | Echoed from the authorization request when sent |
+| `iat` / `exp` | ID and access tokens are valid for 10 minutes |
+
+## 3. How sign-in behaves
+
+- A user already signed in to Lenog is sent straight back with a code: no login form and no consent screen. Otherwise they sign in to Lenog first and then continue.
+- `prompt=none` returns `error=login_required` instead of showing the login form.
+- A signed-in user without access to the system is returned with `error=access_denied`.
+- An unknown `client_id` or unregistered `redirect_uri` shows an error page on Lenog and is **never** redirected.
+- Authorization codes are single-use and expire after 60 seconds. Access is checked again when the code is redeemed and on every userinfo call.
+
+## 4. What the other system must do
+
+1. Use a maintained OIDC client library with discovery, for example `openid-client` for Node.js, Authlib for Python, or `jumbojett/openid-connect-php`.
+2. Configure the issuer, Client ID, Client secret, and redirect URI. Let the library verify the ID token (signature, `iss`, `aud`, `exp`, `nonce`) and use state and PKCE.
+3. Find the local user by `sub` if already linked, otherwise by `email`, then store `sub`. Decide what happens to users with no local account. Do not grant administrator rights based on the token: permissions inside the other system stay under its control.
+4. Start the session the same way a normal password login does.
+
+## Access removal
+
+Removing a user's access, or removing the system, stops Lenog from issuing new codes and tokens immediately. A session the user already has open on the other system continues until that system ends it, so keep the other system's session lifetime reasonable.

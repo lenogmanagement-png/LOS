@@ -18,6 +18,7 @@ import Login from '@/pages/login';
 import ResetPassword from '@/pages/reset-password';
 import AppScreen from '@/pages/app';
 import AdminScreen from '@/pages/admin';
+import Authorize from '@/pages/authorize';
 
 const queryClient = new QueryClient();
 
@@ -80,6 +81,7 @@ function ClerkProviderWithRoutes() {
           <Route path="/reset-password" component={ResetPassword} />
           <Route path="/app" component={AppScreen} />
           <Route path="/admin" component={AdminScreen} />
+          <Route path="/authorize" component={Authorize} />
           <Route component={NotFound} />
         </Switch>
       </RoutedErrorBoundary>

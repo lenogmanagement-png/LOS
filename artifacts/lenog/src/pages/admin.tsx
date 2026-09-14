@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useClerk } from "@clerk/react";
 import { Link, useLocation } from "wouter";
 import { z } from "zod";
@@ -26,6 +26,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { SystemsAdmin } from "@/components/systems-admin";
 
 const createUserSchema = z.object({
   email: z.string().email("Valid email required"),
@@ -38,7 +39,7 @@ export default function Admin() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<"users" | "resets">("users");
+  const [activeTab, setActiveTab] = useState<"users" | "resets" | "systems">("users");
   
   // Dialog state
   const [resolveDialogState, setResolveDialogState] = useState<{ 
@@ -128,12 +129,14 @@ export default function Admin() {
     await signOut({ redirectUrl: "/" });
   };
 
+  const denied = !profileLoading && (isError || profile?.role !== "superadmin");
+  useEffect(() => {
+    if (denied) setLocation("/app");
+  }, [denied, setLocation]);
+
   if (profileLoading) return <div className="p-8 text-center">Loading...</div>;
 
-  if (isError || profile?.role !== "superadmin") {
-    setLocation("/app");
-    return null;
-  }
+  if (denied) return null;
 
   return (
     <div className="min-h-screen bg-[#f7f8f9] p-8">
@@ -143,7 +146,12 @@ export default function Admin() {
             <img src="/logo.png" alt="Lenog Logo" className="h-8 object-contain" />
             <h1 className="text-xl font-medium text-gray-900">Superadmin Portal</h1>
           </div>
-          <Button onClick={handleLogout} variant="outline" className="border-gray-300">Log out</Button>
+          <div className="flex gap-2">
+            <Button asChild variant="outline" className="border-gray-300">
+              <Link href="/app">Back to home</Link>
+            </Button>
+            <Button onClick={handleLogout} variant="outline" className="border-gray-300">Log out</Button>
+          </div>
         </div>
 
         <div className="flex space-x-2">
@@ -166,7 +174,16 @@ export default function Admin() {
               </span>
             )}
           </Button>
+          <Button
+            variant={activeTab === "systems" ? "default" : "outline"}
+            onClick={() => setActiveTab("systems")}
+            className={activeTab === "systems" ? "bg-[#116952] text-white" : ""}
+          >
+            Systems
+          </Button>
         </div>
+
+        {activeTab === "systems" && <SystemsAdmin users={users} />}
 
         {activeTab === "users" && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">

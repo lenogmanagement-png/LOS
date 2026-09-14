@@ -16,6 +16,12 @@ const signInSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
+// Where to go after signing in. Only paths inside this app, so the link can't send people elsewhere.
+function redirectTarget() {
+  const target = new URLSearchParams(window.location.search).get("redirect_url");
+  return target && /^\/(?![/\\])/.test(target) ? target : "/app";
+}
+
 export default function Login() {
   // Clerk Core v3 API signature
   const { signIn, fetchStatus } = useSignIn();
@@ -29,7 +35,7 @@ export default function Login() {
 
   const finishSignIn = async () => {
     const { error } = await signIn.finalize({
-      navigate: () => { setLocation("/app"); },
+      navigate: () => { setLocation(redirectTarget()); },
     });
     if (error) throw new Error(error.message);
   };
@@ -64,7 +70,7 @@ export default function Login() {
 
   useEffect(() => {
     if (isSignedIn) {
-      setLocation("/app");
+      setLocation(redirectTarget());
     }
   }, [isSignedIn, setLocation]);
 

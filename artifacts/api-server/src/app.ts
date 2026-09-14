@@ -9,6 +9,10 @@ import { CLERK_PROXY_PATH, clerkProxyMiddleware, getClerkProxyHost } from "./mid
 
 const app: Express = express();
 
+// Requests arrive through one reverse proxy; trust its X-Forwarded-For so req.ip
+// (and the reset-request rate limiter) sees the real client address.
+app.set("trust proxy", 1);
+
 app.use(
   pinoHttp({
     logger,

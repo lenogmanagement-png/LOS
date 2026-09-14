@@ -1,0 +1,406 @@
+import { useState } from "react";
+import { z } from "zod";
+import { useForm, type UseFormReturn } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
+import { Copy } from "lucide-react";
+import {
+  useListManagedSystems,
+  getListManagedSystemsQueryKey,
+  getListMySystemsQueryKey,
+  useGetOidcConfiguration,
+  getGetOidcConfigurationQueryKey,
+  useCreateSystem,
+  useUpdateSystem,
+  useRotateSystemSecret,
+  useDeleteSystem,
+  useSetSystemAccess,
+  type ManagedSystem,
+  type Profile,
+} from "@workspace/api-client-react";
+
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+
+// Must match isHttpsUrl in artifacts/api-server/src/routes/systems.ts
+const isHttpsUrl = (value: string) => {
+  try { const url = new URL(value); return url.protocol === "https:" && !url.hash; } catch { return false; }
+};
+const toUris = (value: string) => value.split(/\s+/).filter(Boolean);
+
+const systemSchema = z.object({
+  name: z.string().trim().min(2, "Min 2 chars").max(100, "Max 100 chars"),
+  description: z.string().trim().max(300, "Max 300 chars"),
+  launchUrl: z.string().trim().refine(isHttpsUrl, "Enter a full address starting with https://"),
+  redirectUris: z.string().refine(value => {
+    const uris = toUris(value);
+    return uris.length >= 1 && uris.length <= 10 && uris.every(isHttpsUrl);
+  }, "Enter 1 to 10 addresses starting with https://, one per line"),
+});
+type SystemValues = z.infer<typeof systemSchema>;
+const emptySystem: SystemValues = { name: "", description: "", launchUrl: "", redirectUris: "" };
+const toBody = (values: SystemValues) => ({ ...values, redirectUris: toUris(values.redirectUris) });
+
+type Secret = { name: string; clientId: string; clientSecret: string };
+
+function SystemFields({ form }: { form: UseFormReturn<SystemValues> }) {
+  return (
+    <>
+      <FormField control={form.control} name="name" render={({ field }) => (
+        <FormItem>
+          <FormLabel>Name</FormLabel>
+          <FormControl><Input {...field} /></FormControl>
+          <FormMessage />
+        </FormItem>
+      )} />
+      <FormField control={form.control} name="description" render={({ field }) => (
+        <FormItem>
+          <FormLabel>Description (optional)</FormLabel>
+          <FormControl><Input {...field} /></FormControl>
+          <FormMessage />
+        </FormItem>
+      )} />
+      <FormField control={form.control} name="launchUrl" render={({ field }) => (
+        <FormItem>
+          <FormLabel>Login-start address</FormLabel>
+          <FormControl><Input placeholder="https://other-system.example.com/api/auth/sso/start" {...field} /></FormControl>
+          <FormDescription>Opened when a user clicks this system on their home page.</FormDescription>
+          <FormMessage />
+        </FormItem>
+      )} />
+      <FormField control={form.control} name="redirectUris" render={({ field }) => (
+        <FormItem>
+          <FormLabel>Redirect addresses</FormLabel>
+          <FormControl><Textarea rows={3} placeholder="https://other-system.example.com/api/auth/sso/callback" {...field} /></FormControl>
+          <FormDescription>One per line. Must exactly match the system's redirect_uri.</FormDescription>
+          <FormMessage />
+        </FormItem>
+      )} />
+    </>
+  );
+}
+
+function CopyRow({ label, value, onCopy }: { label: string; value: string; onCopy: (value: string, label: string) => void }) {
+  return (
+    <div className="space-y-1">
+      <div className="text-gray-500">{label}</div>
+      <div className="flex items-center gap-2">
+        <code className="flex-1 break-all rounded bg-gray-50 px-2 py-1">{value}</code>
+        <Button size="icon" variant="ghost" aria-label={`Copy ${label.toLowerCase()}`} onClick={() => onCopy(value, label)}><Copy className="h-4 w-4" /></Button>
+      </div>
+    </div>
+  );
+}
+
+export function SystemsAdmin({ users }: { users: Profile[] }) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [accessFor, setAccessFor] = useState<ManagedSystem | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [editFor, setEditFor] = useState<ManagedSystem | null>(null);
+  const [rotateFor, setRotateFor] = useState<ManagedSystem | null>(null);
+  const [deleteFor, setDeleteFor] = useState<ManagedSystem | null>(null);
+  const [secret, setSecret] = useState<Secret | null>(null);
+
+  const { data: systems = [] } = useListManagedSystems({
+    query: { queryKey: getListManagedSystemsQueryKey() }
+  });
+  const { data: oidc } = useGetOidcConfiguration({
+    query: { queryKey: getGetOidcConfigurationQueryKey() }
+  });
+  const createSystem = useCreateSystem();
+  const updateSystem = useUpdateSystem();
+  const rotateSecret = useRotateSystemSecret();
+  const deleteSystem = useDeleteSystem();
+  const setAccess = useSetSystemAccess();
+
+  const form = useForm<SystemValues>({ resolver: zodResolver(systemSchema), defaultValues: emptySystem });
+  const editForm = useForm<SystemValues>({ resolver: zodResolver(systemSchema), defaultValues: emptySystem });
+
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: getListManagedSystemsQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getListMySystemsQueryKey() });
+  };
+  const showError = (title: string) => (err: any) => {
+    toast({ title, description: err.message, variant: "destructive" });
+  };
+  const copy = (value: string, label: string) => {
+    navigator.clipboard.writeText(value).then(
+      () => toast({ title: `${label} copied` }),
+      () => toast({ title: "Copy failed", description: value, variant: "destructive" }),
+    );
+  };
+
+  const onCreate = (values: SystemValues) => {
+    createSystem.mutate({ data: toBody(values) }, {
+      onSuccess: system => {
+        setSecret({ name: system.name, clientId: system.clientId, clientSecret: system.clientSecret });
+        form.reset(emptySystem);
+        refresh();
+      },
+      onError: showError("Could not add system"),
+    });
+  };
+
+  const openEdit = (system: ManagedSystem) => {
+    editForm.reset({ name: system.name, description: system.description, launchUrl: system.launchUrl, redirectUris: system.redirectUris.join("\n") });
+    setEditFor(system);
+  };
+
+  const onEdit = (values: SystemValues) => {
+    if (!editFor) return;
+    updateSystem.mutate({ id: editFor.id, data: toBody(values) }, {
+      onSuccess: () => {
+        toast({ title: "System updated" });
+        setEditFor(null);
+        refresh();
+      },
+      onError: showError("Could not update system"),
+    });
+  };
+
+  const confirmRotate = () => {
+    if (!rotateFor) return;
+    const system = rotateFor;
+    rotateSecret.mutate({ id: system.id }, {
+      onSuccess: ({ clientSecret }) => {
+        setRotateFor(null);
+        setSecret({ name: system.name, clientId: system.clientId, clientSecret });
+      },
+      onError: showError("Could not create a new secret"),
+    });
+  };
+
+  const openAccess = (system: ManagedSystem) => {
+    setAccessFor(system);
+    setSelected(system.accountIds);
+  };
+
+  const saveAccess = () => {
+    if (!accessFor) return;
+    setAccess.mutate({ id: accessFor.id, data: { accountIds: selected } }, {
+      onSuccess: () => {
+        toast({ title: "Access updated" });
+        setAccessFor(null);
+        refresh();
+      },
+      onError: showError("Could not update access"),
+    });
+  };
+
+  const confirmDelete = () => {
+    if (!deleteFor) return;
+    deleteSystem.mutate({ id: deleteFor.id }, {
+      onSuccess: () => {
+        toast({ title: "System removed" });
+        setDeleteFor(null);
+        refresh();
+      },
+      onError: showError("Could not remove system"),
+    });
+  };
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div className="md:col-span-1 space-y-8">
+        <Card>
+          <CardHeader>
+            <CardTitle>Add System</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onCreate)} className="space-y-4">
+                <SystemFields form={form} />
+                <Button type="submit" disabled={createSystem.isPending} className="w-full bg-[#116952] text-white hover:bg-[#0e5c47]">
+                  Add
+                </Button>
+              </form>
+            </Form>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Connection Details</CardTitle>
+            <CardDescription>
+              Configure the other system's OpenID Connect client with this issuer. Development and published Lenog have different issuers, keys, and systems.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4 text-sm">
+            {oidc ? (
+              <>
+                <CopyRow label="Issuer" value={oidc.issuer} onCopy={copy} />
+                <CopyRow label="Discovery address" value={`${oidc.issuer}/.well-known/openid-configuration`} onCopy={copy} />
+              </>
+            ) : <p className="text-muted-foreground">Loading...</p>}
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="md:col-span-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Connected Systems</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Client ID</TableHead>
+                  <TableHead>Users</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {systems.map(system => (
+                  <TableRow key={system.id}>
+                    <TableCell>
+                      <div className="font-medium">{system.name}</div>
+                      <div className="text-xs text-muted-foreground break-all">Start: {system.launchUrl}</div>
+                      {system.redirectUris.map(uri => (
+                        <div key={uri} className="text-xs text-muted-foreground break-all">Redirect: {uri}</div>
+                      ))}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1">
+                        <code className="text-xs">{system.clientId}</code>
+                        <Button size="icon" variant="ghost" aria-label="Copy client ID" onClick={() => copy(system.clientId, "Client ID")}><Copy className="h-4 w-4" /></Button>
+                      </div>
+                    </TableCell>
+                    <TableCell>{system.accountIds.length}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <Button size="sm" variant="outline" onClick={() => openAccess(system)}>Access</Button>
+                        <Button size="sm" variant="outline" onClick={() => openEdit(system)}>Edit</Button>
+                        <Button size="sm" variant="outline" onClick={() => setRotateFor(system)}>New secret</Button>
+                        <Button size="sm" variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => setDeleteFor(system)}>Remove</Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {systems.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center text-muted-foreground">No systems connected</TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Dialog open={!!secret} onOpenChange={open => !open && setSecret(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Client credentials for {secret?.name}</DialogTitle>
+            <DialogDescription>
+              Copy the secret into the other system's Replit Secrets now. Lenog does not store it and cannot show it again. Never paste it into chat or email.
+            </DialogDescription>
+          </DialogHeader>
+          {secret && (
+            <div className="space-y-4 text-sm">
+              <CopyRow label="Client ID" value={secret.clientId} onCopy={copy} />
+              <CopyRow label="Client secret" value={secret.clientSecret} onCopy={copy} />
+            </div>
+          )}
+          <DialogFooter>
+            <Button onClick={() => setSecret(null)} className="bg-[#116952] text-white hover:bg-[#0e5c47]">I've saved it</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!editFor} onOpenChange={open => !open && setEditFor(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit {editFor?.name}</DialogTitle>
+          </DialogHeader>
+          <Form {...editForm}>
+            <form onSubmit={editForm.handleSubmit(onEdit)} className="space-y-4">
+              <SystemFields form={editForm} />
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setEditFor(null)}>Cancel</Button>
+                <Button type="submit" disabled={updateSystem.isPending} className="bg-[#116952] text-white hover:bg-[#0e5c47]">
+                  {updateSystem.isPending ? "Saving..." : "Save"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!rotateFor} onOpenChange={open => !open && setRotateFor(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create a new secret for {rotateFor?.name}?</DialogTitle>
+            <DialogDescription>
+              The current secret stops working immediately. Sign-in to this system will fail until the new secret is saved in its settings.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRotateFor(null)}>Cancel</Button>
+            <Button onClick={confirmRotate} disabled={rotateSecret.isPending} className="bg-red-600 text-white hover:bg-red-700">
+              {rotateSecret.isPending ? "Creating..." : "Create new secret"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!accessFor} onOpenChange={open => !open && setAccessFor(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Access to {accessFor?.name}</DialogTitle>
+            <DialogDescription>Selected users will see this system on their home page and can sign in to it.</DialogDescription>
+          </DialogHeader>
+          <div className="max-h-72 overflow-y-auto space-y-3 py-2">
+            {users.map(user => (
+              <div key={user.id} className="flex items-start space-x-2">
+                <Checkbox
+                  id={`access-${user.id}`}
+                  checked={selected.includes(user.id)}
+                  onCheckedChange={checked => setSelected(current => checked === true ? [...current, user.id] : current.filter(id => id !== user.id))}
+                />
+                <Label htmlFor={`access-${user.id}`} className="font-normal leading-tight">
+                  {user.fullName}
+                  <span className="block text-xs text-muted-foreground">{user.email}</span>
+                </Label>
+              </div>
+            ))}
+            {users.length === 0 && <p className="text-sm text-muted-foreground">No users found</p>}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAccessFor(null)}>Cancel</Button>
+            <Button onClick={saveAccess} disabled={setAccess.isPending} className="bg-[#116952] text-white hover:bg-[#0e5c47]">
+              {setAccess.isPending ? "Saving..." : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!deleteFor} onOpenChange={open => !open && setDeleteFor(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Remove {deleteFor?.name}?</DialogTitle>
+            <DialogDescription>
+              Users will no longer see this system or be able to sign in to it from Lenog. Sessions already open on the other system are not ended.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteFor(null)}>Cancel</Button>
+            <Button onClick={confirmDelete} disabled={deleteSystem.isPending} className="bg-red-600 text-white hover:bg-red-700">
+              {deleteSystem.isPending ? "Removing..." : "Remove"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

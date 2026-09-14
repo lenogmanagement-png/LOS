@@ -76,6 +76,163 @@ export const RequestPasswordResetResponse = zod.object({
 })
 
 
+export const ListMySystemsResponseItem = zod.object({
+  "id": zod.number().int(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "launchUrl": zod.string()
+})
+export const ListMySystemsResponse = zod.array(ListMySystemsResponseItem)
+
+
+export const GetOidcConfigurationResponse = zod.object({
+  "issuer": zod.string()
+})
+
+
+export const approveAuthorizationBodyMaxOne = 2000;
+
+
+
+export const ApproveAuthorizationBody = zod.record(zod.string(), zod.string().max(approveAuthorizationBodyMaxOne))
+
+export const ApproveAuthorizationResponse = zod.object({
+  "redirectTo": zod.string().optional(),
+  "loginRequired": zod.boolean().optional()
+})
+
+
+export const ListManagedSystemsResponseItem = zod.object({
+  "id": zod.number().int(),
+  "clientId": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "launchUrl": zod.string(),
+  "redirectUris": zod.array(zod.string()),
+  "accountIds": zod.array(zod.string()),
+  "createdAt": zod.string()
+})
+export const ListManagedSystemsResponse = zod.array(ListManagedSystemsResponseItem)
+
+
+export const createSystemBodyNameMin = 2;
+export const createSystemBodyNameMax = 100;
+
+export const createSystemBodyDescriptionMax = 300;
+
+export const createSystemBodyLaunchUrlMax = 2000;
+
+export const createSystemBodyRedirectUrisItemMax = 2000;
+
+export const createSystemBodyRedirectUrisMax = 10;
+
+
+
+export const CreateSystemBody = zod.object({
+  "name": zod.string().min(createSystemBodyNameMin).max(createSystemBodyNameMax),
+  "description": zod.string().max(createSystemBodyDescriptionMax).optional(),
+  "launchUrl": zod.string().url().max(createSystemBodyLaunchUrlMax),
+  "redirectUris": zod.array(zod.string().url().max(createSystemBodyRedirectUrisItemMax)).min(1).max(createSystemBodyRedirectUrisMax)
+})
+
+export const CreateSystemResponse = zod.object({
+  "id": zod.number().int(),
+  "clientId": zod.string(),
+  "clientSecret": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "launchUrl": zod.string(),
+  "redirectUris": zod.array(zod.string()),
+  "accountIds": zod.array(zod.string()),
+  "createdAt": zod.string()
+})
+
+
+export const UpdateSystemParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const updateSystemBodyNameMin = 2;
+export const updateSystemBodyNameMax = 100;
+
+export const updateSystemBodyDescriptionMax = 300;
+
+export const updateSystemBodyLaunchUrlMax = 2000;
+
+export const updateSystemBodyRedirectUrisItemMax = 2000;
+
+export const updateSystemBodyRedirectUrisMax = 10;
+
+
+
+export const UpdateSystemBody = zod.object({
+  "name": zod.string().min(updateSystemBodyNameMin).max(updateSystemBodyNameMax),
+  "description": zod.string().max(updateSystemBodyDescriptionMax).optional(),
+  "launchUrl": zod.string().url().max(updateSystemBodyLaunchUrlMax),
+  "redirectUris": zod.array(zod.string().url().max(updateSystemBodyRedirectUrisItemMax)).min(1).max(updateSystemBodyRedirectUrisMax)
+})
+
+export const UpdateSystemResponse = zod.object({
+  "id": zod.number().int(),
+  "clientId": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "launchUrl": zod.string(),
+  "redirectUris": zod.array(zod.string()),
+  "accountIds": zod.array(zod.string()),
+  "createdAt": zod.string()
+})
+
+
+export const DeleteSystemParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DeleteSystemResponse = zod.object({
+  "message": zod.string()
+})
+
+
+export const SetSystemAccessParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const setSystemAccessBodyAccountIdsItemMax = 100;
+
+export const setSystemAccessBodyAccountIdsMax = 1000;
+
+
+
+export const SetSystemAccessBody = zod.object({
+  "accountIds": zod.array(zod.string().max(setSystemAccessBodyAccountIdsItemMax)).max(setSystemAccessBodyAccountIdsMax)
+})
+
+export const SetSystemAccessResponse = zod.object({
+  "id": zod.number().int(),
+  "clientId": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "launchUrl": zod.string(),
+  "redirectUris": zod.array(zod.string()),
+  "accountIds": zod.array(zod.string()),
+  "createdAt": zod.string()
+})
+
+
+export const RotateSystemSecretParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const RotateSystemSecretResponse = zod.object({
+  "clientSecret": zod.string()
+})
+
+
+export const GetSsoJwksResponse = zod.object({
+  "keys": zod.array(zod.record(zod.string(), zod.unknown()))
+})
+
+
 export const ResolveResetRequestParams = zod.object({
   "id": zod.coerce.number().int()
 })
