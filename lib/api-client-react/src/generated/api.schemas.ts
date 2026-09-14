@@ -153,6 +153,20 @@ export interface Jwks {
   keys: JwksKeysItem[];
 }
 
+export interface PasswordSignInInput {
+  /** @maxLength 320 */
+  email: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  password: string;
+}
+
+export interface SignInTicket {
+  ticket: string;
+}
+
 export type ImportUsersInputUsersItem = {
   /** @maxLength 320 */
   email: string;

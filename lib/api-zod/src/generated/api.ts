@@ -70,6 +70,22 @@ export const RequestPasswordResetResponse = zod.object({
 })
 
 
+export const signInWithPasswordBodyEmailMax = 320;
+
+export const signInWithPasswordBodyPasswordMax = 128;
+
+
+
+export const SignInWithPasswordBody = zod.object({
+  "email": zod.string().email().max(signInWithPasswordBodyEmailMax),
+  "password": zod.string().min(1).max(signInWithPasswordBodyPasswordMax)
+})
+
+export const SignInWithPasswordResponse = zod.object({
+  "ticket": zod.string()
+})
+
+
 export const ListMySystemsResponseItem = zod.object({
   "id": zod.number().int(),
   "name": zod.string(),

@@ -134,6 +134,33 @@
         }
       }
     },
+    "/auth/password-sign-in": {
+      "post": {
+        "operationId": "signInWithPassword",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordSignInInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One-time Clerk sign-in token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInTicket"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/systems": {
       "get": {
         "operationId": "listMySystems",
@@ -789,6 +816,36 @@
               "type": "object",
               "additionalProperties": true
             }
+          }
+        }
+      },
+      "PasswordSignInInput": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 320
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      },
+      "SignInTicket": {
+        "type": "object",
+        "required": [
+          "ticket"
+        ],
+        "properties": {
+          "ticket": {
+            "type": "string"
           }
         }
       },

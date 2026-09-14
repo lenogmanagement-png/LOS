@@ -1,1 +1,1 @@
-- [Clerk device verification](clerk-device-verification.md) — verified accounts can still require a device-trust challenge; password checks do not prove browser sign-in.
+- [Clerk device verification](clerk-device-verification.md) — login deliberately skips Clerk's emailed device code via a server-issued sign-in ticket; keep the attempt limits.
