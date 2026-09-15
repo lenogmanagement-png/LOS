@@ -3,7 +3,7 @@ import { z } from "zod";
 import { useFieldArray, useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { Copy, ImagePlus, Plus, Trash2 } from "lucide-react";
+import { Copy, ImagePlus, KeyRound, MoreHorizontal, Plus, Trash2, Users } from "lucide-react";
 import {
   useListManagedSystems,
   getListManagedSystemsQueryKey,
@@ -31,6 +31,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { toPreviewDataUrl } from "@/lib/preview-image";
 
@@ -90,7 +91,7 @@ function SystemFields({ form }: { form: UseFormReturn<SystemValues> }) {
         </FormItem>
       )} />
       <div className="space-y-2">
-        <Label>Modules (optional)</Label>
+        <Label className="block">Modules (optional)</Label>
         {modules.fields.map((item, index) => (
           <div key={item.id} className="space-y-2 rounded-md border border-gray-200 p-3">
             <div className="flex items-start gap-2">
@@ -181,7 +182,7 @@ function PreviewEditor({ system, onChanged }: { system: ManagedSystem; onChanged
       <Label>Preview image</Label>
       <div className="aspect-[16/10] overflow-hidden rounded-md border bg-gray-50">
         {previewUrl
-          ? <img src={previewUrl} alt={`${system.name} preview`} className="h-full w-full object-cover object-top" />
+          ? <img src={previewUrl} alt={`${system.name} preview`} className="h-full w-full object-cover object-left-top" />
           : <div className="flex h-full items-center justify-center text-sm text-muted-foreground">No preview yet</div>}
       </div>
       <p className="text-xs text-muted-foreground">A screenshot of the system, shown on its card. PNG, JPEG or WebP; it's resized automatically.</p>
@@ -387,9 +388,9 @@ export function SystemsAdmin({ users }: { users: Profile[] }) {
                   <TableRow key={system.id}>
                     <TableCell>
                       <div className="font-medium">{system.name}</div>
-                      <div className="text-xs text-muted-foreground break-all">Start: {system.launchUrl}</div>
+                      <div className="max-w-[14rem] truncate text-xs text-muted-foreground" title={system.launchUrl}>Start: {system.launchUrl}</div>
                       {system.redirectUris.map(uri => (
-                        <div key={uri} className="text-xs text-muted-foreground break-all">Redirect: {uri}</div>
+                        <div key={uri} className="max-w-[14rem] truncate text-xs text-muted-foreground" title={uri}>Redirect: {uri}</div>
                       ))}
                     </TableCell>
                     <TableCell>
@@ -400,11 +401,26 @@ export function SystemsAdmin({ users }: { users: Profile[] }) {
                     </TableCell>
                     <TableCell>{system.accountIds.length}</TableCell>
                     <TableCell className="text-right">
-                      <div className="flex flex-wrap justify-end gap-2">
-                        <Button size="sm" variant="outline" onClick={() => openAccess(system)}>Access</Button>
+                      <div className="flex justify-end gap-2">
                         <Button size="sm" variant="outline" onClick={() => openEdit(system)}>Edit</Button>
-                        <Button size="sm" variant="outline" onClick={() => setRotateFor(system)}>New secret</Button>
-                        <Button size="sm" variant="outline" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => setDeleteFor(system)}>Remove</Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button size="sm" variant="outline" className="px-2" aria-label={`More actions for ${system.name}`}>
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="rounded-xl p-1.5">
+                            <DropdownMenuItem className="cursor-pointer gap-2" onSelect={() => openAccess(system)}>
+                              <Users className="h-4 w-4" />Access
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="cursor-pointer gap-2" onSelect={() => setRotateFor(system)}>
+                              <KeyRound className="h-4 w-4" />New secret
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="cursor-pointer gap-2 text-red-600 focus:text-red-600" onSelect={() => setDeleteFor(system)}>
+                              <Trash2 className="h-4 w-4" />Remove
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </TableCell>
                   </TableRow>

@@ -71,7 +71,7 @@
   --destructive: 0 84.2% 60.2%;
   --destructive-foreground: 210 40% 98%;
 
-  --radius: 0.5rem;
+  --radius: 0.75rem;
 }
 
 .dark {
@@ -117,6 +117,34 @@
 /* Faint dot grid behind full-page backgrounds. */
 @utility bg-dots {
   background-color: #f7f8f9;
-  background-image: radial-gradient(rgb(15 23 42 / 0.08) 1px, transparent 1px);
+  background-image:
+    radial-gradient(rgb(15 23 42 / 0.07) 1px, transparent 1px),
+    linear-gradient(180deg, rgb(13 114 89 / 0.05), transparent 360px);
+  background-size: 18px 18px, 100% 100%;
+  background-repeat: repeat, no-repeat;
+}
+
+/* Light dots for the dark green brand panels. */
+@utility bg-dots-light {
+  background-image: radial-gradient(rgb(255 255 255 / 0.12) 1px, transparent 1px);
   background-size: 18px 18px;
+}
+
+@layer base {
+  body {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+  h1, h2, h3 {
+    letter-spacing: -0.015em;
+  }
+}
+
+/* People who ask their device for less motion get instant changes instead of animations. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

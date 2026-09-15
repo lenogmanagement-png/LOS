@@ -5,6 +5,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useGetProfile, getGetProfileQueryKey, type Profile } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { House } from "lucide-react";
+import { motion } from "framer-motion";
+import { ease } from "@/lib/motion";
 import { TopBar, TopBarIconLink } from "@/components/top-bar";
 
 // Frame for the signed-in account pages. Signed-out visitors sign in first and come back here.
@@ -58,11 +60,17 @@ export function AccountLayout({ title, description, children }: {
       <TopBar profile={profile}>
         <TopBarIconLink href="/app" label="Back to home" icon={House} />
       </TopBar>
-      <main className="max-w-3xl mx-auto px-4 py-8">
-        <h1 className="text-xl font-medium text-gray-900">{title}</h1>
-        <p className="mt-1 mb-6 text-sm text-gray-500">{description}</p>
+      <motion.main
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease }}
+        className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10"
+      >
+        <p className="text-sm font-medium text-[#0D7259]">Your account</p>
+        <h1 className="mt-1 text-3xl font-semibold text-gray-900">{title}</h1>
+        <p className="mt-1.5 mb-8 text-sm text-gray-500">{description}</p>
         {children(profile)}
-      </main>
+      </motion.main>
     </div>
   );
 }

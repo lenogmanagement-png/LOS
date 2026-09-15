@@ -30,16 +30,16 @@ export function AccountMenu({ profile }: { profile?: Profile }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-11 gap-2 px-2 text-white hover:bg-white/15 hover:text-white data-[state=open]:bg-white/15">
-          <Avatar className="h-8 w-8 border border-white/50">
+        <Button variant="ghost" className="h-10 gap-2 rounded-full bg-white/10 pl-1 pr-3 text-white ring-1 ring-white/15 hover:bg-white/20 hover:text-white data-[state=open]:bg-white/20">
+          <Avatar className="h-8 w-8 ring-2 ring-white/40">
             {user?.hasImage && <AvatarImage src={user.imageUrl} alt="" />}
             <AvatarFallback className="bg-white text-xs font-semibold text-[#0D7259]">{initials(name)}</AvatarFallback>
           </Avatar>
           <span className="hidden max-w-[12rem] truncate sm:inline">{name}</span>
-          <ChevronDown className="h-4 w-4 opacity-80" />
+          <ChevronDown className="h-4 w-4 opacity-80 transition-transform duration-200 in-data-[state=open]:rotate-180" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
+      <DropdownMenuContent align="end" sideOffset={8} className="w-64 rounded-xl p-1.5 shadow-[0_16px_40px_-12px_rgb(16_24_40/0.25)]">
         {profile && (
           <>
             <DropdownMenuLabel className="font-normal">

@@ -3,13 +3,16 @@ import { Link } from "wouter";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { motion } from "framer-motion";
+import { ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
 import { useRequestPasswordReset } from "@workspace/api-client-react";
 
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { AuthShell } from "@/components/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
+import { spring } from "@/lib/motion";
 
 const resetSchema = z.object({
   email: z.string().email("Please enter a valid work email"),
@@ -43,74 +46,52 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-dots p-4">
-      <Card className="w-full max-w-md bg-white border-gray-200 shadow-sm">
-        <CardHeader className="flex flex-col items-center space-y-4 pt-10 pb-6">
-          <img src="/logo.png" alt="Lenog Logo" className="h-[60px] object-contain" />
-          <div className="flex flex-col items-center space-y-1 text-center">
-            <CardTitle className="text-xl font-medium text-gray-900">Reset Password</CardTitle>
-            <CardDescription className="text-sm text-gray-500">
-              Submit a password-reset request
-            </CardDescription>
-          </div>
-        </CardHeader>
-        <CardContent className="pb-10 px-8">
-          {submitted ? (
-            <div className="text-center space-y-6">
-              <div className="text-sm text-gray-700 bg-gray-50 p-4 rounded-md border border-gray-100">
-                Your request has been submitted to the admin team. They will contact you to verify your identity.
-              </div>
-              <Button
-                variant="outline"
-                className="w-full h-11 border-gray-300 text-gray-700 font-medium hover:bg-gray-50"
-                asChild
-              >
-                <Link href="/">Back to sign in</Link>
+    <AuthShell title="Reset your password" subtitle="Enter your work email and the admin team will help you get back in.">
+      {submitted ? (
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-6 text-center">
+          <motion.div
+            initial={{ scale: 0.6, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={spring}
+            className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#0D7259]/10 text-[#0D7259]"
+          >
+            <CheckCircle2 className="h-7 w-7" />
+          </motion.div>
+          <p className="text-sm text-gray-600">
+            Your request has been submitted to the admin team. They will contact you to verify your identity.
+          </p>
+          <Button variant="outline" className="h-11 w-full" asChild>
+            <Link href="/"><ArrowLeft className="h-4 w-4" />Back to sign in</Link>
+          </Button>
+        </motion.div>
+      ) : (
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium text-gray-700">Work email</FormLabel>
+                  <FormControl>
+                    <Input type="email" autoComplete="username" placeholder="name@lenog.com.my" className="h-11" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="space-y-3 pt-1">
+              <Button type="submit" disabled={requestReset.isPending} className="h-11 w-full bg-[#0D7259] text-white hover:bg-[#0A5C48]">
+                {requestReset.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {requestReset.isPending ? "Submitting..." : "Submit request"}
+              </Button>
+              <Button type="button" variant="ghost" className="h-11 w-full text-gray-600" asChild>
+                <Link href="/"><ArrowLeft className="h-4 w-4" />Back to sign in</Link>
               </Button>
             </div>
-          ) : (
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-sm font-normal text-gray-700">Work email</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="email"
-                          autoComplete="username"
-                          className="h-11 border-gray-300 focus-visible:ring-primary focus-visible:border-primary transition-colors"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <div className="flex flex-col space-y-3 pt-2">
-                  <Button
-                    type="submit"
-                    disabled={requestReset.isPending}
-                    className="h-11 w-full bg-[#0D7259] hover:bg-[#0A5C48] text-white font-medium shadow-sm transition-colors"
-                  >
-                    {requestReset.isPending ? "Submitting..." : "Submit request"}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-11 w-full border-gray-300 text-gray-700 font-medium hover:bg-gray-50 transition-colors"
-                    asChild
-                  >
-                    <Link href="/">Cancel</Link>
-                  </Button>
-                </div>
-              </form>
-            </Form>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+          </form>
+        </Form>
+      )}
+    </AuthShell>
   );
 }

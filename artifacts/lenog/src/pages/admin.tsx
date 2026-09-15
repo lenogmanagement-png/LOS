@@ -33,6 +33,8 @@ import { SystemsAdmin } from "@/components/systems-admin";
 import { ImportUsers } from "@/components/import-users";
 import { AccessRequestsAdmin } from "@/components/access-requests-admin";
 import { House } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ease, spring } from "@/lib/motion";
 import { TopBar, TopBarIconLink } from "@/components/top-bar";
 
 const createUserSchema = z.object({
@@ -174,55 +176,55 @@ export default function Admin() {
       <TopBar profile={profile}>
         <TopBarIconLink href="/app" label="Back to home" icon={House} />
       </TopBar>
-      <div className="max-w-6xl mx-auto space-y-8 px-4 py-8">
-        <h1 className="text-xl font-medium text-gray-900">Superadmin Portal</h1>
+      <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease }}>
+          <p className="text-sm font-medium text-[#0D7259]">Administration</p>
+          <h1 className="mt-1 text-3xl font-semibold text-gray-900">Superadmin Portal</h1>
+          <p className="mt-1.5 text-sm text-gray-500">Manage people, access requests and connected systems.</p>
+        </motion.div>
 
-        <div className="flex flex-wrap gap-2">
-          <Button 
-            variant={activeTab === "users" ? "default" : "outline"} 
-            onClick={() => setActiveTab("users")}
-            className={activeTab === "users" ? "bg-[#0D7259] text-white" : ""}
-          >
-            Users
-          </Button>
-          <Button 
-            variant={activeTab === "resets" ? "default" : "outline"} 
-            onClick={() => setActiveTab("resets")}
-            className={activeTab === "resets" ? "bg-[#0D7259] text-white" : ""}
-          >
-            Reset Requests
-            {resets.filter(r => r.status === "pending").length > 0 && (
-              <span className="ml-2 bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
-                {resets.filter(r => r.status === "pending").length}
-              </span>
-            )}
-          </Button>
-          <Button
-            variant={activeTab === "systems" ? "default" : "outline"}
-            onClick={() => setActiveTab("systems")}
-            className={activeTab === "systems" ? "bg-[#0D7259] text-white" : ""}
-          >
-            Systems
-          </Button>
-          <Button
-            variant={activeTab === "access" ? "default" : "outline"}
-            onClick={() => setActiveTab("access")}
-            className={activeTab === "access" ? "bg-[#0D7259] text-white" : ""}
-          >
-            Access Requests
-            {pendingAccess > 0 && (
-              <span className="ml-2 bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">{pendingAccess}</span>
-            )}
-          </Button>
-          <Button
-            variant={activeTab === "import" ? "default" : "outline"}
-            onClick={() => setActiveTab("import")}
-            className={activeTab === "import" ? "bg-[#0D7259] text-white" : ""}
-          >
-            Import users
-          </Button>
+        {/* Segmented tabs with a sliding highlight. */}
+        <div className="flex flex-wrap gap-1 rounded-2xl border border-gray-200/70 bg-white p-1.5 shadow-[0_1px_2px_rgb(16_24_40/0.04),0_8px_24px_-12px_rgb(16_24_40/0.10)] sm:w-fit">
+          {([
+            { id: "users", label: "Users", count: 0 },
+            { id: "resets", label: "Reset Requests", count: resets.filter(r => r.status === "pending").length },
+            { id: "systems", label: "Systems", count: 0 },
+            { id: "access", label: "Access Requests", count: pendingAccess },
+            { id: "import", label: "Import users", count: 0 },
+          ] as const).map(tab => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                aria-pressed={active}
+                className={`relative rounded-xl px-4 py-2 text-sm font-medium transition-[color,transform] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D7259] ${active ? "text-white" : "text-gray-600 hover:text-gray-900"}`}
+              >
+                {active && (
+                  <motion.span layoutId="admin-tab" transition={spring} className="absolute inset-0 rounded-xl bg-[#0D7259] shadow-sm" />
+                )}
+                <span className="relative flex items-center gap-2">
+                  {tab.label}
+                  {tab.count > 0 && (
+                    <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-none ${active ? "bg-white/25 text-white" : "bg-red-500 text-white"}`}>
+                      {tab.count}
+                    </span>
+                  )}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
+        <AnimatePresence mode="wait">
+        <motion.div
+          key={activeTab}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.22, ease }}
+        >
         {activeTab === "systems" && <SystemsAdmin users={users} />}
         {activeTab === "import" && <ImportUsers />}
         {activeTab === "access" && <AccessRequestsAdmin requests={accessRequests} />}
@@ -374,6 +376,8 @@ export default function Admin() {
             </CardContent>
           </Card>
         )}
+        </motion.div>
+        </AnimatePresence>
       </div>
 
       <Dialog open={resolveDialogState.isOpen} onOpenChange={(open) => !open && setResolveDialogState({ isOpen: false, id: null, status: null })}>
