@@ -1,5 +1,8 @@
-import { integer, jsonb, pgTable, primaryKey, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { customType, integer, jsonb, pgTable, primaryKey, serial, text, timestamp } from "drizzle-orm/pg-core";
 import { accounts } from "./accounts";
+
+// Raw bytes, used for system preview screenshots.
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
 // External systems (OpenID Connect clients) users can open from Lenog with single sign-on.
 export const systems = pgTable("systems", {
@@ -12,6 +15,10 @@ export const systems = pgTable("systems", {
   // Shown when a user expands the system on their home page. Entered by the superadmin.
   details: text("details").notNull().default(""),
   modules: jsonb("modules").$type<{ name: string; description: string }[]>().notNull().default([]),
+  // Screenshot on the system's card, uploaded by a superadmin and served by GET /api/systems/:id/preview.
+  previewImage: bytea("preview_image"),
+  previewType: text("preview_type"),
+  previewUpdatedAt: timestamp("preview_updated_at", { withTimezone: true }),
   // The system's login-start page. The home page tile opens it, and it redirects back to Lenog's authorize endpoint.
   launchUrl: text("launch_url").notNull(),
   // Exact-match allowlist for redirect_uri.

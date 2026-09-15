@@ -2,9 +2,10 @@ import { Router } from "express";
 import { randomBytes } from "node:crypto";
 import { db, accessRequests, accounts, systems, systemAccess } from "@workspace/db";
 import { and, asc, eq, inArray, notInArray } from "drizzle-orm";
-import { CreateSystemBody, SetSystemAccessBody } from "@workspace/api-zod";
+import { CreateSystemBody, SetSystemAccessBody, UploadSystemPreviewBody } from "@workspace/api-zod";
 import { requireAccount, requireAdmin, writeGuard } from "../middlewares/auth";
 import { getJwks, sha256 } from "../lib/sso";
+import { parsePreviewDataUrl, previewUrl } from "../lib/system-preview";
 
 const router = Router();
 const parseId = (value: unknown) => {
@@ -22,11 +23,16 @@ const systemColumns = {
   id: systems.id, clientId: systems.clientId, name: systems.name, description: systems.description,
   details: systems.details, modules: systems.modules,
   launchUrl: systems.launchUrl, redirectUris: systems.redirectUris, createdAt: systems.createdAt,
+  previewUpdatedAt: systems.previewUpdatedAt,
 };
 const loadManagedSystems = async (id?: number) => {
   const rows = await db.select(systemColumns).from(systems).where(id === undefined ? undefined : eq(systems.id, id)).orderBy(asc(systems.name));
   const grants = rows.length ? await db.select().from(systemAccess).where(inArray(systemAccess.systemId, rows.map(row => row.id))) : [];
-  return rows.map(system => ({ ...system, accountIds: grants.filter(grant => grant.systemId === system.id).map(grant => grant.accountId) }));
+  return rows.map(({ previewUpdatedAt, ...system }) => ({
+    ...system,
+    previewUrl: previewUrl(system.id, previewUpdatedAt),
+    accountIds: grants.filter(grant => grant.systemId === system.id).map(grant => grant.accountId),
+  }));
 };
 const INVALID_SYSTEM = "Enter a system name, a login-start address, and 1 to 10 redirect addresses, all starting with https://.";
 const parseSystem = (body: unknown) => {
@@ -52,12 +58,27 @@ router.get("/sso/jwks.json", async (_req, res) => {
   res.set("Cache-Control", "public, max-age=300").json(await getJwks());
 });
 router.get("/systems", requireAccount, async (_req, res) => {
-  res.json(await db.select({
+  const rows = await db.select({
     id: systems.id, name: systems.name, description: systems.description,
     details: systems.details, modules: systems.modules, launchUrl: systems.launchUrl,
+    previewUpdatedAt: systems.previewUpdatedAt,
   })
     .from(systems).innerJoin(systemAccess, eq(systemAccess.systemId, systems.id))
-    .where(eq(systemAccess.accountId, res.locals.account.id)).orderBy(asc(systems.name)));
+    .where(eq(systemAccess.accountId, res.locals.account.id)).orderBy(asc(systems.name));
+  res.json(rows.map(({ previewUpdatedAt, ...system }) => ({ ...system, previewUrl: previewUrl(system.id, previewUpdatedAt) })));
+});
+// Every signed-in user can see previews, because every system is listed on the home page.
+router.get("/systems/:id/preview", requireAccount, async (req, res) => {
+  const id = parseId(req.params.id);
+  const [row] = id === undefined ? [] : await db.select({ image: systems.previewImage, type: systems.previewType })
+    .from(systems).where(eq(systems.id, id));
+  if (!row?.image || !row.type) { res.status(404).json({ error: "This system has no preview." }); return; }
+  res.set({
+    "Content-Type": row.type,
+    "Cache-Control": "private, max-age=31536000, immutable",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; sandbox",
+  }).send(row.image);
 });
 router.get("/admin/systems", requireAccount, requireAdmin, async (_req, res) => {
   res.json(await loadManagedSystems());
@@ -66,12 +87,12 @@ router.post("/admin/systems", writeGuard, requireAccount, requireAdmin, async (r
   const values = parseSystem(req.body);
   if (!values) { res.status(400).json({ error: INVALID_SYSTEM }); return; }
   const clientSecret = newSecret();
-  const [system] = await db.insert(systems).values({
+  const [{ previewUpdatedAt, ...system }] = await db.insert(systems).values({
     ...values,
     clientId: `sys_${randomBytes(12).toString("base64url")}`,
     clientSecretHash: sha256(clientSecret),
   }).returning(systemColumns);
-  res.json({ ...system, accountIds: [], clientSecret });
+  res.json({ ...system, previewUrl: previewUrl(system.id, previewUpdatedAt), accountIds: [], clientSecret });
 });
 router.put("/admin/systems/:id", writeGuard, requireAccount, requireAdmin, async (req, res) => {
   const id = parseId(req.params.id);
@@ -118,5 +139,25 @@ router.put("/admin/systems/:id/access", writeGuard, requireAccount, requireAdmin
   if (failure) { res.status(failure.code).json({ error: failure.error }); return; }
   const [system] = await loadManagedSystems(id);
   res.json(system);
+});
+// The browser resizes screenshots before upload; the server re-checks format and size.
+router.put("/admin/systems/:id/preview", writeGuard, requireAccount, requireAdmin, async (req, res) => {
+  const id = parseId(req.params.id);
+  const parsed = UploadSystemPreviewBody.safeParse(req.body);
+  const image = parsed.success ? parsePreviewDataUrl(parsed.data.image) : undefined;
+  if (id === undefined || !image) { res.status(400).json({ error: "Upload a PNG, JPEG or WebP image of up to 600 KB." }); return; }
+  const updatedAt = new Date();
+  const updated = await db.update(systems).set({ previewImage: image.bytes, previewType: image.type, previewUpdatedAt: updatedAt })
+    .where(eq(systems.id, id)).returning({ id: systems.id });
+  if (!updated.length) { res.status(404).json({ error: "System not found." }); return; }
+  req.log.info({ systemId: id, bytes: image.bytes.length }, "System preview updated");
+  res.json({ previewUrl: previewUrl(id, updatedAt) });
+});
+router.delete("/admin/systems/:id/preview", writeGuard, requireAccount, requireAdmin, async (req, res) => {
+  const id = parseId(req.params.id);
+  const updated = id === undefined ? [] : await db.update(systems).set({ previewImage: null, previewType: null, previewUpdatedAt: null })
+    .where(eq(systems.id, id)).returning({ id: systems.id });
+  if (!updated.length) { res.status(404).json({ error: "System not found." }); return; }
+  res.json({});
 });
 export default router;

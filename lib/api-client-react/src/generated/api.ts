@@ -45,6 +45,8 @@ import type {
   SignInTicket,
   SystemAccessInput,
   SystemInput,
+  SystemPreview,
+  SystemPreviewInput,
   SystemTile
 } from './api.schemas';
 
@@ -1990,5 +1992,156 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getResolveResetRequestMutationOptions(options));
+    }
+
+export const getUploadSystemPreviewUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/systems/${id}/preview`
+}
+
+export const uploadSystemPreview = async (id: number,
+    systemPreviewInput: SystemPreviewInput, options?: Parameters<typeof customFetch>[1]): Promise<SystemPreview> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SystemPreview>(getUploadSystemPreviewUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(systemPreviewInput)
+  }
+);}
+
+
+
+
+
+export const getUploadSystemPreviewMutationKey = () => ['uploadSystemPreview'] as const;
+
+export const getUploadSystemPreviewMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadSystemPreview>>, TError,UploadSystemPreviewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadSystemPreview>>, TError,UploadSystemPreviewMutationVariables, TContext> => {
+
+const mutationKey = getUploadSystemPreviewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadSystemPreview>>, UploadSystemPreviewMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  uploadSystemPreview(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadSystemPreviewMutationResult = NonNullable<Awaited<ReturnType<typeof uploadSystemPreview>>>
+    export type UploadSystemPreviewMutationBody = BodyType<SystemPreviewInput>
+    export type UploadSystemPreviewMutationError = ErrorType<unknown>
+    export type UploadSystemPreviewMutationVariables = {id: number;data: BodyType<SystemPreviewInput>}
+
+    export const useUploadSystemPreview = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadSystemPreview>>, TError,UploadSystemPreviewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof uploadSystemPreview>>,
+        TError,
+        UploadSystemPreviewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUploadSystemPreviewMutationOptions(options));
+    }
+
+export const getDeleteSystemPreviewUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/systems/${id}/preview`
+}
+
+export const deleteSystemPreview = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<SystemPreview> => {
+
+  return customFetch<SystemPreview>(getDeleteSystemPreviewUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteSystemPreviewMutationKey = () => ['deleteSystemPreview'] as const;
+
+export const getDeleteSystemPreviewMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSystemPreview>>, TError,DeleteSystemPreviewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteSystemPreview>>, TError,DeleteSystemPreviewMutationVariables, TContext> => {
+
+const mutationKey = getDeleteSystemPreviewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteSystemPreview>>, DeleteSystemPreviewMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteSystemPreview(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteSystemPreviewMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSystemPreview>>>
+
+    export type DeleteSystemPreviewMutationError = ErrorType<unknown>
+    export type DeleteSystemPreviewMutationVariables = {id: number}
+
+    export const useDeleteSystemPreview = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSystemPreview>>, TError,DeleteSystemPreviewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteSystemPreview>>,
+        TError,
+        DeleteSystemPreviewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteSystemPreviewMutationOptions(options));
     }
 

@@ -17,4 +17,6 @@ export interface ManagedSystem {
   createdAt: string;
   details: string;
   modules: SystemModule[];
+  /** Present when the system has a preview screenshot */
+  previewUrl?: string;
 }

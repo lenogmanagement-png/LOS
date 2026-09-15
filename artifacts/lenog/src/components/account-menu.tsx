@@ -13,9 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-const initials = (name: string) =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase();
+import { initials } from "@/lib/initials";
 
 // The signed-in user's picture and name, opening their account pages and Log out. Sits on the green top bar.
 export function AccountMenu({ profile }: { profile?: Profile }) {

@@ -86,7 +86,8 @@ export const ListAccountSystemsResponseItem = zod.object({
   "name": zod.string().min(1).max(listAccountSystemsResponseModulesItemNameMax),
   "description": zod.string().max(listAccountSystemsResponseModulesItemDescriptionMax)
 })),
-  "launchUrl": zod.string().optional().describe('Only present when the user has access')
+  "launchUrl": zod.string().optional().describe('Only present when the user has access'),
+  "previewUrl": zod.string().optional().describe('Present when the system has a preview screenshot')
 })
 export const ListAccountSystemsResponse = zod.array(ListAccountSystemsResponseItem)
 
@@ -199,7 +200,8 @@ export const ListMySystemsResponseItem = zod.object({
   "modules": zod.array(zod.object({
   "name": zod.string().min(1).max(listMySystemsResponseModulesItemNameMax),
   "description": zod.string().max(listMySystemsResponseModulesItemDescriptionMax)
-}))
+})),
+  "previewUrl": zod.string().optional().describe('Present when the system has a preview screenshot')
 })
 export const ListMySystemsResponse = zod.array(ListMySystemsResponseItem)
 
@@ -240,7 +242,8 @@ export const ListManagedSystemsResponseItem = zod.object({
   "modules": zod.array(zod.object({
   "name": zod.string().min(1).max(listManagedSystemsResponseModulesItemNameMax),
   "description": zod.string().max(listManagedSystemsResponseModulesItemDescriptionMax)
-}))
+})),
+  "previewUrl": zod.string().optional().describe('Present when the system has a preview screenshot')
 })
 export const ListManagedSystemsResponse = zod.array(ListManagedSystemsResponseItem)
 
@@ -298,7 +301,8 @@ export const CreateSystemResponse = zod.object({
   "modules": zod.array(zod.object({
   "name": zod.string().min(1).max(createSystemResponseModulesItemNameMax),
   "description": zod.string().max(createSystemResponseModulesItemDescriptionMax)
-}))
+})),
+  "previewUrl": zod.string().optional().describe('Present when the system has a preview screenshot')
 })
 
 
@@ -358,7 +362,8 @@ export const UpdateSystemResponse = zod.object({
   "modules": zod.array(zod.object({
   "name": zod.string().min(1).max(updateSystemResponseModulesItemNameMax),
   "description": zod.string().max(updateSystemResponseModulesItemDescriptionMax)
-}))
+})),
+  "previewUrl": zod.string().optional().describe('Present when the system has a preview screenshot')
 })
 
 
@@ -404,7 +409,8 @@ export const SetSystemAccessResponse = zod.object({
   "modules": zod.array(zod.object({
   "name": zod.string().min(1).max(setSystemAccessResponseModulesItemNameMax),
   "description": zod.string().max(setSystemAccessResponseModulesItemDescriptionMax)
-}))
+})),
+  "previewUrl": zod.string().optional().describe('Present when the system has a preview screenshot')
 })
 
 
@@ -466,6 +472,32 @@ export const ResolveResetRequestBody = zod.object({
 
 export const ResolveResetRequestResponse = zod.object({
   "message": zod.string()
+})
+
+
+export const UploadSystemPreviewParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const uploadSystemPreviewBodyImageMax = 1000000;
+
+
+
+export const UploadSystemPreviewBody = zod.object({
+  "image": zod.string().max(uploadSystemPreviewBodyImageMax).describe('PNG, JPEG or WebP data URL, up to 600 KB of image data')
+})
+
+export const UploadSystemPreviewResponse = zod.object({
+  "previewUrl": zod.string().optional()
+})
+
+
+export const DeleteSystemPreviewParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DeleteSystemPreviewResponse = zod.object({
+  "previewUrl": zod.string().optional()
 })
 
 

@@ -92,6 +92,8 @@ export interface SystemTile {
   launchUrl: string;
   details: string;
   modules: SystemModule[];
+  /** Present when the system has a preview screenshot */
+  previewUrl?: string;
 }
 
 export interface ManagedSystem {
@@ -105,6 +107,8 @@ export interface ManagedSystem {
   createdAt: string;
   details: string;
   modules: SystemModule[];
+  /** Present when the system has a preview screenshot */
+  previewUrl?: string;
 }
 
 export interface SystemInput {
@@ -141,6 +145,8 @@ export interface CreatedSystem {
   createdAt: string;
   details: string;
   modules: SystemModule[];
+  /** Present when the system has a preview screenshot */
+  previewUrl?: string;
 }
 
 export interface ClientSecret {
@@ -206,6 +212,8 @@ export interface AccountSystem {
   modules: SystemModule[];
   /** Only present when the user has access */
   launchUrl?: string;
+  /** Present when the system has a preview screenshot */
+  previewUrl?: string;
 }
 
 export interface AccessRequestInput {
@@ -317,5 +325,17 @@ export interface ImportUsersResult {
 
 export interface Message {
   message: string;
+}
+
+export interface SystemPreviewInput {
+  /**
+     * PNG, JPEG or WebP data URL, up to 600 KB of image data
+     * @maxLength 1000000
+     */
+  image: string;
+}
+
+export interface SystemPreview {
+  previewUrl?: string;
 }
 

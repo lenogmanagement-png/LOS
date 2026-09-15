@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { z } from "zod";
 import { useFieldArray, useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { Copy, Plus, Trash2 } from "lucide-react";
+import { Copy, ImagePlus, Plus, Trash2 } from "lucide-react";
 import {
   useListManagedSystems,
   getListManagedSystemsQueryKey,
@@ -14,6 +14,8 @@ import {
   useCreateSystem,
   useUpdateSystem,
   useRotateSystemSecret,
+  useUploadSystemPreview,
+  useDeleteSystemPreview,
   useDeleteSystem,
   useSetSystemAccess,
   type ManagedSystem,
@@ -30,6 +32,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { toPreviewDataUrl } from "@/lib/preview-image";
 
 // Must match isHttpsUrl in artifacts/api-server/src/routes/systems.ts
 const isHttpsUrl = (value: string) => {
@@ -132,6 +135,69 @@ function SystemFields({ form }: { form: UseFormReturn<SystemValues> }) {
         </FormItem>
       )} />
     </>
+  );
+}
+
+// Screenshot shown on the system's card. Uploads immediately, separately from the rest of the Edit form.
+function PreviewEditor({ system, onChanged }: { system: ManagedSystem; onChanged: () => void }) {
+  const { toast } = useToast();
+  const [previewUrl, setPreviewUrl] = useState(system.previewUrl);
+  const [uploading, setUploading] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const upload = useUploadSystemPreview();
+  const remove = useDeleteSystemPreview();
+
+  const onFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setUploading(true);
+    try {
+      const image = await toPreviewDataUrl(file);
+      const result = await upload.mutateAsync({ id: system.id, data: { image } });
+      setPreviewUrl(result.previewUrl);
+      onChanged();
+      toast({ title: "Preview updated" });
+    } catch (err: any) {
+      toast({ title: "Could not update preview", description: err.message, variant: "destructive" });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const onRemove = () => {
+    remove.mutate({ id: system.id }, {
+      onSuccess: () => {
+        setPreviewUrl(undefined);
+        onChanged();
+        toast({ title: "Preview removed" });
+      },
+      onError: (err: any) => toast({ title: "Could not remove preview", description: err.message, variant: "destructive" }),
+    });
+  };
+
+  return (
+    <div className="space-y-2">
+      <Label>Preview image</Label>
+      <div className="aspect-[16/10] overflow-hidden rounded-md border bg-gray-50">
+        {previewUrl
+          ? <img src={previewUrl} alt={`${system.name} preview`} className="h-full w-full object-cover object-top" />
+          : <div className="flex h-full items-center justify-center text-sm text-muted-foreground">No preview yet</div>}
+      </div>
+      <p className="text-xs text-muted-foreground">A screenshot of the system, shown on its card. PNG, JPEG or WebP; it's resized automatically.</p>
+      <div className="flex gap-2">
+        <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={onFile} />
+        <Button type="button" size="sm" variant="outline" onClick={() => inputRef.current?.click()} disabled={uploading}>
+          <ImagePlus className="h-4 w-4" />
+          {uploading ? "Uploading..." : previewUrl ? "Replace" : "Upload screenshot"}
+        </Button>
+        {previewUrl && (
+          <Button type="button" size="sm" variant="ghost" className="text-red-600 hover:text-red-700" onClick={onRemove} disabled={remove.isPending}>
+            Remove
+          </Button>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -269,6 +335,7 @@ export function SystemsAdmin({ users }: { users: Profile[] }) {
         <Card>
           <CardHeader>
             <CardTitle>Add System</CardTitle>
+            <CardDescription>After adding, use Edit to upload a preview screenshot.</CardDescription>
           </CardHeader>
           <CardContent>
             <Form {...form}>
@@ -378,6 +445,7 @@ export function SystemsAdmin({ users }: { users: Profile[] }) {
           <DialogHeader>
             <DialogTitle>Edit {editFor?.name}</DialogTitle>
           </DialogHeader>
+          {editFor && <PreviewEditor key={editFor.id} system={editFor} onChanged={refresh} />}
           <Form {...editForm}>
             <form onSubmit={editForm.handleSubmit(onEdit)} className="space-y-4">
               <SystemFields form={editForm} />

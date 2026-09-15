@@ -634,6 +634,58 @@
           }
         }
       }
+    },
+    "/admin/systems/{id}/preview": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "uploadSystemPreview",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SystemPreviewInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemPreview"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteSystemPreview",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemPreview"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -795,6 +847,10 @@
             "items": {
               "$ref": "#/components/schemas/SystemModule"
             }
+          },
+          "previewUrl": {
+            "type": "string",
+            "description": "Present when the system has a preview screenshot"
           }
         }
       },
@@ -851,6 +907,10 @@
             "items": {
               "$ref": "#/components/schemas/SystemModule"
             }
+          },
+          "previewUrl": {
+            "type": "string",
+            "description": "Present when the system has a preview screenshot"
           }
         }
       },
@@ -956,6 +1016,10 @@
             "items": {
               "$ref": "#/components/schemas/SystemModule"
             }
+          },
+          "previewUrl": {
+            "type": "string",
+            "description": "Present when the system has a preview screenshot"
           }
         }
       },
@@ -1096,6 +1160,10 @@
           "launchUrl": {
             "type": "string",
             "description": "Only present when the user has access"
+          },
+          "previewUrl": {
+            "type": "string",
+            "description": "Present when the system has a preview screenshot"
           }
         }
       },
@@ -1329,6 +1397,27 @@
           "description": {
             "type": "string",
             "maxLength": 500
+          }
+        }
+      },
+      "SystemPreviewInput": {
+        "type": "object",
+        "required": [
+          "image"
+        ],
+        "properties": {
+          "image": {
+            "type": "string",
+            "maxLength": 1000000,
+            "description": "PNG, JPEG or WebP data URL, up to 600 KB of image data"
+          }
+        }
+      },
+      "SystemPreview": {
+        "type": "object",
+        "properties": {
+          "previewUrl": {
+            "type": "string"
           }
         }
       }

@@ -3,6 +3,7 @@ import { db, accessRequests, accounts, systems, systemAccess } from "@workspace/
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { RequestSystemAccessBody, ResolveAccessRequestBody } from "@workspace/api-zod";
 import { requireAccount, requireAdmin, writeGuard } from "../middlewares/auth";
+import { previewUrl } from "../lib/system-preview";
 
 const router = Router();
 
@@ -14,17 +15,19 @@ router.get("/account/systems", requireAccount, async (_req, res) => {
     db.select({
       id: systems.id, name: systems.name, description: systems.description,
       details: systems.details, modules: systems.modules, launchUrl: systems.launchUrl,
+      previewUpdatedAt: systems.previewUpdatedAt,
     }).from(systems).orderBy(asc(systems.name)),
     db.select({ systemId: systemAccess.systemId }).from(systemAccess).where(eq(systemAccess.accountId, accountId)),
     db.select({ systemId: accessRequests.systemId, status: accessRequests.status, createdAt: accessRequests.createdAt })
       .from(accessRequests).where(eq(accessRequests.accountId, accountId)).orderBy(desc(accessRequests.createdAt)),
   ]);
   const granted = new Set(grants.map(grant => grant.systemId));
-  res.json(catalog.map(({ launchUrl, ...system }) => {
+  res.json(catalog.map(({ launchUrl, previewUpdatedAt, ...system }) => {
     const latest = requests.find(request => request.systemId === system.id);
     const hasAccess = granted.has(system.id);
     return {
       ...system,
+      previewUrl: previewUrl(system.id, previewUpdatedAt),
       hasAccess,
       ...(hasAccess && { launchUrl }),
       ...(latest && { requestStatus: latest.status, requestedAt: latest.createdAt }),

@@ -18,4 +18,6 @@ export interface AccountSystem {
   modules: SystemModule[];
   /** Only present when the user has access */
   launchUrl?: string;
+  /** Present when the system has a preview screenshot */
+  previewUrl?: string;
 }
