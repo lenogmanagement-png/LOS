@@ -88,10 +88,10 @@ export default function App() {
         {profile?.role === "superadmin" && <TopBarLink href="/admin">Superadmin Portal</TopBarLink>}
       </TopBar>
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
-        {/* Systems on the left, the online panel in a column on the right (below the systems on small screens). */}
+      <main className="w-full px-4 py-8 sm:px-6 sm:py-10">
+        {/* Systems centred on the left; the online panel hugs the right edge of the screen (below the systems on small screens). */}
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-        <div className="min-w-0">
+        <div className="mx-auto w-full min-w-0 max-w-6xl">
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
