@@ -1,4 +1,4 @@
-# Lenog Operating System
+# Lenog PORTAL
 
 Private staff login with superadmin-managed registration and password-reset requests.
 

@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "Lenog Operating System"
+title = "Lenog PORTAL"
 description = "Private staff login with superadmin-managed accounts and password reset requests."
 version = "1.0.0"
 id = "artifacts/lenog"

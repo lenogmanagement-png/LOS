@@ -15,7 +15,7 @@ export function TopBar({ profile, children }: { profile?: Profile; children?: Re
           <span className="flex h-10 shrink-0 items-center rounded-xl bg-white px-2.5 shadow-sm ring-1 ring-black/5 transition-transform duration-200 group-hover:scale-[1.03] group-active:scale-95">
             <img src="/logo.png" alt="Lenog" className="h-7 object-contain" />
           </span>
-          <span className="hidden truncate text-[15px] font-semibold tracking-tight md:inline">Lenog Operating System</span>
+          <span className="hidden truncate text-[15px] font-semibold tracking-tight md:inline">Lenog PORTAL</span>
         </Link>
         <nav className="flex shrink-0 items-center gap-1 sm:gap-2">
           {children}

@@ -55,7 +55,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
           </ul>
         </motion.div>
 
-        <p className="relative text-xs text-white/50">Lenog Operating System</p>
+        <p className="relative text-xs text-white/50">Lenog PORTAL</p>
       </aside>
 
       <main className="bg-dots flex items-center justify-center p-4 sm:p-8">
