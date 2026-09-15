@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { TopBar, TopBarLink } from "@/components/top-bar";
 import { RequestAccessDialog } from "@/components/request-access-dialog";
+import { OnlinePanel } from "@/components/online-panel";
 import { initials } from "@/lib/initials";
 import { ease, spring } from "@/lib/motion";
 import { useQueryClient } from "@tanstack/react-query";
@@ -87,7 +88,10 @@ export default function App() {
         {profile?.role === "superadmin" && <TopBarLink href="/admin">Superadmin Portal</TopBarLink>}
       </TopBar>
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+        {/* Systems on the left, the online panel in a column on the right (below the systems on small screens). */}
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <div className="min-w-0">
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
@@ -108,7 +112,7 @@ export default function App() {
         </motion.div>
 
         {systemsLoading ? (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 2xl:grid-cols-3">
             {[0, 1, 2].map(index => (
               <div key={index} className={`overflow-hidden rounded-2xl border border-gray-200/70 bg-white ${cardShadow}`}>
                 <div className="aspect-[16/10] animate-pulse bg-gray-100" />
@@ -125,7 +129,7 @@ export default function App() {
             <p className="mt-3 text-sm text-gray-500">No systems are connected to Lenog yet.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 2xl:grid-cols-3">
             {ordered.map((system, index) => (
               <SystemCard
                 key={system.id}
@@ -138,6 +142,16 @@ export default function App() {
             ))}
           </div>
         )}
+        </div>
+        <motion.div
+          initial={{ opacity: 0, x: 12 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.5, delay: 0.15, ease }}
+          className="lg:sticky lg:top-24"
+        >
+          <OnlinePanel currentUserId={profile?.id} />
+        </motion.div>
+        </div>
       </main>
 
       <RequestAccessDialog system={requestFor} onClose={() => setRequestFor(null)} />
@@ -221,7 +235,7 @@ function SystemCard({ system, index, expanded, onToggle, onRequestAccess }: {
       transition={{ duration: 0.45, delay: index * 0.06, ease, layout: spring, y: { type: "spring", stiffness: 400, damping: 30 } }}
       style={{ borderRadius: 16 }}
       className={`overflow-hidden border bg-white transition-[box-shadow,border-color] duration-300 ${expanded
-        ? "sm:col-span-2 lg:col-span-3 border-[#0D7259]/30 shadow-[0_24px_60px_-24px_rgb(13_114_89/0.35)] md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+        ? "sm:col-span-2 2xl:col-span-3 border-[#0D7259]/30 shadow-[0_24px_60px_-24px_rgb(13_114_89/0.35)] md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
         : `border-gray-200/70 ${cardShadow} hover:border-gray-300/80 hover:shadow-[0_20px_40px_-20px_rgb(16_24_40/0.25)]`}`}
     >
       <motion.button

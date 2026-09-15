@@ -6,6 +6,7 @@ import { CreateSystemBody, SetSystemAccessBody, UploadSystemPreviewBody } from "
 import { requireAccount, requireAdmin, writeGuard } from "../middlewares/auth";
 import { getJwks, sha256 } from "../lib/sso";
 import { parsePreviewDataUrl, previewUrl } from "../lib/system-preview";
+import { audit } from "../lib/audit";
 
 const router = Router();
 const parseId = (value: unknown) => {
@@ -92,29 +93,46 @@ router.post("/admin/systems", writeGuard, requireAccount, requireAdmin, async (r
     clientId: `sys_${randomBytes(12).toString("base64url")}`,
     clientSecretHash: sha256(clientSecret),
   }).returning(systemColumns);
+  await audit(res, "system.created", { type: "system", id: system.id, label: system.name }, { launchUrl: system.launchUrl, redirectUris: system.redirectUris });
   res.json({ ...system, previewUrl: previewUrl(system.id, previewUpdatedAt), accountIds: [], clientSecret });
 });
 router.put("/admin/systems/:id", writeGuard, requireAccount, requireAdmin, async (req, res) => {
   const id = parseId(req.params.id);
   const values = parseSystem(req.body);
   if (id === undefined || !values) { res.status(400).json({ error: INVALID_SYSTEM }); return; }
+  const [before] = await db.select({
+    name: systems.name, description: systems.description, details: systems.details, modules: systems.modules,
+    launchUrl: systems.launchUrl, redirectUris: systems.redirectUris,
+  }).from(systems).where(eq(systems.id, id));
+  if (!before) { res.status(404).json({ error: "System not found." }); return; }
   const updated = await db.update(systems).set(values).where(eq(systems.id, id)).returning({ id: systems.id });
   if (!updated.length) { res.status(404).json({ error: "System not found." }); return; }
+  const changed = (Object.keys(values) as (keyof typeof values)[]).filter(key => JSON.stringify(before[key]) !== JSON.stringify(values[key]));
+  if (changed.length) {
+    await audit(res, "system.updated", { type: "system", id, label: values.name }, {
+      changed,
+      ...(changed.includes("name") && { previousName: before.name }),
+      ...(changed.includes("launchUrl") && { launchUrl: { from: before.launchUrl, to: values.launchUrl } }),
+      ...(changed.includes("redirectUris") && { redirectUris: { from: before.redirectUris, to: values.redirectUris } }),
+    });
+  }
   const [system] = await loadManagedSystems(id);
   res.json(system);
 });
 router.post("/admin/systems/:id/secret", writeGuard, requireAccount, requireAdmin, async (req, res) => {
   const id = parseId(req.params.id);
   const clientSecret = newSecret();
-  const updated = id === undefined ? [] : await db.update(systems).set({ clientSecretHash: sha256(clientSecret) }).where(eq(systems.id, id)).returning({ id: systems.id });
+  const updated = id === undefined ? [] : await db.update(systems).set({ clientSecretHash: sha256(clientSecret) }).where(eq(systems.id, id)).returning({ id: systems.id, name: systems.name });
   if (!updated.length) { res.status(404).json({ error: "System not found." }); return; }
   req.log.info({ systemId: id }, "Client secret replaced");
+  await audit(res, "system.secret_rotated", { type: "system", id: updated[0].id, label: updated[0].name });
   res.set("Cache-Control", "no-store").json({ clientSecret });
 });
 router.delete("/admin/systems/:id", writeGuard, requireAccount, requireAdmin, async (req, res) => {
   const id = parseId(req.params.id);
-  const deleted = id === undefined ? [] : await db.delete(systems).where(eq(systems.id, id)).returning({ id: systems.id });
+  const deleted = id === undefined ? [] : await db.delete(systems).where(eq(systems.id, id)).returning({ id: systems.id, name: systems.name });
   if (!deleted.length) { res.status(404).json({ error: "System not found." }); return; }
+  await audit(res, "system.removed", { type: "system", id: deleted[0].id, label: deleted[0].name });
   res.json({ message: "System removed. Lenog will no longer sign anyone in to it." });
 });
 router.put("/admin/systems/:id/access", writeGuard, requireAccount, requireAdmin, async (req, res) => {
@@ -123,9 +141,13 @@ router.put("/admin/systems/:id/access", writeGuard, requireAccount, requireAdmin
   if (id === undefined || !parsed.success) { res.status(400).json({ error: "Choose which users can access this system." }); return; }
   const accountIds = [...new Set(parsed.data.accountIds)];
   let failure: { code: number; error: string } | undefined;
+  let systemName = "";
+  let previousIds: string[] = [];
   await db.transaction(async tx => {
-    const [system] = await tx.select({ id: systems.id }).from(systems).where(eq(systems.id, id)).for("update");
+    const [system] = await tx.select({ id: systems.id, name: systems.name }).from(systems).where(eq(systems.id, id)).for("update");
     if (!system) { failure = { code: 404, error: "System not found." }; return; }
+    systemName = system.name;
+    previousIds = (await tx.select({ accountId: systemAccess.accountId }).from(systemAccess).where(eq(systemAccess.systemId, id))).map(row => row.accountId);
     const known = accountIds.length ? await tx.select({ id: accounts.id }).from(accounts).where(inArray(accounts.id, accountIds)) : [];
     if (known.length !== accountIds.length) { failure = { code: 400, error: "One or more selected users no longer exist. Refresh and try again." }; return; }
     await tx.delete(systemAccess).where(and(eq(systemAccess.systemId, id), accountIds.length ? notInArray(systemAccess.accountId, accountIds) : undefined));
@@ -137,6 +159,14 @@ router.put("/admin/systems/:id/access", writeGuard, requireAccount, requireAdmin
     }
   });
   if (failure) { res.status(failure.code).json({ error: failure.error }); return; }
+  const added = accountIds.filter(accountId => !previousIds.includes(accountId));
+  const removed = previousIds.filter(accountId => !accountIds.includes(accountId));
+  if (added.length || removed.length) {
+    const people = await db.select({ id: accounts.id, name: accounts.fullName, email: accounts.email })
+      .from(accounts).where(inArray(accounts.id, [...added, ...removed]));
+    const named = (ids: string[]) => people.filter(person => ids.includes(person.id));
+    await audit(res, "system.access_changed", { type: "system", id, label: systemName }, { added: named(added), removed: named(removed) });
+  }
   const [system] = await loadManagedSystems(id);
   res.json(system);
 });
@@ -148,16 +178,18 @@ router.put("/admin/systems/:id/preview", writeGuard, requireAccount, requireAdmi
   if (id === undefined || !image) { res.status(400).json({ error: "Upload a PNG, JPEG or WebP image of up to 600 KB." }); return; }
   const updatedAt = new Date();
   const updated = await db.update(systems).set({ previewImage: image.bytes, previewType: image.type, previewUpdatedAt: updatedAt })
-    .where(eq(systems.id, id)).returning({ id: systems.id });
+    .where(eq(systems.id, id)).returning({ id: systems.id, name: systems.name });
   if (!updated.length) { res.status(404).json({ error: "System not found." }); return; }
   req.log.info({ systemId: id, bytes: image.bytes.length }, "System preview updated");
+  await audit(res, "system.preview_updated", { type: "system", id, label: updated[0].name });
   res.json({ previewUrl: previewUrl(id, updatedAt) });
 });
 router.delete("/admin/systems/:id/preview", writeGuard, requireAccount, requireAdmin, async (req, res) => {
   const id = parseId(req.params.id);
   const updated = id === undefined ? [] : await db.update(systems).set({ previewImage: null, previewType: null, previewUpdatedAt: null })
-    .where(eq(systems.id, id)).returning({ id: systems.id });
+    .where(eq(systems.id, id)).returning({ id: systems.id, name: systems.name });
   if (!updated.length) { res.status(404).json({ error: "System not found." }); return; }
+  await audit(res, "system.preview_removed", { type: "system", id: updated[0].id, label: updated[0].name });
   res.json({});
 });
 export default router;

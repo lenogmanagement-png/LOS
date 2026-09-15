@@ -339,3 +339,48 @@ export interface SystemPreview {
   previewUrl?: string;
 }
 
+export interface PresenceEntry {
+  accountId: string;
+  fullName: string;
+  /** Active in Lenog PORTAL in the last 2 minutes */
+  online: boolean;
+  lastSeenAt?: string;
+  systemId?: number;
+  systemName?: string;
+  /** When they last opened this system through Lenog, within the last hour */
+  systemOpenedAt?: string;
+}
+
+export type AuditEntryDetails = { [key: string]: unknown };
+
+export interface AuditEntry {
+  id: number;
+  createdAt: string;
+  actorId?: string;
+  actorName: string;
+  actorEmail?: string;
+  action: string;
+  targetType?: string;
+  targetId?: string;
+  targetLabel?: string;
+  details: AuditEntryDetails;
+}
+
+export interface AuditLogPage {
+  entries: AuditEntry[];
+  /** Pass as before to load older entries */
+  nextCursor?: number;
+}
+
+export type ListAuditLogParams = {
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+/**
+ * @minimum 1
+ */
+before?: number;
+};
+

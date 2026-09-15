@@ -3,6 +3,7 @@ import { clerkClient, getAuth } from "@clerk/express";
 import { rateLimit } from "express-rate-limit";
 import { ChangePasswordBody } from "@workspace/api-zod";
 import { requireAccount, writeGuard } from "../middlewares/auth";
+import { audit } from "../lib/audit";
 
 const router = Router();
 const TOO_MANY = "Too many attempts. Please try again in 15 minutes.";
@@ -54,6 +55,7 @@ router.post("/account/password", writeGuard, requireAccount, passwordLimiter, as
   await Promise.all(sessions.filter(session => session.id !== sessionId).map(session => clerkClient.sessions.revokeSession(session.id)));
 
   req.log.info("Password changed by its owner");
+  await audit(res, "account.password_changed", { type: "user", id: userId, label: res.locals.account.fullName });
   res.json({ message: "Password changed. You've been signed out on your other devices." });
 });
 

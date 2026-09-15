@@ -4,9 +4,12 @@ import type { LucideIcon } from "lucide-react";
 import type { Profile } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { AccountMenu } from "@/components/account-menu";
+import { usePresenceHeartbeat } from "@/hooks/use-presence-heartbeat";
 
 // Brand bar across the top of every signed-in screen: logo on the left, page links and the account menu on the right.
 export function TopBar({ profile, children }: { profile?: Profile; children?: ReactNode }) {
+  // Every signed-in screen has the top bar, so this is where people are marked as online.
+  usePresenceHeartbeat(!!profile);
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-gradient-to-r from-[#0D7259] via-[#0D7259] to-[#0A6450] text-white shadow-[0_10px_30px_-18px_rgb(0_0_0/0.45)]">
       <div className="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-6">

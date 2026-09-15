@@ -7,6 +7,8 @@ import importRouter from "./import";
 import signInRouter from "./sign-in";
 import accountRouter from "./account";
 import accessRequestsRouter from "./access-requests";
+import presenceRouter from "./presence";
+import auditRouter from "./audit";
 
 const router: IRouter = Router();
 
@@ -18,5 +20,7 @@ router.use(importRouter);
 router.use(signInRouter);
 router.use(accountRouter);
 router.use(accessRequestsRouter);
+router.use(presenceRouter);
+router.use(auditRouter);
 
 export default router;

@@ -3,6 +3,7 @@ import { db, accessRequests, accounts, resetRequests, systemAccess } from "@work
 import { eq } from "drizzle-orm";
 import { logger } from "./logger";
 import { titleCase } from "./text";
+import { writeAudit } from "./audit";
 
 type SetupInput = { email: string; password: string; name?: string };
 
@@ -59,6 +60,9 @@ export async function bootstrapSuperadmin() {
   }
   try {
     const result = await runSuperadminSetup({ email, password, name: process.env.BOOTSTRAP_SUPERADMIN_NAME });
+    if (result !== "already-set-up") {
+      await writeAudit({ action: "superadmin.setup", target: { type: "user", label: email.trim().toLowerCase() }, details: { result } });
+    }
     logger.warn({ result }, "Superadmin setup finished. Delete the BOOTSTRAP_SUPERADMIN_* Secrets and publish again.");
   } catch (error: any) {
     // Never log the error object itself: Clerk errors can echo request fields.

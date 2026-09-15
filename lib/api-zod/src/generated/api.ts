@@ -501,3 +501,45 @@ export const DeleteSystemPreviewResponse = zod.object({
 })
 
 
+export const SendPresenceHeartbeatResponse = zod.void()
+
+
+export const ListPresenceResponseItem = zod.object({
+  "accountId": zod.string(),
+  "fullName": zod.string(),
+  "online": zod.boolean().describe('Active in Lenog PORTAL in the last 2 minutes'),
+  "lastSeenAt": zod.string().optional(),
+  "systemId": zod.number().int().optional(),
+  "systemName": zod.string().optional(),
+  "systemOpenedAt": zod.string().optional().describe('When they last opened this system through Lenog, within the last hour')
+})
+export const ListPresenceResponse = zod.array(ListPresenceResponseItem)
+
+
+export const listAuditLogQueryLimitMax = 100;
+
+
+
+
+export const ListAuditLogQueryParams = zod.object({
+  "limit": zod.coerce.number().int().min(1).max(listAuditLogQueryLimitMax).optional(),
+  "before": zod.coerce.number().int().min(1).optional()
+})
+
+export const ListAuditLogResponse = zod.object({
+  "entries": zod.array(zod.object({
+  "id": zod.number().int(),
+  "createdAt": zod.string(),
+  "actorId": zod.string().optional(),
+  "actorName": zod.string(),
+  "actorEmail": zod.string().optional(),
+  "action": zod.string(),
+  "targetType": zod.string().optional(),
+  "targetId": zod.string().optional(),
+  "targetLabel": zod.string().optional(),
+  "details": zod.record(zod.string(), zod.unknown())
+})),
+  "nextCursor": zod.number().int().optional().describe('Pass as before to load older entries')
+})
+
+

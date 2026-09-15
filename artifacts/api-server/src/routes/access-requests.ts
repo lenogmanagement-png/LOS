@@ -4,6 +4,7 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { RequestSystemAccessBody, ResolveAccessRequestBody } from "@workspace/api-zod";
 import { requireAccount, requireAdmin, writeGuard } from "../middlewares/auth";
 import { previewUrl } from "../lib/system-preview";
+import { audit } from "../lib/audit";
 
 const router = Router();
 
@@ -42,11 +43,13 @@ router.post("/access-requests", writeGuard, requireAccount, async (req, res) => 
   const { systemId } = parsed.data;
   let failure: { code: number; error: string } | undefined;
   let alreadyPending = false;
+  let systemName = "";
   await db.transaction(async tx => {
     // One pending request per user and system, even if the button is clicked twice.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`access:${accountId}:${systemId}`}))`);
-    const [system] = await tx.select({ id: systems.id }).from(systems).where(eq(systems.id, systemId));
+    const [system] = await tx.select({ id: systems.id, name: systems.name }).from(systems).where(eq(systems.id, systemId));
     if (!system) { failure = { code: 404, error: "This system no longer exists. Refresh and try again." }; return; }
+    systemName = system.name;
     const [grant] = await tx.select({ systemId: systemAccess.systemId }).from(systemAccess)
       .where(and(eq(systemAccess.accountId, accountId), eq(systemAccess.systemId, systemId)));
     if (grant) { failure = { code: 409, error: "You already have access to this system." }; return; }
@@ -57,6 +60,10 @@ router.post("/access-requests", writeGuard, requireAccount, async (req, res) => 
   });
   if (failure) { res.status(failure.code).json({ error: failure.error }); return; }
   req.log.info({ systemId }, "Access requested");
+  if (!alreadyPending) {
+    const reason = parsed.data.reason?.trim();
+    await audit(res, "access_request.created", { type: "system", id: systemId, label: systemName }, reason ? { reason } : {});
+  }
   res.json({ message: alreadyPending
     ? "You've already requested access to this system. The superadmin will review it."
     : "Request sent. The superadmin will review it." });
@@ -91,6 +98,14 @@ router.patch("/admin/access-requests/:id", writeGuard, requireAccount, requireAd
   });
   if (failure) { res.status(failure.code).json({ error: failure.error }); return; }
   req.log.info({ requestId: id, status }, "Access request resolved");
+  const [info] = await db.select({ userName: accounts.fullName, userEmail: accounts.email, systemName: systems.name })
+    .from(accessRequests)
+    .innerJoin(accounts, eq(accounts.id, accessRequests.accountId))
+    .innerJoin(systems, eq(systems.id, accessRequests.systemId))
+    .where(eq(accessRequests.id, id));
+  await audit(res, `access_request.${status}`,
+    { type: "access_request", id, label: info ? `${info.userName} → ${info.systemName}` : `Request ${id}` },
+    info ?? {});
   res.json({ message: status === "approved"
     ? "Access granted. The system now appears on their home page."
     : "Request rejected." });

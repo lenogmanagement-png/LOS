@@ -1,0 +1,30 @@
+import type { Response } from "express";
+import { db, auditLog } from "@workspace/db";
+import { logger } from "./logger";
+
+type Actor = { id: string; fullName: string; email: string };
+export type AuditTarget = { type: string; id?: string | number; label: string };
+
+// Records who changed what, for Superadmin Portal → Activity log.
+// Never put passwords, client secrets, hashes, tokens or image data in `details`.
+export async function writeAudit(entry: { actor?: Actor; action: string; target?: AuditTarget; details?: Record<string, unknown> }) {
+  try {
+    await db.insert(auditLog).values({
+      actorId: entry.actor?.id ?? null,
+      actorName: entry.actor?.fullName ?? "Lenog setup",
+      actorEmail: entry.actor?.email ?? null,
+      action: entry.action,
+      targetType: entry.target?.type ?? null,
+      targetId: entry.target?.id === undefined ? null : String(entry.target.id),
+      targetLabel: entry.target?.label ?? null,
+      details: entry.details ?? {},
+    });
+  } catch (error: any) {
+    // The change itself has already been made, so a failed log write is reported instead of failing the request.
+    logger.error({ action: entry.action, errorType: error?.name }, "Audit log write failed");
+  }
+}
+
+// Records an action by the signed-in account that made the request.
+export const audit = (res: Response, action: string, target?: AuditTarget, details?: Record<string, unknown>) =>
+  writeAudit({ actor: res.locals.account, action, target, details });

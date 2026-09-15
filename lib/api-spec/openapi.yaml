@@ -686,6 +686,74 @@
           }
         }
       }
+    },
+    "/presence/heartbeat": {
+      "post": {
+        "operationId": "sendPresenceHeartbeat",
+        "responses": {
+          "204": {
+            "description": "Recorded"
+          }
+        }
+      }
+    },
+    "/presence": {
+      "get": {
+        "operationId": "listPresence",
+        "responses": {
+          "200": {
+            "description": "People online or recently in a system",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PresenceEntry"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/audit-log": {
+      "get": {
+        "operationId": "listAuditLog",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest entries first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditLogPage"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1418,6 +1486,100 @@
         "properties": {
           "previewUrl": {
             "type": "string"
+          }
+        }
+      },
+      "PresenceEntry": {
+        "type": "object",
+        "required": [
+          "accountId",
+          "fullName",
+          "online"
+        ],
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "online": {
+            "type": "boolean",
+            "description": "Active in Lenog PORTAL in the last 2 minutes"
+          },
+          "lastSeenAt": {
+            "type": "string"
+          },
+          "systemId": {
+            "type": "integer"
+          },
+          "systemName": {
+            "type": "string"
+          },
+          "systemOpenedAt": {
+            "type": "string",
+            "description": "When they last opened this system through Lenog, within the last hour"
+          }
+        }
+      },
+      "AuditEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "createdAt",
+          "actorName",
+          "action",
+          "details"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "actorEmail": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "targetType": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "targetLabel": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "AuditLogPage": {
+        "type": "object",
+        "required": [
+          "entries"
+        ],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            }
+          },
+          "nextCursor": {
+            "type": "integer",
+            "description": "Pass as before to load older entries"
           }
         }
       }

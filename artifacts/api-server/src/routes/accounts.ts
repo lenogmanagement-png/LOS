@@ -6,6 +6,7 @@ import { and, desc, eq, sql, TransactionRollbackError } from "drizzle-orm";
 import { CreateUserBody, RequestPasswordResetBody, ResolveResetRequestBody, SetUserRoleBody } from "@workspace/api-zod";
 import { requireAccount, requireAdmin, writeGuard } from "../middlewares/auth";
 import { titleCase } from "../lib/text";
+import { audit } from "../lib/audit";
 
 const router = Router();
 router.get("/me", requireAccount, (_req, res) => { res.json(res.locals.account); });
@@ -31,6 +32,7 @@ router.post("/users", writeGuard, requireAccount, requireAdmin, async (req, res)
   }
   try {
     const [account] = await db.insert(accounts).values({ id: user.id, email, fullName, role: "user" }).returning();
+    await audit(res, "user.created", { type: "user", id: account.id, label: account.fullName }, { email: account.email, role: account.role });
     res.json(account);
   } catch (error) {
     await clerkClient.users.deleteUser(user.id);
@@ -43,11 +45,13 @@ router.put("/users/:id/role", writeGuard, requireAccount, requireAdmin, async (r
   const { role } = parsed.data;
   let failure: { code: number; error: string } | undefined;
   let updated: typeof accounts.$inferSelect | undefined;
+  let previousRole: string | undefined;
   await db.transaction(async tx => {
     // One role change at a time, so two superadmins demoting each other can't leave Lenog without one.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('lenog:roles'))`);
     const [target] = await tx.select().from(accounts).where(eq(accounts.id, String(req.params.id)));
     if (!target) { failure = { code: 404, error: "User not found." }; return; }
+    previousRole = target.role;
     if (target.role === role) { updated = target; return; }
     if (role === "user") {
       const [{ superadmins }] = await tx.select({ superadmins: sql<number>`count(*)::int` }).from(accounts).where(eq(accounts.role, "superadmin"));
@@ -56,7 +60,10 @@ router.put("/users/:id/role", writeGuard, requireAccount, requireAdmin, async (r
     [updated] = await tx.update(accounts).set({ role }).where(eq(accounts.id, target.id)).returning();
   });
   if (failure) { res.status(failure.code).json({ error: failure.error }); return; }
-  req.log.info({ role }, "User role changed");
+  if (updated && previousRole !== updated.role) {
+    req.log.info({ role }, "User role changed");
+    await audit(res, "user.role_changed", { type: "user", id: updated.id, label: updated.fullName }, { email: updated.email, from: previousRole, to: updated.role });
+  }
   res.json(updated);
 });
 router.post("/reset-requests", writeGuard, rateLimit({
@@ -88,10 +95,12 @@ router.patch("/reset-requests/:id", writeGuard, requireAccount, requireAdmin, as
     res.status(400).json({ error: "Choose an action and provide a new password of at least 12 characters when approving." }); return;
   }
   let failure: { code: number; error: string } | undefined;
+  let handledEmail = "";
   try {
     await db.transaction(async tx => {
       const [request] = await tx.select().from(resetRequests).where(eq(resetRequests.id, id)).for("update");
       if (!request) { failure = { code: 404, error: "Request not found." }; return; }
+      handledEmail = request.email;
       if (request.status !== "pending") { failure = { code: 409, error: "This request has already been handled." }; return; }
       const [account] = parsed.data.status === "resolved"
         ? await tx.select().from(accounts).where(eq(accounts.email, request.email)) : [];
@@ -114,6 +123,7 @@ router.patch("/reset-requests/:id", writeGuard, requireAccount, requireAdmin, as
     if (!(error instanceof TransactionRollbackError)) throw error;
   }
   if (failure) { res.status(failure.code).json({ error: failure.error }); return; }
+  await audit(res, parsed.data.status === "resolved" ? "reset_request.approved" : "reset_request.rejected", { type: "reset_request", id, label: handledEmail });
   res.json({ message: parsed.data.status === "resolved" ? "Password updated. Share the new password securely with the verified user." : "Request rejected." });
 });
 export default router;

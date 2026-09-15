@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { getAuth } from "@clerk/express";
 import { rateLimit } from "express-rate-limit";
 import { randomBytes } from "node:crypto";
-import { db, accounts, oidcCodes, systems, systemAccess } from "@workspace/db";
+import { db, accounts, oidcCodes, presence, systems, systemAccess } from "@workspace/db";
 import { and, eq, lt } from "drizzle-orm";
 import { writeGuard } from "../middlewares/auth";
 import { getIssuer, getOidcConfiguration, issueTokens, matchesHash, sha256, userClaims, verifyAccessToken } from "../lib/sso";
@@ -100,6 +100,10 @@ router.post("/oidc/authorize/approve", writeGuard, async (req, res) => {
     codeChallenge: check.codeChallenge,
     expiresAt: new Date(Date.now() + CODE_TTL_MS),
   });
+  // Shown in the home page's online panel as the system this person last opened.
+  const openedAt = new Date();
+  await db.insert(presence).values({ accountId: account.id, lastSeenAt: openedAt, lastSystemId: check.system.id, lastSystemAt: openedAt })
+    .onConflictDoUpdate({ target: presence.accountId, set: { lastSystemId: check.system.id, lastSystemAt: openedAt } });
   req.log.info({ systemId: check.system.id }, "OIDC authorization code issued");
   res.set("Cache-Control", "no-store").json({ redirectTo: check.redirect({ code }) });
 });
