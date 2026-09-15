@@ -68,13 +68,25 @@ export const ChangePasswordResponse = zod.object({
 })
 
 
+export const listAccountSystemsResponseModulesItemNameMax = 100;
+
+export const listAccountSystemsResponseModulesItemDescriptionMax = 500;
+
+
+
 export const ListAccountSystemsResponseItem = zod.object({
   "id": zod.number().int(),
   "name": zod.string(),
   "description": zod.string(),
   "hasAccess": zod.boolean(),
   "requestStatus": zod.enum(['pending', 'approved', 'rejected']).optional(),
-  "requestedAt": zod.string().optional()
+  "requestedAt": zod.string().optional(),
+  "details": zod.string(),
+  "modules": zod.array(zod.object({
+  "name": zod.string().min(1).max(listAccountSystemsResponseModulesItemNameMax),
+  "description": zod.string().max(listAccountSystemsResponseModulesItemDescriptionMax)
+})),
+  "launchUrl": zod.string().optional().describe('Only present when the user has access')
 })
 export const ListAccountSystemsResponse = zod.array(ListAccountSystemsResponseItem)
 
@@ -172,11 +184,22 @@ export const SignInWithPasswordResponse = zod.object({
 })
 
 
+export const listMySystemsResponseModulesItemNameMax = 100;
+
+export const listMySystemsResponseModulesItemDescriptionMax = 500;
+
+
+
 export const ListMySystemsResponseItem = zod.object({
   "id": zod.number().int(),
   "name": zod.string(),
   "description": zod.string(),
-  "launchUrl": zod.string()
+  "launchUrl": zod.string(),
+  "details": zod.string(),
+  "modules": zod.array(zod.object({
+  "name": zod.string().min(1).max(listMySystemsResponseModulesItemNameMax),
+  "description": zod.string().max(listMySystemsResponseModulesItemDescriptionMax)
+}))
 })
 export const ListMySystemsResponse = zod.array(ListMySystemsResponseItem)
 
@@ -198,6 +221,12 @@ export const ApproveAuthorizationResponse = zod.object({
 })
 
 
+export const listManagedSystemsResponseModulesItemNameMax = 100;
+
+export const listManagedSystemsResponseModulesItemDescriptionMax = 500;
+
+
+
 export const ListManagedSystemsResponseItem = zod.object({
   "id": zod.number().int(),
   "clientId": zod.string(),
@@ -206,7 +235,12 @@ export const ListManagedSystemsResponseItem = zod.object({
   "launchUrl": zod.string(),
   "redirectUris": zod.array(zod.string()),
   "accountIds": zod.array(zod.string()),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "details": zod.string(),
+  "modules": zod.array(zod.object({
+  "name": zod.string().min(1).max(listManagedSystemsResponseModulesItemNameMax),
+  "description": zod.string().max(listManagedSystemsResponseModulesItemDescriptionMax)
+}))
 })
 export const ListManagedSystemsResponse = zod.array(ListManagedSystemsResponseItem)
 
@@ -222,14 +256,33 @@ export const createSystemBodyRedirectUrisItemMax = 2000;
 
 export const createSystemBodyRedirectUrisMax = 10;
 
+export const createSystemBodyDetailsMax = 5000;
+
+export const createSystemBodyModulesItemNameMax = 100;
+
+export const createSystemBodyModulesItemDescriptionMax = 500;
+
+export const createSystemBodyModulesMax = 50;
+
 
 
 export const CreateSystemBody = zod.object({
   "name": zod.string().min(createSystemBodyNameMin).max(createSystemBodyNameMax),
   "description": zod.string().max(createSystemBodyDescriptionMax).optional(),
   "launchUrl": zod.string().url().max(createSystemBodyLaunchUrlMax),
-  "redirectUris": zod.array(zod.string().url().max(createSystemBodyRedirectUrisItemMax)).min(1).max(createSystemBodyRedirectUrisMax)
+  "redirectUris": zod.array(zod.string().url().max(createSystemBodyRedirectUrisItemMax)).min(1).max(createSystemBodyRedirectUrisMax),
+  "details": zod.string().max(createSystemBodyDetailsMax).optional(),
+  "modules": zod.array(zod.object({
+  "name": zod.string().min(1).max(createSystemBodyModulesItemNameMax),
+  "description": zod.string().max(createSystemBodyModulesItemDescriptionMax)
+})).max(createSystemBodyModulesMax).optional()
 })
+
+export const createSystemResponseModulesItemNameMax = 100;
+
+export const createSystemResponseModulesItemDescriptionMax = 500;
+
+
 
 export const CreateSystemResponse = zod.object({
   "id": zod.number().int(),
@@ -240,7 +293,12 @@ export const CreateSystemResponse = zod.object({
   "launchUrl": zod.string(),
   "redirectUris": zod.array(zod.string()),
   "accountIds": zod.array(zod.string()),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "details": zod.string(),
+  "modules": zod.array(zod.object({
+  "name": zod.string().min(1).max(createSystemResponseModulesItemNameMax),
+  "description": zod.string().max(createSystemResponseModulesItemDescriptionMax)
+}))
 })
 
 
@@ -259,14 +317,33 @@ export const updateSystemBodyRedirectUrisItemMax = 2000;
 
 export const updateSystemBodyRedirectUrisMax = 10;
 
+export const updateSystemBodyDetailsMax = 5000;
+
+export const updateSystemBodyModulesItemNameMax = 100;
+
+export const updateSystemBodyModulesItemDescriptionMax = 500;
+
+export const updateSystemBodyModulesMax = 50;
+
 
 
 export const UpdateSystemBody = zod.object({
   "name": zod.string().min(updateSystemBodyNameMin).max(updateSystemBodyNameMax),
   "description": zod.string().max(updateSystemBodyDescriptionMax).optional(),
   "launchUrl": zod.string().url().max(updateSystemBodyLaunchUrlMax),
-  "redirectUris": zod.array(zod.string().url().max(updateSystemBodyRedirectUrisItemMax)).min(1).max(updateSystemBodyRedirectUrisMax)
+  "redirectUris": zod.array(zod.string().url().max(updateSystemBodyRedirectUrisItemMax)).min(1).max(updateSystemBodyRedirectUrisMax),
+  "details": zod.string().max(updateSystemBodyDetailsMax).optional(),
+  "modules": zod.array(zod.object({
+  "name": zod.string().min(1).max(updateSystemBodyModulesItemNameMax),
+  "description": zod.string().max(updateSystemBodyModulesItemDescriptionMax)
+})).max(updateSystemBodyModulesMax).optional()
 })
+
+export const updateSystemResponseModulesItemNameMax = 100;
+
+export const updateSystemResponseModulesItemDescriptionMax = 500;
+
+
 
 export const UpdateSystemResponse = zod.object({
   "id": zod.number().int(),
@@ -276,7 +353,12 @@ export const UpdateSystemResponse = zod.object({
   "launchUrl": zod.string(),
   "redirectUris": zod.array(zod.string()),
   "accountIds": zod.array(zod.string()),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "details": zod.string(),
+  "modules": zod.array(zod.object({
+  "name": zod.string().min(1).max(updateSystemResponseModulesItemNameMax),
+  "description": zod.string().max(updateSystemResponseModulesItemDescriptionMax)
+}))
 })
 
 
@@ -303,6 +385,12 @@ export const SetSystemAccessBody = zod.object({
   "accountIds": zod.array(zod.string().max(setSystemAccessBodyAccountIdsItemMax)).max(setSystemAccessBodyAccountIdsMax)
 })
 
+export const setSystemAccessResponseModulesItemNameMax = 100;
+
+export const setSystemAccessResponseModulesItemDescriptionMax = 500;
+
+
+
 export const SetSystemAccessResponse = zod.object({
   "id": zod.number().int(),
   "clientId": zod.string(),
@@ -311,7 +399,12 @@ export const SetSystemAccessResponse = zod.object({
   "launchUrl": zod.string(),
   "redirectUris": zod.array(zod.string()),
   "accountIds": zod.array(zod.string()),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "details": zod.string(),
+  "modules": zod.array(zod.object({
+  "name": zod.string().min(1).max(setSystemAccessResponseModulesItemNameMax),
+  "description": zod.string().max(setSystemAccessResponseModulesItemDescriptionMax)
+}))
 })
 
 

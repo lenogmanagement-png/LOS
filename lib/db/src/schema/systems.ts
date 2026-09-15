@@ -9,6 +9,9 @@ export const systems = pgTable("systems", {
   clientSecretHash: text("client_secret_hash").notNull(),
   name: text("name").notNull(),
   description: text("description").notNull().default(""),
+  // Shown when a user expands the system on their home page. Entered by the superadmin.
+  details: text("details").notNull().default(""),
+  modules: jsonb("modules").$type<{ name: string; description: string }[]>().notNull().default([]),
   // The system's login-start page. The home page tile opens it, and it redirects back to Lenog's authorize endpoint.
   launchUrl: text("launch_url").notNull(),
   // Exact-match allowlist for redirect_uri.

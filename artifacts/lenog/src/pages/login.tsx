@@ -72,7 +72,7 @@ export default function Login() {
   const busy = isLoading || fetchStatus === "fetching";
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#f7f8f9] p-4">
+    <div className="min-h-screen w-full flex items-center justify-center bg-dots p-4">
       <Card className="w-full max-w-md bg-white border-gray-200 shadow-sm">
         <CardHeader className="flex flex-col items-center space-y-4 pt-10 pb-6">
           <img src="/logo.png" alt="Lenog Logo" className="h-[60px] object-contain" />

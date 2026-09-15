@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { z } from "zod";
-import { useForm, type UseFormReturn } from "react-hook-form";
+import { useFieldArray, useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { Copy } from "lucide-react";
+import { Copy, Plus, Trash2 } from "lucide-react";
 import {
   useListManagedSystems,
   getListManagedSystemsQueryKey,
   getListMySystemsQueryKey,
+  getListAccountSystemsQueryKey,
   useGetOidcConfiguration,
   getGetOidcConfigurationQueryKey,
   useCreateSystem,
@@ -36,22 +37,30 @@ const isHttpsUrl = (value: string) => {
 };
 const toUris = (value: string) => value.split(/\s+/).filter(Boolean);
 
+const moduleSchema = z.object({
+  name: z.string().trim().min(1, "Enter a module name").max(100, "Max 100 chars"),
+  description: z.string().trim().max(500, "Max 500 chars"),
+});
+
 const systemSchema = z.object({
   name: z.string().trim().min(2, "Min 2 chars").max(100, "Max 100 chars"),
   description: z.string().trim().max(300, "Max 300 chars"),
+  details: z.string().trim().max(5000, "Max 5000 chars"),
   launchUrl: z.string().trim().refine(isHttpsUrl, "Enter a full address starting with https://"),
   redirectUris: z.string().refine(value => {
     const uris = toUris(value);
     return uris.length >= 1 && uris.length <= 10 && uris.every(isHttpsUrl);
   }, "Enter 1 to 10 addresses starting with https://, one per line"),
+  modules: z.array(moduleSchema).max(50, "Max 50 modules"),
 });
 type SystemValues = z.infer<typeof systemSchema>;
-const emptySystem: SystemValues = { name: "", description: "", launchUrl: "", redirectUris: "" };
+const emptySystem: SystemValues = { name: "", description: "", details: "", launchUrl: "", redirectUris: "", modules: [] };
 const toBody = (values: SystemValues) => ({ ...values, redirectUris: toUris(values.redirectUris) });
 
 type Secret = { name: string; clientId: string; clientSecret: string };
 
 function SystemFields({ form }: { form: UseFormReturn<SystemValues> }) {
+  const modules = useFieldArray({ control: form.control, name: "modules" });
   return (
     <>
       <FormField control={form.control} name="name" render={({ field }) => (
@@ -63,11 +72,49 @@ function SystemFields({ form }: { form: UseFormReturn<SystemValues> }) {
       )} />
       <FormField control={form.control} name="description" render={({ field }) => (
         <FormItem>
-          <FormLabel>Description (optional)</FormLabel>
+          <FormLabel>Short description (optional)</FormLabel>
           <FormControl><Input {...field} /></FormControl>
+          <FormDescription>Shown on the system's box on the home page.</FormDescription>
           <FormMessage />
         </FormItem>
       )} />
+      <FormField control={form.control} name="details" render={({ field }) => (
+        <FormItem>
+          <FormLabel>Details (optional)</FormLabel>
+          <FormControl><Textarea rows={4} placeholder="What the system is for, who uses it, support contact..." {...field} /></FormControl>
+          <FormDescription>Shown when a user expands the system on their home page.</FormDescription>
+          <FormMessage />
+        </FormItem>
+      )} />
+      <div className="space-y-2">
+        <Label>Modules (optional)</Label>
+        {modules.fields.map((item, index) => (
+          <div key={item.id} className="space-y-2 rounded-md border border-gray-200 p-3">
+            <div className="flex items-start gap-2">
+              <FormField control={form.control} name={`modules.${index}.name`} render={({ field }) => (
+                <FormItem className="flex-1">
+                  <FormControl><Input placeholder="Module name" aria-label={`Module ${index + 1} name`} {...field} /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+              <Button type="button" size="icon" variant="ghost" aria-label={`Remove module ${index + 1}`} onClick={() => modules.remove(index)}>
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+            <FormField control={form.control} name={`modules.${index}.description`} render={({ field }) => (
+              <FormItem>
+                <FormControl><Textarea rows={2} placeholder="What this module does (optional)" aria-label={`Module ${index + 1} description`} {...field} /></FormControl>
+                <FormMessage />
+              </FormItem>
+            )} />
+          </div>
+        ))}
+        <Button type="button" variant="outline" size="sm" disabled={modules.fields.length >= 50}
+          onClick={() => modules.append({ name: "", description: "" })}>
+          <Plus className="h-4 w-4" />
+          Add module
+        </Button>
+      </div>
       <FormField control={form.control} name="launchUrl" render={({ field }) => (
         <FormItem>
           <FormLabel>Login-start address</FormLabel>
@@ -128,6 +175,7 @@ export function SystemsAdmin({ users }: { users: Profile[] }) {
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: getListManagedSystemsQueryKey() });
     queryClient.invalidateQueries({ queryKey: getListMySystemsQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getListAccountSystemsQueryKey() });
   };
   const showError = (title: string) => (err: any) => {
     toast({ title, description: err.message, variant: "destructive" });
@@ -151,7 +199,14 @@ export function SystemsAdmin({ users }: { users: Profile[] }) {
   };
 
   const openEdit = (system: ManagedSystem) => {
-    editForm.reset({ name: system.name, description: system.description, launchUrl: system.launchUrl, redirectUris: system.redirectUris.join("\n") });
+    editForm.reset({
+      name: system.name,
+      description: system.description,
+      details: system.details,
+      launchUrl: system.launchUrl,
+      redirectUris: system.redirectUris.join("\n"),
+      modules: system.modules.map(item => ({ name: item.name, description: item.description })),
+    });
     setEditFor(system);
   };
 
@@ -319,7 +374,7 @@ export function SystemsAdmin({ users }: { users: Profile[] }) {
       </Dialog>
 
       <Dialog open={!!editFor} onOpenChange={open => !open && setEditFor(null)}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit {editFor?.name}</DialogTitle>
           </DialogHeader>

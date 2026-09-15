@@ -6,19 +6,29 @@ import { requireAccount, requireAdmin, writeGuard } from "../middlewares/auth";
 
 const router = Router();
 
-// Every connected system, with whether the signed-in user has access and their latest request for it.
+// Every connected system with its details, whether the signed-in user has access, and their latest request.
+// The home page shows all of them; the open address is only included for systems the user can open.
 router.get("/account/systems", requireAccount, async (_req, res) => {
   const accountId: string = res.locals.account.id;
   const [catalog, grants, requests] = await Promise.all([
-    db.select({ id: systems.id, name: systems.name, description: systems.description }).from(systems).orderBy(asc(systems.name)),
+    db.select({
+      id: systems.id, name: systems.name, description: systems.description,
+      details: systems.details, modules: systems.modules, launchUrl: systems.launchUrl,
+    }).from(systems).orderBy(asc(systems.name)),
     db.select({ systemId: systemAccess.systemId }).from(systemAccess).where(eq(systemAccess.accountId, accountId)),
     db.select({ systemId: accessRequests.systemId, status: accessRequests.status, createdAt: accessRequests.createdAt })
       .from(accessRequests).where(eq(accessRequests.accountId, accountId)).orderBy(desc(accessRequests.createdAt)),
   ]);
   const granted = new Set(grants.map(grant => grant.systemId));
-  res.json(catalog.map(system => {
+  res.json(catalog.map(({ launchUrl, ...system }) => {
     const latest = requests.find(request => request.systemId === system.id);
-    return { ...system, hasAccess: granted.has(system.id), ...(latest && { requestStatus: latest.status, requestedAt: latest.createdAt }) };
+    const hasAccess = granted.has(system.id);
+    return {
+      ...system,
+      hasAccess,
+      ...(hasAccess && { launchUrl }),
+      ...(latest && { requestStatus: latest.status, requestedAt: latest.createdAt }),
+    };
   }));
 });
 

@@ -4,6 +4,7 @@
  * Api
  * OpenAPI spec version: 0.1.0
  */
+import type { SystemModule } from './systemModule';
 
 export interface CreatedSystem {
   id: number;
@@ -15,4 +16,6 @@ export interface CreatedSystem {
   redirectUris: string[];
   accountIds: string[];
   createdAt: string;
+  details: string;
+  modules: SystemModule[];
 }

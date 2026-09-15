@@ -4,6 +4,7 @@
  * Api
  * OpenAPI spec version: 0.1.0
  */
+import type { SystemModule } from './systemModule';
 
 export interface SystemInput {
   /**
@@ -21,4 +22,8 @@ export interface SystemInput {
      * @items.maxLength 2000
      */
   redirectUris: string[];
+  /** @maxLength 5000 */
+  details?: string;
+  /** @maxItems 50 */
+  modules?: SystemModule[];
 }

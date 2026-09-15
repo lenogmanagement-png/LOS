@@ -42,4 +42,5 @@ export * from './roleInputRole';
 export * from './signInTicket';
 export * from './systemAccessInput';
 export * from './systemInput';
+export * from './systemModule';
 export * from './systemTile';

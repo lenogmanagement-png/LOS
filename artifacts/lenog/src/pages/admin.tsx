@@ -170,7 +170,7 @@ export default function Admin() {
   if (denied) return null;
 
   return (
-    <div className="min-h-screen bg-[#f7f8f9]">
+    <div className="min-h-screen bg-dots">
       <TopBar profile={profile}>
         <TopBarIconLink href="/app" label="Back to home" icon={House} />
       </TopBar>

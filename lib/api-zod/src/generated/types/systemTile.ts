@@ -4,10 +4,13 @@
  * Api
  * OpenAPI spec version: 0.1.0
  */
+import type { SystemModule } from './systemModule';
 
 export interface SystemTile {
   id: number;
   name: string;
   description: string;
   launchUrl: string;
+  details: string;
+  modules: SystemModule[];
 }

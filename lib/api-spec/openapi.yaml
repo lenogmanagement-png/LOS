@@ -770,7 +770,9 @@
           "id",
           "name",
           "description",
-          "launchUrl"
+          "launchUrl",
+          "details",
+          "modules"
         ],
         "properties": {
           "id": {
@@ -784,6 +786,15 @@
           },
           "launchUrl": {
             "type": "string"
+          },
+          "details": {
+            "type": "string"
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SystemModule"
+            }
           }
         }
       },
@@ -797,7 +808,9 @@
           "launchUrl",
           "redirectUris",
           "accountIds",
-          "createdAt"
+          "createdAt",
+          "details",
+          "modules"
         ],
         "properties": {
           "id": {
@@ -829,6 +842,15 @@
           },
           "createdAt": {
             "type": "string"
+          },
+          "details": {
+            "type": "string"
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SystemModule"
+            }
           }
         }
       },
@@ -863,6 +885,17 @@
               "format": "uri",
               "maxLength": 2000
             }
+          },
+          "details": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "modules": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/SystemModule"
+            }
           }
         }
       },
@@ -877,7 +910,9 @@
           "launchUrl",
           "redirectUris",
           "accountIds",
-          "createdAt"
+          "createdAt",
+          "details",
+          "modules"
         ],
         "properties": {
           "id": {
@@ -912,6 +947,15 @@
           },
           "createdAt": {
             "type": "string"
+          },
+          "details": {
+            "type": "string"
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SystemModule"
+            }
           }
         }
       },
@@ -1012,7 +1056,9 @@
           "id",
           "name",
           "description",
-          "hasAccess"
+          "hasAccess",
+          "details",
+          "modules"
         ],
         "properties": {
           "id": {
@@ -1037,6 +1083,19 @@
           },
           "requestedAt": {
             "type": "string"
+          },
+          "details": {
+            "type": "string"
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SystemModule"
+            }
+          },
+          "launchUrl": {
+            "type": "string",
+            "description": "Only present when the user has access"
           }
         }
       },
@@ -1252,6 +1311,24 @@
         "properties": {
           "message": {
             "type": "string"
+          }
+        }
+      },
+      "SystemModule": {
+        "type": "object",
+        "required": [
+          "name",
+          "description"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
           }
         }
       }

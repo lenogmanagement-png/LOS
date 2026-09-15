@@ -32,7 +32,7 @@ export default function Authorize() {
   }, [isLoaded, isSignedIn, approve, setLocation]);
 
   return (
-    <div className="min-h-screen bg-[#f7f8f9] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-dots flex items-center justify-center p-4">
       {error ? (
         <div className="max-w-md w-full bg-white p-8 rounded-lg border shadow-sm text-center space-y-6">
           <div className="text-red-600 font-medium">Unable to sign you in</div>

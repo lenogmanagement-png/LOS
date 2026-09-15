@@ -20,6 +20,7 @@ const newSecret = () => randomBytes(32).toString("base64url");
 // Everything except the secret hash.
 const systemColumns = {
   id: systems.id, clientId: systems.clientId, name: systems.name, description: systems.description,
+  details: systems.details, modules: systems.modules,
   launchUrl: systems.launchUrl, redirectUris: systems.redirectUris, createdAt: systems.createdAt,
 };
 const loadManagedSystems = async (id?: number) => {
@@ -35,14 +36,26 @@ const parseSystem = (body: unknown) => {
   // Stored exactly as entered: clients must send a character-for-character match.
   const redirectUris = [...new Set(parsed.data.redirectUris.map(uri => uri.trim()))];
   if (!isHttpsUrl(launchUrl) || !redirectUris.length || !redirectUris.every(isHttpsUrl)) return undefined;
-  return { name: parsed.data.name.trim(), description: parsed.data.description?.trim() ?? "", launchUrl, redirectUris };
+  return {
+    name: parsed.data.name.trim(),
+    description: parsed.data.description?.trim() ?? "",
+    details: parsed.data.details?.trim() ?? "",
+    modules: (parsed.data.modules ?? [])
+      .map(module => ({ name: module.name.trim(), description: module.description.trim() }))
+      .filter(module => module.name),
+    launchUrl,
+    redirectUris,
+  };
 };
 
 router.get("/sso/jwks.json", async (_req, res) => {
   res.set("Cache-Control", "public, max-age=300").json(await getJwks());
 });
 router.get("/systems", requireAccount, async (_req, res) => {
-  res.json(await db.select({ id: systems.id, name: systems.name, description: systems.description, launchUrl: systems.launchUrl })
+  res.json(await db.select({
+    id: systems.id, name: systems.name, description: systems.description,
+    details: systems.details, modules: systems.modules, launchUrl: systems.launchUrl,
+  })
     .from(systems).innerJoin(systemAccess, eq(systemAccess.systemId, systems.id))
     .where(eq(systemAccess.accountId, res.locals.account.id)).orderBy(asc(systems.name)));
 });

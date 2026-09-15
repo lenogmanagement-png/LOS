@@ -5,6 +5,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AccountSystemRequestStatus } from './accountSystemRequestStatus';
+import type { SystemModule } from './systemModule';
 
 export interface AccountSystem {
   id: number;
@@ -13,4 +14,8 @@ export interface AccountSystem {
   hasAccess: boolean;
   requestStatus?: AccountSystemRequestStatus;
   requestedAt?: string;
+  details: string;
+  modules: SystemModule[];
+  /** Only present when the user has access */
+  launchUrl?: string;
 }

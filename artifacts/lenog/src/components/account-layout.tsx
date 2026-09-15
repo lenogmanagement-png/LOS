@@ -33,7 +33,7 @@ export function AccountLayout({ title, description, children }: {
 
   if (isError) {
     return (
-      <div className="min-h-screen bg-[#f7f8f9] flex flex-col items-center justify-center p-4">
+      <div className="min-h-screen bg-dots flex flex-col items-center justify-center p-4">
         <div className="max-w-md w-full bg-white p-8 rounded-lg border shadow-sm text-center space-y-6">
           <div className="text-red-600 font-medium">Access Denied</div>
           <p className="text-sm text-gray-600">
@@ -47,14 +47,14 @@ export function AccountLayout({ title, description, children }: {
 
   if (!profile) {
     return (
-      <div className="min-h-screen bg-[#f7f8f9] flex items-center justify-center">
+      <div className="min-h-screen bg-dots flex items-center justify-center">
         <div className="w-8 h-8 rounded-full border-2 border-[#0D7259] border-t-transparent animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f8f9]">
+    <div className="min-h-screen bg-dots">
       <TopBar profile={profile}>
         <TopBarIconLink href="/app" label="Back to home" icon={House} />
       </TopBar>

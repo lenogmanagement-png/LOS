@@ -5,6 +5,7 @@ import {
   getListAccessRequestsQueryKey,
   getListManagedSystemsQueryKey,
   getListMySystemsQueryKey,
+  getListAccountSystemsQueryKey,
   type AccessRequest,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -27,7 +28,7 @@ export function AccessRequestsAdmin({ requests }: { requests: AccessRequest[] })
     resolve.mutate({ id: request.id, data: { status } }, {
       onSuccess: ({ message }) => {
         toast({ title: status === "approved" ? "Access granted" : "Request rejected", description: message });
-        for (const queryKey of [getListAccessRequestsQueryKey(), getListManagedSystemsQueryKey(), getListMySystemsQueryKey()]) {
+        for (const queryKey of [getListAccessRequestsQueryKey(), getListManagedSystemsQueryKey(), getListMySystemsQueryKey(), getListAccountSystemsQueryKey()]) {
           queryClient.invalidateQueries({ queryKey });
         }
       },

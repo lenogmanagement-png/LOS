@@ -113,3 +113,10 @@
     @apply font-sans antialiased bg-background text-foreground;
   }
 }
+
+/* Faint dot grid behind full-page backgrounds. */
+@utility bg-dots {
+  background-color: #f7f8f9;
+  background-image: radial-gradient(rgb(15 23 42 / 0.08) 1px, transparent 1px);
+  background-size: 18px 18px;
+}

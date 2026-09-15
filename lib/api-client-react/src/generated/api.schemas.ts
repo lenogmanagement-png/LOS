@@ -75,11 +75,23 @@ export interface ResetResolution {
   password?: string;
 }
 
+export interface SystemModule {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /** @maxLength 500 */
+  description: string;
+}
+
 export interface SystemTile {
   id: number;
   name: string;
   description: string;
   launchUrl: string;
+  details: string;
+  modules: SystemModule[];
 }
 
 export interface ManagedSystem {
@@ -91,6 +103,8 @@ export interface ManagedSystem {
   redirectUris: string[];
   accountIds: string[];
   createdAt: string;
+  details: string;
+  modules: SystemModule[];
 }
 
 export interface SystemInput {
@@ -109,6 +123,10 @@ export interface SystemInput {
      * @items.maxLength 2000
      */
   redirectUris: string[];
+  /** @maxLength 5000 */
+  details?: string;
+  /** @maxItems 50 */
+  modules?: SystemModule[];
 }
 
 export interface CreatedSystem {
@@ -121,6 +139,8 @@ export interface CreatedSystem {
   redirectUris: string[];
   accountIds: string[];
   createdAt: string;
+  details: string;
+  modules: SystemModule[];
 }
 
 export interface ClientSecret {
@@ -182,6 +202,10 @@ export interface AccountSystem {
   hasAccess: boolean;
   requestStatus?: AccountSystemRequestStatus;
   requestedAt?: string;
+  details: string;
+  modules: SystemModule[];
+  /** Only present when the user has access */
+  launchUrl?: string;
 }
 
 export interface AccessRequestInput {

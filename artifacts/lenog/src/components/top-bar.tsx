@@ -9,7 +9,7 @@ import { AccountMenu } from "@/components/account-menu";
 export function TopBar({ profile, children }: { profile?: Profile; children?: ReactNode }) {
   return (
     <header className="sticky top-0 z-40 bg-[#0D7259] text-white shadow-sm">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
+      <div className="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-6">
         <Link href="/app" className="flex min-w-0 items-center gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
           {/* The logo is green on transparent, so it sits on a white badge to stay visible on the green bar. */}
           <span className="flex h-10 shrink-0 items-center rounded-md bg-white px-2">
