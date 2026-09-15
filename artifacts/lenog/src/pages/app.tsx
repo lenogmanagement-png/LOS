@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useAuth, useClerk } from "@clerk/react";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
 import { AppWindow, ArrowRight } from "lucide-react";
 import {
   useGetProfile,
@@ -9,7 +9,7 @@ import {
   getListMySystemsQueryKey,
 } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
-import { AccountMenu } from "@/components/account-menu";
+import { TopBar, TopBarLink } from "@/components/top-bar";
 import { useQueryClient } from "@tanstack/react-query";
 
 export default function App() {
@@ -44,7 +44,7 @@ export default function App() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#f7f8f9] flex items-center justify-center">
-        <div className="w-8 h-8 rounded-full border-2 border-[#116952] border-t-transparent animate-spin" />
+        <div className="w-8 h-8 rounded-full border-2 border-[#0D7259] border-t-transparent animate-spin" />
       </div>
     );
   }
@@ -72,23 +72,11 @@ export default function App() {
   // Users see the systems they have been granted; superadmins also get a portal link
   return (
     <div className="min-h-screen bg-[#f7f8f9]">
-      <div className="flex justify-end gap-2 p-4">
-        {profile?.role === "superadmin" && (
-          <Button asChild className="bg-[#116952] hover:bg-[#0e5c47] text-white shadow-sm">
-            <Link href="/admin">Superadmin Portal</Link>
-          </Button>
-        )}
-        <AccountMenu profile={profile} />
-        <Button
-          onClick={handleLogout}
-          variant="outline"
-          className="bg-white border-gray-300 text-gray-700 shadow-sm"
-        >
-          Log out
-        </Button>
-      </div>
+      <TopBar profile={profile}>
+        {profile?.role === "superadmin" && <TopBarLink href="/admin">Superadmin Portal</TopBarLink>}
+      </TopBar>
 
-      <main className="max-w-5xl mx-auto px-4 pb-12">
+      <main className="max-w-5xl mx-auto px-4 py-8">
         <h1 className="text-xl font-medium text-gray-900 mb-4">Your systems</h1>
         {systemsLoading ? (
           <p className="text-sm text-gray-500">Loading...</p>
@@ -101,13 +89,13 @@ export default function App() {
               <a
                 key={system.id}
                 href={system.launchUrl}
-                className="group block text-left bg-white border border-gray-200 rounded-lg p-5 shadow-sm transition hover:border-[#116952] hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#116952]"
+                className="group block text-left bg-white border border-gray-200 rounded-lg p-5 shadow-sm transition hover:border-[#0D7259] hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D7259]"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="h-10 w-10 rounded-md bg-[#116952]/10 text-[#116952] flex items-center justify-center">
+                  <div className="h-10 w-10 rounded-md bg-[#0D7259]/10 text-[#0D7259] flex items-center justify-center">
                     <AppWindow className="h-5 w-5" />
                   </div>
-                  <ArrowRight className="h-4 w-4 text-gray-400 transition-colors group-hover:text-[#116952]" />
+                  <ArrowRight className="h-4 w-4 text-gray-400 transition-colors group-hover:text-[#0D7259]" />
                 </div>
                 <div className="mt-4 font-medium text-gray-900">{system.name}</div>
                 {system.description && <p className="mt-1 text-sm text-gray-500">{system.description}</p>}

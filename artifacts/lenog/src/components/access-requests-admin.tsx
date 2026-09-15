@@ -78,7 +78,7 @@ export function AccessRequestsAdmin({ requests }: { requests: AccessRequest[] })
                         onClick={() => onResolve(request, "rejected")} disabled={resolve.isPending}>
                         Reject
                       </Button>
-                      <Button size="sm" className="bg-[#116952] text-white hover:bg-[#0e5c47]"
+                      <Button size="sm" className="bg-[#0D7259] text-white hover:bg-[#0A5C48]"
                         onClick={() => onResolve(request, "approved")} disabled={resolve.isPending}>
                         Approve
                       </Button>

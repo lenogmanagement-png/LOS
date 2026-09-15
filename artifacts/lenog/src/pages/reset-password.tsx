@@ -93,7 +93,7 @@ export default function ResetPassword() {
                   <Button
                     type="submit"
                     disabled={requestReset.isPending}
-                    className="h-11 w-full bg-[#116952] hover:bg-[#0e5c47] text-white font-medium shadow-sm transition-colors"
+                    className="h-11 w-full bg-[#0D7259] hover:bg-[#0A5C48] text-white font-medium shadow-sm transition-colors"
                   >
                     {requestReset.isPending ? "Submitting..." : "Submit request"}
                   </Button>

@@ -67,7 +67,7 @@ function ChangePasswordForm() {
                 </FormItem>
               )} />
             ))}
-            <Button type="submit" disabled={changePassword.isPending} className="w-full bg-[#116952] text-white hover:bg-[#0e5c47]">
+            <Button type="submit" disabled={changePassword.isPending} className="w-full bg-[#0D7259] text-white hover:bg-[#0A5C48]">
               {changePassword.isPending ? "Saving..." : "Change password"}
             </Button>
           </form>

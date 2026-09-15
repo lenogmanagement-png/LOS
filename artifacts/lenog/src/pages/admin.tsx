@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { useClerk } from "@clerk/react";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -33,7 +32,8 @@ import { Label } from "@/components/ui/label";
 import { SystemsAdmin } from "@/components/systems-admin";
 import { ImportUsers } from "@/components/import-users";
 import { AccessRequestsAdmin } from "@/components/access-requests-admin";
-import { AccountMenu } from "@/components/account-menu";
+import { House } from "lucide-react";
+import { TopBar, TopBarIconLink } from "@/components/top-bar";
 
 const createUserSchema = z.object({
   email: z.string().email("Valid email required"),
@@ -42,7 +42,6 @@ const createUserSchema = z.object({
 });
 
 export default function Admin() {
-  const { signOut } = useClerk();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -161,11 +160,6 @@ export default function Admin() {
     });
   };
 
-  const handleLogout = async () => {
-    queryClient.clear();
-    await signOut({ redirectUrl: "/" });
-  };
-
   const denied = !profileLoading && (isError || profile?.role !== "superadmin");
   useEffect(() => {
     if (denied) setLocation("/app");
@@ -176,34 +170,25 @@ export default function Admin() {
   if (denied) return null;
 
   return (
-    <div className="min-h-screen bg-[#f7f8f9] p-8">
-      <div className="max-w-6xl mx-auto space-y-8">
-        <div className="flex justify-between items-center bg-white p-4 rounded-lg border shadow-sm">
-          <div className="flex items-center gap-4">
-            <img src="/logo.png" alt="Lenog Logo" className="h-8 object-contain" />
-            <h1 className="text-xl font-medium text-gray-900">Superadmin Portal</h1>
-          </div>
-          <div className="flex gap-2">
-            <Button asChild variant="outline" className="border-gray-300">
-              <Link href="/app">Back to home</Link>
-            </Button>
-            <AccountMenu profile={profile} />
-            <Button onClick={handleLogout} variant="outline" className="border-gray-300">Log out</Button>
-          </div>
-        </div>
+    <div className="min-h-screen bg-[#f7f8f9]">
+      <TopBar profile={profile}>
+        <TopBarIconLink href="/app" label="Back to home" icon={House} />
+      </TopBar>
+      <div className="max-w-6xl mx-auto space-y-8 px-4 py-8">
+        <h1 className="text-xl font-medium text-gray-900">Superadmin Portal</h1>
 
         <div className="flex flex-wrap gap-2">
           <Button 
             variant={activeTab === "users" ? "default" : "outline"} 
             onClick={() => setActiveTab("users")}
-            className={activeTab === "users" ? "bg-[#116952] text-white" : ""}
+            className={activeTab === "users" ? "bg-[#0D7259] text-white" : ""}
           >
             Users
           </Button>
           <Button 
             variant={activeTab === "resets" ? "default" : "outline"} 
             onClick={() => setActiveTab("resets")}
-            className={activeTab === "resets" ? "bg-[#116952] text-white" : ""}
+            className={activeTab === "resets" ? "bg-[#0D7259] text-white" : ""}
           >
             Reset Requests
             {resets.filter(r => r.status === "pending").length > 0 && (
@@ -215,14 +200,14 @@ export default function Admin() {
           <Button
             variant={activeTab === "systems" ? "default" : "outline"}
             onClick={() => setActiveTab("systems")}
-            className={activeTab === "systems" ? "bg-[#116952] text-white" : ""}
+            className={activeTab === "systems" ? "bg-[#0D7259] text-white" : ""}
           >
             Systems
           </Button>
           <Button
             variant={activeTab === "access" ? "default" : "outline"}
             onClick={() => setActiveTab("access")}
-            className={activeTab === "access" ? "bg-[#116952] text-white" : ""}
+            className={activeTab === "access" ? "bg-[#0D7259] text-white" : ""}
           >
             Access Requests
             {pendingAccess > 0 && (
@@ -232,7 +217,7 @@ export default function Admin() {
           <Button
             variant={activeTab === "import" ? "default" : "outline"}
             onClick={() => setActiveTab("import")}
-            className={activeTab === "import" ? "bg-[#116952] text-white" : ""}
+            className={activeTab === "import" ? "bg-[#0D7259] text-white" : ""}
           >
             Import users
           </Button>
@@ -273,7 +258,7 @@ export default function Admin() {
                           <FormMessage />
                         </FormItem>
                       )} />
-                      <Button type="submit" disabled={createUser.isPending} className="w-full bg-[#116952] text-white hover:bg-[#0e5c47]">
+                      <Button type="submit" disabled={createUser.isPending} className="w-full bg-[#0D7259] text-white hover:bg-[#0A5C48]">
                         Create
                       </Button>
                     </form>
@@ -368,7 +353,7 @@ export default function Admin() {
                             </Button>
                             <Button 
                               size="sm"
-                              className="bg-[#116952] text-white hover:bg-[#0e5c47]"
+                              className="bg-[#0D7259] text-white hover:bg-[#0A5C48]"
                               onClick={() => promptResolve(req.id, "resolved")}
                               disabled={resolveReset.isPending}
                             >
@@ -439,7 +424,7 @@ export default function Admin() {
             <Button 
               onClick={handleConfirmResolve}
               disabled={!identityVerified || resolveReset.isPending || (resolveDialogState.status === "resolved" && resetPasswordInput.length < 12)}
-              className={resolveDialogState.status === "resolved" ? "bg-[#116952] text-white hover:bg-[#0e5c47]" : "bg-red-600 text-white hover:bg-red-700"}
+              className={resolveDialogState.status === "resolved" ? "bg-[#0D7259] text-white hover:bg-[#0A5C48]" : "bg-red-600 text-white hover:bg-red-700"}
             >
               {resolveReset.isPending ? "Processing..." : "Confirm"}
             </Button>
@@ -466,7 +451,7 @@ export default function Admin() {
             <Button
               onClick={confirmRoleChange}
               disabled={setUserRole.isPending}
-              className={newRole === "superadmin" ? "bg-[#116952] text-white hover:bg-[#0e5c47]" : "bg-red-600 text-white hover:bg-red-700"}
+              className={newRole === "superadmin" ? "bg-[#0D7259] text-white hover:bg-[#0A5C48]" : "bg-red-600 text-white hover:bg-red-700"}
             >
               {setUserRole.isPending ? "Saving..." : "Confirm"}
             </Button>

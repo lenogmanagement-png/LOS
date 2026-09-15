@@ -44,13 +44,13 @@ function ProfileDetails({ profile }: { profile: Profile }) {
             <p className="text-sm text-gray-500">Loading...</p>
           ) : systems.length === 0 ? (
             <p className="text-sm text-gray-500">
-              None yet. <Link href="/account/request-access" className="text-[#116952] underline">Request access</Link> to a system.
+              None yet. <Link href="/account/request-access" className="text-[#0D7259] underline">Request access</Link> to a system.
             </p>
           ) : (
             <ul className="divide-y">
               {systems.map(system => (
                 <li key={system.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                  <div className="h-9 w-9 shrink-0 rounded-md bg-[#116952]/10 text-[#116952] flex items-center justify-center">
+                  <div className="h-9 w-9 shrink-0 rounded-md bg-[#0D7259]/10 text-[#0D7259] flex items-center justify-center">
                     <AppWindow className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">

@@ -1,10 +1,11 @@
 import { type ReactNode, useEffect } from "react";
 import { useAuth, useClerk } from "@clerk/react";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useGetProfile, getGetProfileQueryKey, type Profile } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
-import { AccountMenu } from "@/components/account-menu";
+import { House } from "lucide-react";
+import { TopBar, TopBarIconLink } from "@/components/top-bar";
 
 // Frame for the signed-in account pages. Signed-out visitors sign in first and come back here.
 export function AccountLayout({ title, description, children }: {
@@ -47,23 +48,17 @@ export function AccountLayout({ title, description, children }: {
   if (!profile) {
     return (
       <div className="min-h-screen bg-[#f7f8f9] flex items-center justify-center">
-        <div className="w-8 h-8 rounded-full border-2 border-[#116952] border-t-transparent animate-spin" />
+        <div className="w-8 h-8 rounded-full border-2 border-[#0D7259] border-t-transparent animate-spin" />
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-[#f7f8f9]">
-      <div className="flex flex-wrap justify-end gap-2 p-4">
-        <Button asChild variant="outline" className="bg-white border-gray-300 text-gray-700 shadow-sm">
-          <Link href="/app">Back to home</Link>
-        </Button>
-        <AccountMenu profile={profile} />
-        <Button onClick={handleLogout} variant="outline" className="bg-white border-gray-300 text-gray-700 shadow-sm">
-          Log out
-        </Button>
-      </div>
-      <main className="max-w-3xl mx-auto px-4 pb-12">
+      <TopBar profile={profile}>
+        <TopBarIconLink href="/app" label="Back to home" icon={House} />
+      </TopBar>
+      <main className="max-w-3xl mx-auto px-4 py-8">
         <h1 className="text-xl font-medium text-gray-900">{title}</h1>
         <p className="mt-1 mb-6 text-sm text-gray-500">{description}</p>
         {children(profile)}

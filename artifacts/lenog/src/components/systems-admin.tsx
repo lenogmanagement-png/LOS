@@ -219,7 +219,7 @@ export function SystemsAdmin({ users }: { users: Profile[] }) {
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onCreate)} className="space-y-4">
                 <SystemFields form={form} />
-                <Button type="submit" disabled={createSystem.isPending} className="w-full bg-[#116952] text-white hover:bg-[#0e5c47]">
+                <Button type="submit" disabled={createSystem.isPending} className="w-full bg-[#0D7259] text-white hover:bg-[#0A5C48]">
                   Add
                 </Button>
               </form>
@@ -313,7 +313,7 @@ export function SystemsAdmin({ users }: { users: Profile[] }) {
             </div>
           )}
           <DialogFooter>
-            <Button onClick={() => setSecret(null)} className="bg-[#116952] text-white hover:bg-[#0e5c47]">I've saved it</Button>
+            <Button onClick={() => setSecret(null)} className="bg-[#0D7259] text-white hover:bg-[#0A5C48]">I've saved it</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -328,7 +328,7 @@ export function SystemsAdmin({ users }: { users: Profile[] }) {
               <SystemFields form={editForm} />
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setEditFor(null)}>Cancel</Button>
-                <Button type="submit" disabled={updateSystem.isPending} className="bg-[#116952] text-white hover:bg-[#0e5c47]">
+                <Button type="submit" disabled={updateSystem.isPending} className="bg-[#0D7259] text-white hover:bg-[#0A5C48]">
                   {updateSystem.isPending ? "Saving..." : "Save"}
                 </Button>
               </DialogFooter>
@@ -378,7 +378,7 @@ export function SystemsAdmin({ users }: { users: Profile[] }) {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAccessFor(null)}>Cancel</Button>
-            <Button onClick={saveAccess} disabled={setAccess.isPending} className="bg-[#116952] text-white hover:bg-[#0e5c47]">
+            <Button onClick={saveAccess} disabled={setAccess.isPending} className="bg-[#0D7259] text-white hover:bg-[#0A5C48]">
               {setAccess.isPending ? "Saving..." : "Save"}
             </Button>
           </DialogFooter>

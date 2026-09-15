@@ -105,7 +105,7 @@ export function ImportUsers() {
               </SelectContent>
             </Select>
           </div>
-          <Button onClick={runImport} disabled={!file || importUsers.isPending} className="w-full bg-[#116952] text-white hover:bg-[#0e5c47]">
+          <Button onClick={runImport} disabled={!file || importUsers.isPending} className="w-full bg-[#0D7259] text-white hover:bg-[#0A5C48]">
             {importUsers.isPending ? "Importing..." : file ? `Import ${file.users.length} users` : "Import"}
           </Button>
         </CardContent>

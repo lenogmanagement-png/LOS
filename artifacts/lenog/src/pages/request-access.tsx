@@ -65,7 +65,7 @@ function SystemRequests() {
             {systems.map(system => (
               <li key={system.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-start gap-3">
-                  <div className="h-10 w-10 shrink-0 rounded-md bg-[#116952]/10 text-[#116952] flex items-center justify-center">
+                  <div className="h-10 w-10 shrink-0 rounded-md bg-[#0D7259]/10 text-[#0D7259] flex items-center justify-center">
                     <AppWindow className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">
@@ -82,7 +82,7 @@ function SystemRequests() {
                   ) : system.requestStatus === "pending" ? (
                     <StatusBadge className="bg-yellow-100 text-yellow-800">Request pending</StatusBadge>
                   ) : (
-                    <Button size="sm" onClick={() => openRequest(system)} className="bg-[#116952] text-white hover:bg-[#0e5c47]">
+                    <Button size="sm" onClick={() => openRequest(system)} className="bg-[#0D7259] text-white hover:bg-[#0A5C48]">
                       Request access
                     </Button>
                   )}
@@ -106,7 +106,7 @@ function SystemRequests() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRequestFor(null)}>Cancel</Button>
-            <Button onClick={submit} disabled={requestAccess.isPending} className="bg-[#116952] text-white hover:bg-[#0e5c47]">
+            <Button onClick={submit} disabled={requestAccess.isPending} className="bg-[#0D7259] text-white hover:bg-[#0A5C48]">
               {requestAccess.isPending ? "Sending..." : "Send request"}
             </Button>
           </DialogFooter>

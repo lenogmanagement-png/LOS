@@ -42,7 +42,7 @@ export default function Authorize() {
           </Button>
         </div>
       ) : (
-        <div role="status" aria-label="Signing you in" className="w-8 h-8 rounded-full border-2 border-[#116952] border-t-transparent animate-spin" />
+        <div role="status" aria-label="Signing you in" className="w-8 h-8 rounded-full border-2 border-[#0D7259] border-t-transparent animate-spin" />
       )}
     </div>
   );

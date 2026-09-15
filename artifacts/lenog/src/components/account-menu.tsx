@@ -1,6 +1,9 @@
 import { Link } from "wouter";
-import { AppWindow, ChevronDown, KeyRound, UserRound } from "lucide-react";
+import { useClerk, useUser } from "@clerk/react";
+import { useQueryClient } from "@tanstack/react-query";
+import { AppWindow, ChevronDown, KeyRound, LogOut, UserRound } from "lucide-react";
 import { type Profile } from "@workspace/api-client-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -11,15 +14,31 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-// The signed-in user's own account pages, shown in the top bar of every signed-in screen.
+const initials = (name: string) =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase();
+
+// The signed-in user's picture and name, opening their account pages and Log out. Sits on the green top bar.
 export function AccountMenu({ profile }: { profile?: Profile }) {
+  const { signOut } = useClerk();
+  const { user } = useUser();
+  const queryClient = useQueryClient();
+  const name = profile?.fullName || user?.fullName || "Account";
+
+  const logOut = async () => {
+    queryClient.clear();
+    await signOut({ redirectUrl: "/" });
+  };
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="bg-white border-gray-300 text-gray-700 shadow-sm">
-          <UserRound className="h-4 w-4" />
-          Account
-          <ChevronDown className="h-4 w-4" />
+        <Button variant="ghost" className="h-11 gap-2 px-2 text-white hover:bg-white/15 hover:text-white data-[state=open]:bg-white/15">
+          <Avatar className="h-8 w-8 border border-white/50">
+            {user?.hasImage && <AvatarImage src={user.imageUrl} alt="" />}
+            <AvatarFallback className="bg-white text-xs font-semibold text-[#0D7259]">{initials(name)}</AvatarFallback>
+          </Avatar>
+          <span className="hidden max-w-[12rem] truncate sm:inline">{name}</span>
+          <ChevronDown className="h-4 w-4 opacity-80" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
@@ -40,6 +59,10 @@ export function AccountMenu({ profile }: { profile?: Profile }) {
         </DropdownMenuItem>
         <DropdownMenuItem asChild className="cursor-pointer gap-2">
           <Link href="/account/request-access"><AppWindow className="h-4 w-4" />Request access</Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={logOut} className="cursor-pointer gap-2 text-red-600 focus:text-red-600">
+          <LogOut className="h-4 w-4" />Log out
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
