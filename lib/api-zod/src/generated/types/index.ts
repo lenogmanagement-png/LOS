@@ -5,9 +5,17 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './accessRequest';
+export * from './accessRequestInput';
+export * from './accessRequestResolution';
+export * from './accessRequestResolutionStatus';
+export * from './accessRequestStatus';
 export * from './accountInput';
+export * from './accountSystem';
+export * from './accountSystemRequestStatus';
 export * from './authorizationRequest';
 export * from './authorizationResult';
+export * from './changePasswordInput';
 export * from './clientSecret';
 export * from './createdSystem';
 export * from './healthStatus';

@@ -1,5 +1,5 @@
 import { clerkClient } from "@clerk/express";
-import { db, accounts, resetRequests, systemAccess } from "@workspace/db";
+import { db, accessRequests, accounts, resetRequests, systemAccess } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { logger } from "./logger";
 import { titleCase } from "./text";
@@ -40,6 +40,8 @@ export async function runSuperadminSetup({ email: rawEmail, password, name }: Se
       await tx.update(systemAccess).set({ accountId: newId }).where(eq(systemAccess.accountId, existing.id));
       await tx.update(systemAccess).set({ grantedBy: newId }).where(eq(systemAccess.grantedBy, existing.id));
       await tx.update(resetRequests).set({ resolvedBy: newId }).where(eq(resetRequests.resolvedBy, existing.id));
+      await tx.update(accessRequests).set({ accountId: newId }).where(eq(accessRequests.accountId, existing.id));
+      await tx.update(accessRequests).set({ resolvedBy: newId }).where(eq(accessRequests.resolvedBy, existing.id));
       await tx.delete(accounts).where(eq(accounts.id, existing.id));
     }
   });

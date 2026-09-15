@@ -51,6 +51,76 @@ export const CreateUserResponse = zod.object({
 })
 
 
+export const changePasswordBodyCurrentPasswordMax = 128;
+
+export const changePasswordBodyNewPasswordMin = 12;
+export const changePasswordBodyNewPasswordMax = 128;
+
+
+
+export const ChangePasswordBody = zod.object({
+  "currentPassword": zod.string().min(1).max(changePasswordBodyCurrentPasswordMax),
+  "newPassword": zod.string().min(changePasswordBodyNewPasswordMin).max(changePasswordBodyNewPasswordMax)
+})
+
+export const ChangePasswordResponse = zod.object({
+  "message": zod.string()
+})
+
+
+export const ListAccountSystemsResponseItem = zod.object({
+  "id": zod.number().int(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "hasAccess": zod.boolean(),
+  "requestStatus": zod.enum(['pending', 'approved', 'rejected']).optional(),
+  "requestedAt": zod.string().optional()
+})
+export const ListAccountSystemsResponse = zod.array(ListAccountSystemsResponseItem)
+
+
+export const requestSystemAccessBodyReasonMax = 500;
+
+
+
+export const RequestSystemAccessBody = zod.object({
+  "systemId": zod.number().int(),
+  "reason": zod.string().max(requestSystemAccessBodyReasonMax).optional()
+})
+
+export const RequestSystemAccessResponse = zod.object({
+  "message": zod.string()
+})
+
+
+export const ListAccessRequestsResponseItem = zod.object({
+  "id": zod.number().int(),
+  "accountId": zod.string(),
+  "email": zod.string(),
+  "fullName": zod.string(),
+  "systemId": zod.number().int(),
+  "systemName": zod.string(),
+  "reason": zod.string(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "hasAccess": zod.boolean(),
+  "createdAt": zod.string()
+})
+export const ListAccessRequestsResponse = zod.array(ListAccessRequestsResponseItem)
+
+
+export const ResolveAccessRequestParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const ResolveAccessRequestBody = zod.object({
+  "status": zod.enum(['approved', 'rejected'])
+})
+
+export const ResolveAccessRequestResponse = zod.object({
+  "message": zod.string()
+})
+
+
 export const SetUserRoleParams = zod.object({
   "id": zod.coerce.string()
 })

@@ -15,6 +15,8 @@ import {
   useCreateUser,
   useResolveResetRequest,
   useSetUserRole,
+  useListAccessRequests,
+  getListAccessRequestsQueryKey,
   type Profile,
 } from "@workspace/api-client-react";
 import { format } from "date-fns";
@@ -30,6 +32,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { SystemsAdmin } from "@/components/systems-admin";
 import { ImportUsers } from "@/components/import-users";
+import { AccessRequestsAdmin } from "@/components/access-requests-admin";
+import { AccountMenu } from "@/components/account-menu";
 
 const createUserSchema = z.object({
   email: z.string().email("Valid email required"),
@@ -42,7 +46,7 @@ export default function Admin() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<"users" | "resets" | "systems" | "import">("users");
+  const [activeTab, setActiveTab] = useState<"users" | "resets" | "access" | "systems" | "import">("users");
   
   // Dialog state
   const [resolveDialogState, setResolveDialogState] = useState<{ 
@@ -72,6 +76,15 @@ export default function Admin() {
       refetchInterval: 30000, // Poll 30s
     }
   });
+
+  const { data: accessRequests = [] } = useListAccessRequests({
+    query: {
+      queryKey: getListAccessRequestsQueryKey(),
+      enabled: profile?.role === "superadmin",
+      refetchInterval: 30000,
+    }
+  });
+  const pendingAccess = accessRequests.filter(r => r.status === "pending").length;
 
   const createUser = useCreateUser();
   const resolveReset = useResolveResetRequest();
@@ -174,11 +187,12 @@ export default function Admin() {
             <Button asChild variant="outline" className="border-gray-300">
               <Link href="/app">Back to home</Link>
             </Button>
+            <AccountMenu profile={profile} />
             <Button onClick={handleLogout} variant="outline" className="border-gray-300">Log out</Button>
           </div>
         </div>
 
-        <div className="flex space-x-2">
+        <div className="flex flex-wrap gap-2">
           <Button 
             variant={activeTab === "users" ? "default" : "outline"} 
             onClick={() => setActiveTab("users")}
@@ -206,6 +220,16 @@ export default function Admin() {
             Systems
           </Button>
           <Button
+            variant={activeTab === "access" ? "default" : "outline"}
+            onClick={() => setActiveTab("access")}
+            className={activeTab === "access" ? "bg-[#116952] text-white" : ""}
+          >
+            Access Requests
+            {pendingAccess > 0 && (
+              <span className="ml-2 bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">{pendingAccess}</span>
+            )}
+          </Button>
+          <Button
             variant={activeTab === "import" ? "default" : "outline"}
             onClick={() => setActiveTab("import")}
             className={activeTab === "import" ? "bg-[#116952] text-white" : ""}
@@ -216,6 +240,7 @@ export default function Admin() {
 
         {activeTab === "systems" && <SystemsAdmin users={users} />}
         {activeTab === "import" && <ImportUsers />}
+        {activeTab === "access" && <AccessRequestsAdmin requests={accessRequests} />}
 
         {activeTab === "users" && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">

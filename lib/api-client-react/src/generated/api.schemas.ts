@@ -153,6 +153,77 @@ export interface Jwks {
   keys: JwksKeysItem[];
 }
 
+export interface ChangePasswordInput {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  currentPassword: string;
+  /**
+     * @minLength 12
+     * @maxLength 128
+     */
+  newPassword: string;
+}
+
+export type AccountSystemRequestStatus = typeof AccountSystemRequestStatus[keyof typeof AccountSystemRequestStatus];
+
+
+export const AccountSystemRequestStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface AccountSystem {
+  id: number;
+  name: string;
+  description: string;
+  hasAccess: boolean;
+  requestStatus?: AccountSystemRequestStatus;
+  requestedAt?: string;
+}
+
+export interface AccessRequestInput {
+  systemId: number;
+  /** @maxLength 500 */
+  reason?: string;
+}
+
+export type AccessRequestStatus = typeof AccessRequestStatus[keyof typeof AccessRequestStatus];
+
+
+export const AccessRequestStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface AccessRequest {
+  id: number;
+  accountId: string;
+  email: string;
+  fullName: string;
+  systemId: number;
+  systemName: string;
+  reason: string;
+  status: AccessRequestStatus;
+  hasAccess: boolean;
+  createdAt: string;
+}
+
+export type AccessRequestResolutionStatus = typeof AccessRequestResolutionStatus[keyof typeof AccessRequestResolutionStatus];
+
+
+export const AccessRequestResolutionStatus = {
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface AccessRequestResolution {
+  status: AccessRequestResolutionStatus;
+}
+
 export type RoleInputRole = typeof RoleInputRole[keyof typeof RoleInputRole];
 
 

@@ -9,6 +9,7 @@ import {
   getListMySystemsQueryKey,
 } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
+import { AccountMenu } from "@/components/account-menu";
 import { useQueryClient } from "@tanstack/react-query";
 
 export default function App() {
@@ -77,6 +78,7 @@ export default function App() {
             <Link href="/admin">Superadmin Portal</Link>
           </Button>
         )}
+        <AccountMenu profile={profile} />
         <Button
           onClick={handleLogout}
           variant="outline"

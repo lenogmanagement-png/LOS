@@ -5,6 +5,8 @@ import systemsRouter from "./systems";
 import oidcRouter from "./oidc";
 import importRouter from "./import";
 import signInRouter from "./sign-in";
+import accountRouter from "./account";
+import accessRequestsRouter from "./access-requests";
 
 const router: IRouter = Router();
 
@@ -14,5 +16,7 @@ router.use(systemsRouter);
 router.use(oidcRouter);
 router.use(importRouter);
 router.use(signInRouter);
+router.use(accountRouter);
+router.use(accessRequestsRouter);
 
 export default router;

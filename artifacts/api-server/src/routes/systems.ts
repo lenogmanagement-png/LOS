@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { randomBytes } from "node:crypto";
-import { db, accounts, systems, systemAccess } from "@workspace/db";
+import { db, accessRequests, accounts, systems, systemAccess } from "@workspace/db";
 import { and, asc, eq, inArray, notInArray } from "drizzle-orm";
 import { CreateSystemBody, SetSystemAccessBody } from "@workspace/api-zod";
 import { requireAccount, requireAdmin, writeGuard } from "../middlewares/auth";
@@ -97,6 +97,9 @@ router.put("/admin/systems/:id/access", writeGuard, requireAccount, requireAdmin
     await tx.delete(systemAccess).where(and(eq(systemAccess.systemId, id), accountIds.length ? notInArray(systemAccess.accountId, accountIds) : undefined));
     if (accountIds.length) {
       await tx.insert(systemAccess).values(accountIds.map(accountId => ({ accountId, systemId: id, grantedBy: res.locals.account.id }))).onConflictDoNothing();
+      // Granting access here also settles any pending requests for it.
+      await tx.update(accessRequests).set({ status: "approved", resolvedBy: res.locals.account.id, resolvedAt: new Date() })
+        .where(and(eq(accessRequests.systemId, id), eq(accessRequests.status, "pending"), inArray(accessRequests.accountId, accountIds)));
     }
   });
   if (failure) { res.status(failure.code).json({ error: failure.error }); return; }
