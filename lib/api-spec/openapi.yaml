@@ -754,6 +754,153 @@
           }
         }
       }
+    },
+    "/announcements": {
+      "get": {
+        "operationId": "listAnnouncements",
+        "responses": {
+          "200": {
+            "description": "Live announcements in carousel order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Announcement"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/manage/announcements": {
+      "get": {
+        "operationId": "listManagedAnnouncements",
+        "responses": {
+          "200": {
+            "description": "All announcements",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManagedAnnouncement"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createAnnouncement",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnouncementInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedAnnouncement"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/manage/announcements/order": {
+      "put": {
+        "operationId": "reorderAnnouncements",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnouncementOrderInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "All announcements in the new order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManagedAnnouncement"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/manage/announcements/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "updateAnnouncement",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnouncementInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedAnnouncement"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteAnnouncement",
+        "responses": {
+          "200": {
+            "description": "Removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -791,6 +938,7 @@
             "type": "string",
             "enum": [
               "user",
+              "sysadmin",
               "superadmin"
             ]
           }
@@ -1327,6 +1475,7 @@
             "type": "string",
             "enum": [
               "user",
+              "sysadmin",
               "superadmin"
             ]
           }
@@ -1580,6 +1729,191 @@
           "nextCursor": {
             "type": "integer",
             "description": "Pass as before to load older entries"
+          }
+        }
+      },
+      "Announcement": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "body",
+          "authorName",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "linkUrl": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string",
+            "description": "Present when the announcement has a banner image"
+          },
+          "startsAt": {
+            "type": "string"
+          },
+          "endsAt": {
+            "type": "string"
+          },
+          "authorName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        }
+      },
+      "ManagedAnnouncement": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "body",
+          "authorName",
+          "createdAt",
+          "updatedAt",
+          "visible",
+          "sortOrder",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "linkUrl": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string",
+            "description": "Present when the announcement has a banner image"
+          },
+          "startsAt": {
+            "type": "string"
+          },
+          "endsAt": {
+            "type": "string"
+          },
+          "authorName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "visible": {
+            "type": "boolean"
+          },
+          "sortOrder": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "live",
+              "scheduled",
+              "ended",
+              "hidden"
+            ]
+          }
+        }
+      },
+      "AnnouncementInput": {
+        "type": "object",
+        "required": [
+          "title",
+          "visible"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "linkUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
+          },
+          "visible": {
+            "type": "boolean"
+          },
+          "startsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 40,
+            "description": "ISO date-time; null or missing shows it straight away"
+          },
+          "endsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 40,
+            "description": "ISO date-time; null or missing keeps it showing"
+          },
+          "image": {
+            "type": "string",
+            "maxLength": 1000000,
+            "description": "New banner: PNG, JPEG or WebP data URL, up to 600 KB of image data"
+          },
+          "removeImage": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AnnouncementOrderInput": {
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "properties": {
+          "ids": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "integer"
+            }
           }
         }
       }

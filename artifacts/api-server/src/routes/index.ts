@@ -9,6 +9,7 @@ import accountRouter from "./account";
 import accessRequestsRouter from "./access-requests";
 import presenceRouter from "./presence";
 import auditRouter from "./audit";
+import announcementsRouter from "./announcements";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use(accountRouter);
 router.use(accessRequestsRouter);
 router.use(presenceRouter);
 router.use(auditRouter);
+router.use(announcementsRouter);
 
 export default router;

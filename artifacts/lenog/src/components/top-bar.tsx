@@ -37,10 +37,14 @@ export function TopBarIconLink({ href, label, icon: Icon }: { href: string; labe
   );
 }
 
-export function TopBarLink({ href, children }: { href: string; children: ReactNode }) {
+// On small screens only the icon shows, so several links still fit beside the account button.
+export function TopBarLink({ href, children, icon: Icon }: { href: string; children: ReactNode; icon?: LucideIcon }) {
   return (
     <Button asChild variant="ghost" className="rounded-full px-3 text-white hover:bg-white/15 hover:text-white sm:px-4">
-      <Link href={href}>{children}</Link>
+      <Link href={href} aria-label={Icon ? String(children) : undefined}>
+        {Icon && <Icon className="h-4 w-4" />}
+        <span className={Icon ? "hidden sm:inline" : undefined}>{children}</span>
+      </Link>
     </Button>
   );
 }

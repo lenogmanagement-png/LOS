@@ -10,10 +10,12 @@ import { ease } from "@/lib/motion";
 import { TopBar, TopBarIconLink } from "@/components/top-bar";
 
 // Frame for the signed-in account pages. Signed-out visitors sign in first and come back here.
-export function AccountLayout({ title, description, children }: {
+export function AccountLayout({ title, description, children, eyebrow = "Your account", wide = false }: {
   title: string;
   description: string;
   children: (profile: Profile) => ReactNode;
+  eyebrow?: string;
+  wide?: boolean;
 }) {
   const { isLoaded, isSignedIn } = useAuth();
   const { signOut } = useClerk();
@@ -64,9 +66,9 @@ export function AccountLayout({ title, description, children }: {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease }}
-        className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10"
+        className={`mx-auto px-4 py-8 sm:px-6 sm:py-10 ${wide ? "max-w-5xl" : "max-w-3xl"}`}
       >
-        <p className="text-sm font-medium text-[#0D7259]">Your account</p>
+        <p className="text-sm font-medium text-[#0D7259]">{eyebrow}</p>
         <h1 className="mt-1 text-3xl font-semibold text-gray-900">{title}</h1>
         <p className="mt-1.5 mb-8 text-sm text-gray-500">{description}</p>
         {children(profile)}

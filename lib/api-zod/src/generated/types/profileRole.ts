@@ -10,5 +10,6 @@ export type ProfileRole = typeof ProfileRole[keyof typeof ProfileRole];
 
 export const ProfileRole = {
   user: 'user',
+  sysadmin: 'sysadmin',
   superadmin: 'superadmin',
 } as const;

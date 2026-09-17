@@ -13,6 +13,7 @@ export type ProfileRole = typeof ProfileRole[keyof typeof ProfileRole];
 
 export const ProfileRole = {
   user: 'user',
+  sysadmin: 'sysadmin',
   superadmin: 'superadmin',
 } as const;
 
@@ -261,6 +262,7 @@ export type RoleInputRole = typeof RoleInputRole[keyof typeof RoleInputRole];
 
 export const RoleInputRole = {
   user: 'user',
+  sysadmin: 'sysadmin',
   superadmin: 'superadmin',
 } as const;
 
@@ -370,6 +372,90 @@ export interface AuditLogPage {
   entries: AuditEntry[];
   /** Pass as before to load older entries */
   nextCursor?: number;
+}
+
+export interface Announcement {
+  id: number;
+  title: string;
+  summary: string;
+  body: string;
+  linkUrl?: string;
+  /** Present when the announcement has a banner image */
+  imageUrl?: string;
+  startsAt?: string;
+  endsAt?: string;
+  authorName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ManagedAnnouncementStatus = typeof ManagedAnnouncementStatus[keyof typeof ManagedAnnouncementStatus];
+
+
+export const ManagedAnnouncementStatus = {
+  live: 'live',
+  scheduled: 'scheduled',
+  ended: 'ended',
+  hidden: 'hidden',
+} as const;
+
+export interface ManagedAnnouncement {
+  id: number;
+  title: string;
+  summary: string;
+  body: string;
+  linkUrl?: string;
+  /** Present when the announcement has a banner image */
+  imageUrl?: string;
+  startsAt?: string;
+  endsAt?: string;
+  authorName: string;
+  createdAt: string;
+  updatedAt: string;
+  visible: boolean;
+  sortOrder: number;
+  status: ManagedAnnouncementStatus;
+}
+
+export interface AnnouncementInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  /** @maxLength 300 */
+  summary?: string;
+  /** @maxLength 10000 */
+  body?: string;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  linkUrl?: string | null;
+  visible: boolean;
+  /**
+     * ISO date-time; null or missing shows it straight away
+     * @maxLength 40
+     * @nullable
+     */
+  startsAt?: string | null;
+  /**
+     * ISO date-time; null or missing keeps it showing
+     * @maxLength 40
+     * @nullable
+     */
+  endsAt?: string | null;
+  /**
+     * New banner: PNG, JPEG or WebP data URL, up to 600 KB of image data
+     * @maxLength 1000000
+     */
+  image?: string;
+  removeImage?: boolean;
+}
+
+export interface AnnouncementOrderInput {
+  /** @maxItems 500 */
+  ids: number[];
 }
 
 export type ListAuditLogParams = {

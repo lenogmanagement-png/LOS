@@ -41,7 +41,7 @@ router.post("/users", writeGuard, requireAccount, requireAdmin, async (req, res)
 });
 router.put("/users/:id/role", writeGuard, requireAccount, requireAdmin, async (req, res) => {
   const parsed = SetUserRoleBody.safeParse(req.body);
-  if (!parsed.success) { res.status(400).json({ error: "Choose a role: user or superadmin." }); return; }
+  if (!parsed.success) { res.status(400).json({ error: "Choose a role: user, System Admin or superadmin." }); return; }
   const { role } = parsed.data;
   let failure: { code: number; error: string } | undefined;
   let updated: typeof accounts.$inferSelect | undefined;
@@ -53,7 +53,7 @@ router.put("/users/:id/role", writeGuard, requireAccount, requireAdmin, async (r
     if (!target) { failure = { code: 404, error: "User not found." }; return; }
     previousRole = target.role;
     if (target.role === role) { updated = target; return; }
-    if (role === "user") {
+    if (target.role === "superadmin") {
       const [{ superadmins }] = await tx.select({ superadmins: sql<number>`count(*)::int` }).from(accounts).where(eq(accounts.role, "superadmin"));
       if (superadmins <= 1) { failure = { code: 409, error: "Lenog needs at least one superadmin. Make someone else a superadmin first." }; return; }
     }

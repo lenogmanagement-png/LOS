@@ -16,7 +16,7 @@ export const GetProfileResponse = zod.object({
   "id": zod.string(),
   "email": zod.string(),
   "fullName": zod.string(),
-  "role": zod.enum(['user', 'superadmin'])
+  "role": zod.enum(['user', 'sysadmin', 'superadmin'])
 })
 
 
@@ -24,7 +24,7 @@ export const ListUsersResponseItem = zod.object({
   "id": zod.string(),
   "email": zod.string(),
   "fullName": zod.string(),
-  "role": zod.enum(['user', 'superadmin'])
+  "role": zod.enum(['user', 'sysadmin', 'superadmin'])
 })
 export const ListUsersResponse = zod.array(ListUsersResponseItem)
 
@@ -47,7 +47,7 @@ export const CreateUserResponse = zod.object({
   "id": zod.string(),
   "email": zod.string(),
   "fullName": zod.string(),
-  "role": zod.enum(['user', 'superadmin'])
+  "role": zod.enum(['user', 'sysadmin', 'superadmin'])
 })
 
 
@@ -139,14 +139,14 @@ export const SetUserRoleParams = zod.object({
 })
 
 export const SetUserRoleBody = zod.object({
-  "role": zod.enum(['user', 'superadmin'])
+  "role": zod.enum(['user', 'sysadmin', 'superadmin'])
 })
 
 export const SetUserRoleResponse = zod.object({
   "id": zod.string(),
   "email": zod.string(),
   "fullName": zod.string(),
-  "role": zod.enum(['user', 'superadmin'])
+  "role": zod.enum(['user', 'sysadmin', 'superadmin'])
 })
 
 
@@ -540,6 +540,173 @@ export const ListAuditLogResponse = zod.object({
   "details": zod.record(zod.string(), zod.unknown())
 })),
   "nextCursor": zod.number().int().optional().describe('Pass as before to load older entries')
+})
+
+
+export const ListAnnouncementsResponseItem = zod.object({
+  "id": zod.number().int(),
+  "title": zod.string(),
+  "summary": zod.string(),
+  "body": zod.string(),
+  "linkUrl": zod.string().optional(),
+  "imageUrl": zod.string().optional().describe('Present when the announcement has a banner image'),
+  "startsAt": zod.string().optional(),
+  "endsAt": zod.string().optional(),
+  "authorName": zod.string(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListAnnouncementsResponse = zod.array(ListAnnouncementsResponseItem)
+
+
+export const ListManagedAnnouncementsResponseItem = zod.object({
+  "id": zod.number().int(),
+  "title": zod.string(),
+  "summary": zod.string(),
+  "body": zod.string(),
+  "linkUrl": zod.string().optional(),
+  "imageUrl": zod.string().optional().describe('Present when the announcement has a banner image'),
+  "startsAt": zod.string().optional(),
+  "endsAt": zod.string().optional(),
+  "authorName": zod.string(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "visible": zod.boolean(),
+  "sortOrder": zod.number().int(),
+  "status": zod.enum(['live', 'scheduled', 'ended', 'hidden'])
+})
+export const ListManagedAnnouncementsResponse = zod.array(ListManagedAnnouncementsResponseItem)
+
+
+export const createAnnouncementBodyTitleMax = 120;
+
+export const createAnnouncementBodySummaryMax = 300;
+
+export const createAnnouncementBodyBodyMax = 10000;
+
+export const createAnnouncementBodyLinkUrlMax = 2000;
+
+export const createAnnouncementBodyStartsAtMax = 40;
+
+export const createAnnouncementBodyEndsAtMax = 40;
+
+export const createAnnouncementBodyImageMax = 1000000;
+
+
+
+export const CreateAnnouncementBody = zod.object({
+  "title": zod.string().min(1).max(createAnnouncementBodyTitleMax),
+  "summary": zod.string().max(createAnnouncementBodySummaryMax).optional(),
+  "body": zod.string().max(createAnnouncementBodyBodyMax).optional(),
+  "linkUrl": zod.string().max(createAnnouncementBodyLinkUrlMax).nullish(),
+  "visible": zod.boolean(),
+  "startsAt": zod.string().max(createAnnouncementBodyStartsAtMax).nullish().describe('ISO date-time; null or missing shows it straight away'),
+  "endsAt": zod.string().max(createAnnouncementBodyEndsAtMax).nullish().describe('ISO date-time; null or missing keeps it showing'),
+  "image": zod.string().max(createAnnouncementBodyImageMax).optional().describe('New banner: PNG, JPEG or WebP data URL, up to 600 KB of image data'),
+  "removeImage": zod.boolean().optional()
+})
+
+export const CreateAnnouncementResponse = zod.object({
+  "id": zod.number().int(),
+  "title": zod.string(),
+  "summary": zod.string(),
+  "body": zod.string(),
+  "linkUrl": zod.string().optional(),
+  "imageUrl": zod.string().optional().describe('Present when the announcement has a banner image'),
+  "startsAt": zod.string().optional(),
+  "endsAt": zod.string().optional(),
+  "authorName": zod.string(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "visible": zod.boolean(),
+  "sortOrder": zod.number().int(),
+  "status": zod.enum(['live', 'scheduled', 'ended', 'hidden'])
+})
+
+
+export const reorderAnnouncementsBodyIdsMax = 500;
+
+
+
+export const ReorderAnnouncementsBody = zod.object({
+  "ids": zod.array(zod.number().int()).max(reorderAnnouncementsBodyIdsMax)
+})
+
+export const ReorderAnnouncementsResponseItem = zod.object({
+  "id": zod.number().int(),
+  "title": zod.string(),
+  "summary": zod.string(),
+  "body": zod.string(),
+  "linkUrl": zod.string().optional(),
+  "imageUrl": zod.string().optional().describe('Present when the announcement has a banner image'),
+  "startsAt": zod.string().optional(),
+  "endsAt": zod.string().optional(),
+  "authorName": zod.string(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "visible": zod.boolean(),
+  "sortOrder": zod.number().int(),
+  "status": zod.enum(['live', 'scheduled', 'ended', 'hidden'])
+})
+export const ReorderAnnouncementsResponse = zod.array(ReorderAnnouncementsResponseItem)
+
+
+export const UpdateAnnouncementParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const updateAnnouncementBodyTitleMax = 120;
+
+export const updateAnnouncementBodySummaryMax = 300;
+
+export const updateAnnouncementBodyBodyMax = 10000;
+
+export const updateAnnouncementBodyLinkUrlMax = 2000;
+
+export const updateAnnouncementBodyStartsAtMax = 40;
+
+export const updateAnnouncementBodyEndsAtMax = 40;
+
+export const updateAnnouncementBodyImageMax = 1000000;
+
+
+
+export const UpdateAnnouncementBody = zod.object({
+  "title": zod.string().min(1).max(updateAnnouncementBodyTitleMax),
+  "summary": zod.string().max(updateAnnouncementBodySummaryMax).optional(),
+  "body": zod.string().max(updateAnnouncementBodyBodyMax).optional(),
+  "linkUrl": zod.string().max(updateAnnouncementBodyLinkUrlMax).nullish(),
+  "visible": zod.boolean(),
+  "startsAt": zod.string().max(updateAnnouncementBodyStartsAtMax).nullish().describe('ISO date-time; null or missing shows it straight away'),
+  "endsAt": zod.string().max(updateAnnouncementBodyEndsAtMax).nullish().describe('ISO date-time; null or missing keeps it showing'),
+  "image": zod.string().max(updateAnnouncementBodyImageMax).optional().describe('New banner: PNG, JPEG or WebP data URL, up to 600 KB of image data'),
+  "removeImage": zod.boolean().optional()
+})
+
+export const UpdateAnnouncementResponse = zod.object({
+  "id": zod.number().int(),
+  "title": zod.string(),
+  "summary": zod.string(),
+  "body": zod.string(),
+  "linkUrl": zod.string().optional(),
+  "imageUrl": zod.string().optional().describe('Present when the announcement has a banner image'),
+  "startsAt": zod.string().optional(),
+  "endsAt": zod.string().optional(),
+  "authorName": zod.string(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "visible": zod.boolean(),
+  "sortOrder": zod.number().int(),
+  "status": zod.enum(['live', 'scheduled', 'ended', 'hidden'])
+})
+
+
+export const DeleteAnnouncementParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DeleteAnnouncementResponse = zod.object({
+  "message": zod.string()
 })
 
 

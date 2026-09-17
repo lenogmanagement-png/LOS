@@ -33,10 +33,23 @@ import { SystemsAdmin } from "@/components/systems-admin";
 import { ImportUsers } from "@/components/import-users";
 import { AccessRequestsAdmin } from "@/components/access-requests-admin";
 import { ActivityLog } from "@/components/activity-log";
-import { House } from "lucide-react";
+import { Check, ChevronDown, House, Megaphone } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { roleLabel, roleLabels, type Role } from "@/lib/roles";
 import { AnimatePresence, motion } from "framer-motion";
 import { ease, spring } from "@/lib/motion";
 import { TopBar, TopBarIconLink } from "@/components/top-bar";
+
+const roleHints: Record<Role, string> = {
+  user: "Uses the systems they're given",
+  sysadmin: "Also manages home page announcements",
+  superadmin: "Full access to the Superadmin Portal",
+};
+const roleBadges: Record<string, string> = {
+  user: "bg-gray-100 text-gray-700",
+  sysadmin: "bg-sky-50 text-sky-700",
+  superadmin: "bg-[#0D7259]/10 text-[#0D7259]",
+};
 
 const createUserSchema = z.object({
   email: z.string().email("Valid email required"),
@@ -58,7 +71,7 @@ export default function Admin() {
   }>({ isOpen: false, id: null, status: null });
   const [resetPasswordInput, setResetPasswordInput] = useState("");
   const [identityVerified, setIdentityVerified] = useState(false);
-  const [roleChangeFor, setRoleChangeFor] = useState<Profile | null>(null);
+  const [roleChange, setRoleChange] = useState<{ user: Profile; role: Role } | null>(null);
   
   const { data: profile, isLoading: profileLoading, isError } = useGetProfile({
     query: { queryKey: getGetProfileQueryKey(), retry: false }
@@ -144,15 +157,25 @@ export default function Admin() {
     });
   };
 
-  const newRole = roleChangeFor?.role === "superadmin" ? "user" : "superadmin";
-  const changingOwnRole = roleChangeFor?.id === profile?.id;
+  const changingOwnRole = roleChange?.user.id === profile?.id;
+  const roleChangeText = (() => {
+    if (!roleChange) return "";
+    const { user, role } = roleChange;
+    const losesPortal = user.role === "superadmin";
+    if (role === "superadmin") return "They will get full access to the Superadmin Portal: creating users, resetting passwords, managing systems and access, importing users, changing roles, and managing announcements.";
+    const loss = changingOwnRole && losesPortal
+      ? "You will lose access to the Superadmin Portal immediately. Another superadmin will have to restore it. "
+      : losesPortal ? "They will lose access to the Superadmin Portal. " : "";
+    if (role === "sysadmin") return `${loss}They will be able to post, edit and remove the announcements on everyone's home page.`;
+    return `${loss}${user.role === "sysadmin" ? "They will no longer be able to manage announcements. " : ""}Their Lenog account and system access stay the same.`;
+  })();
 
   const confirmRoleChange = () => {
-    if (!roleChangeFor) return;
-    setUserRole.mutate({ id: roleChangeFor.id, data: { role: newRole } }, {
+    if (!roleChange) return;
+    setUserRole.mutate({ id: roleChange.user.id, data: { role: roleChange.role } }, {
       onSuccess: user => {
-        toast({ title: user.role === "superadmin" ? `${user.fullName} is now a superadmin` : `${user.fullName} is now a user` });
-        setRoleChangeFor(null);
+        toast({ title: `${user.fullName} is now ${user.role === "user" ? "a user" : `a ${roleLabel(user.role)}`}` });
+        setRoleChange(null);
         queryClient.invalidateQueries({ queryKey: getListUsersQueryKey() });
         // Demoting yourself removes portal access; refreshing the profile sends you home.
         if (changingOwnRole) queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
@@ -175,6 +198,7 @@ export default function Admin() {
   return (
     <div className="min-h-screen bg-dots">
       <TopBar profile={profile}>
+        <TopBarIconLink href="/manage/announcements" label="Manage announcements" icon={Megaphone} />
         <TopBarIconLink href="/app" label="Back to home" icon={House} />
       </TopBar>
       <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
@@ -291,11 +315,34 @@ export default function Admin() {
                         <TableRow key={user.id}>
                           <TableCell>{user.email}</TableCell>
                           <TableCell>{user.fullName}</TableCell>
-                          <TableCell className="capitalize">{user.role}</TableCell>
+                          <TableCell>
+                            <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${roleBadges[user.role]}`}>{roleLabel(user.role)}</span>
+                          </TableCell>
                           <TableCell className="text-right">
-                            <Button size="sm" variant="outline" onClick={() => setRoleChangeFor(user)} disabled={setUserRole.isPending}>
-                              {user.role === "superadmin" ? "Make user" : "Make superadmin"}
-                            </Button>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button size="sm" variant="outline" disabled={setUserRole.isPending}>
+                                  Change role
+                                  <ChevronDown className="h-3.5 w-3.5" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-56 rounded-xl p-1.5">
+                                {(Object.keys(roleLabels) as Role[]).map(role => (
+                                  <DropdownMenuItem
+                                    key={role}
+                                    disabled={role === user.role}
+                                    onSelect={() => setRoleChange({ user, role })}
+                                    className="cursor-pointer flex-col items-start gap-0"
+                                  >
+                                    <span className="flex w-full items-center justify-between font-medium">
+                                      {roleLabels[role]}
+                                      {role === user.role && <Check className="h-4 w-4 text-[#0D7259]" />}
+                                    </span>
+                                    <span className="text-xs text-muted-foreground">{roleHints[role]}</span>
+                                  </DropdownMenuItem>
+                                ))}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -439,26 +486,24 @@ export default function Admin() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!roleChangeFor} onOpenChange={open => !open && setRoleChangeFor(null)}>
+      <Dialog open={!!roleChange} onOpenChange={open => !open && setRoleChange(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {newRole === "superadmin" ? `Make ${roleChangeFor?.fullName} a superadmin?` : `Make ${roleChangeFor?.fullName} a regular user?`}
+              {roleChange?.role === "user"
+                ? `Make ${roleChange.user.fullName} a regular user?`
+                : `Make ${roleChange?.user.fullName} a ${roleChange ? roleLabel(roleChange.role) : ""}?`}
             </DialogTitle>
-            <DialogDescription>
-              {newRole === "superadmin"
-                ? "They will get full access to the Superadmin Portal: creating users, resetting passwords, managing systems and access, importing users, and changing roles."
-                : changingOwnRole
-                  ? "You will lose access to the Superadmin Portal immediately. Another superadmin will have to restore it."
-                  : "They will lose access to the Superadmin Portal. Their Lenog account and system access stay the same."}
-            </DialogDescription>
+            <DialogDescription>{roleChangeText}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setRoleChangeFor(null)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setRoleChange(null)}>Cancel</Button>
             <Button
               onClick={confirmRoleChange}
               disabled={setUserRole.isPending}
-              className={newRole === "superadmin" ? "bg-[#0D7259] text-white hover:bg-[#0A5C48]" : "bg-red-600 text-white hover:bg-red-700"}
+              className={roleChange && roleChange.user.role === "superadmin"
+                ? "bg-red-600 text-white hover:bg-red-700"
+                : "bg-[#0D7259] text-white hover:bg-[#0A5C48]"}
             >
               {setUserRole.isPending ? "Saving..." : "Confirm"}
             </Button>

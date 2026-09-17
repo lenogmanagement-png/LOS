@@ -4,6 +4,7 @@ export const accounts = pgTable("accounts", {
   id: text("id").primaryKey(),
   email: text("email").notNull().unique(),
   fullName: text("full_name").notNull(),
-  role: text("role", { enum: ["user", "superadmin"] }).notNull().default("user"),
+  // sysadmin ("System Admin") manages home page announcements; superadmin manages everything.
+  role: text("role", { enum: ["user", "sysadmin", "superadmin"] }).notNull().default("user"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

@@ -34,11 +34,8 @@ import { Label } from "@/components/ui/label";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { toPreviewDataUrl } from "@/lib/preview-image";
+import { isHttpsUrl } from "@/lib/urls";
 
-// Must match isHttpsUrl in artifacts/api-server/src/routes/systems.ts
-const isHttpsUrl = (value: string) => {
-  try { const url = new URL(value); return url.protocol === "https:" && !url.hash; } catch { return false; }
-};
 const toUris = (value: string) => value.split(/\s+/).filter(Boolean);
 
 const moduleSchema = z.object({

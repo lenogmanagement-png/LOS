@@ -10,5 +10,6 @@ export type RoleInputRole = typeof RoleInputRole[keyof typeof RoleInputRole];
 
 export const RoleInputRole = {
   user: 'user',
+  sysadmin: 'sysadmin',
   superadmin: 'superadmin',
 } as const;

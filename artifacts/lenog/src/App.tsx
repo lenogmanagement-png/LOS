@@ -23,6 +23,7 @@ import Authorize from '@/pages/authorize';
 import AccountProfile from '@/pages/account-profile';
 import ChangePassword from '@/pages/change-password';
 import RequestAccess from '@/pages/request-access';
+import ManageAnnouncements from '@/pages/manage-announcements';
 
 const queryClient = new QueryClient();
 
@@ -89,6 +90,7 @@ function ClerkProviderWithRoutes() {
           <Route path="/account" component={AccountProfile} />
           <Route path="/account/password" component={ChangePassword} />
           <Route path="/account/request-access" component={RequestAccess} />
+          <Route path="/manage/announcements" component={ManageAnnouncements} />
           <Route component={NotFound} />
         </Switch>
       </RoutedErrorBoundary>

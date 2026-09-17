@@ -2,7 +2,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { format, formatDistanceToNowStrict, isToday, isYesterday } from "date-fns";
 import { motion } from "framer-motion";
 import {
-  AppWindow, Check, ImageIcon, KeyRound, type LucideIcon, Pencil, Search, ShieldCheck, Trash2, Upload, UserPlus, UserRound, Users, X,
+  AppWindow, Check, ImageIcon, KeyRound, type LucideIcon, Megaphone, Pencil, Search, ShieldCheck, Trash2, Upload, UserPlus, UserRound, Users, X,
 } from "lucide-react";
 import { useListAuditLog, getListAuditLogQueryKey, listAuditLog, type AuditEntry } from "@workspace/api-client-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,12 +10,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { initials } from "@/lib/initials";
+import { roleLabel } from "@/lib/roles";
 import { ease } from "@/lib/motion";
 
 const PAGE_SIZE = 50;
 const fieldNames: Record<string, string> = {
   name: "name", description: "short description", details: "details", modules: "modules",
   launchUrl: "login-start address", redirectUris: "redirect addresses",
+  title: "title", summary: "summary", body: "details", linkUrl: "link", visible: "visibility",
+  startsAt: "start date", endsAt: "end date", image: "image",
 };
 const tones = {
   green: "bg-emerald-50 text-emerald-700",
@@ -40,7 +43,7 @@ function describe(entry: AuditEntry): Described {
     case "user.created":
       return { text: <>created the account for {target}</>, icon: UserPlus, tone: "green", extra: details.email && <Chip className={tones.gray}>{details.email}</Chip> };
     case "user.role_changed":
-      return { text: <>changed {target}'s role from <Strong>{details.from}</Strong> to <Strong>{details.to}</Strong></>, icon: ShieldCheck, tone: "amber" };
+      return { text: <>changed {target}'s role from <Strong>{roleLabel(details.from)}</Strong> to <Strong>{roleLabel(details.to)}</Strong></>, icon: ShieldCheck, tone: "amber" };
     case "reset_request.approved":
       return { text: <>approved the password reset for {target}</>, icon: KeyRound, tone: "green" };
     case "reset_request.rejected":
@@ -95,6 +98,23 @@ function describe(entry: AuditEntry): Described {
       };
     case "account.password_changed":
       return { text: <>changed their own password</>, icon: KeyRound, tone: "gray" };
+    case "announcement.created":
+      return { text: <>posted the announcement {target}</>, icon: Megaphone, tone: "green" };
+    case "announcement.updated":
+      return {
+        text: <>edited the announcement {target}</>, icon: Megaphone, tone: "brand",
+        extra: Array.isArray(details.changed) && (
+          <span className="text-xs text-gray-500">
+            Changed {details.changed.map((field: string) => fieldNames[field] ?? field).join(", ")}
+            {details.previousTitle && <> · was "{details.previousTitle}"</>}
+            {typeof details.visible === "boolean" && <> · now {details.visible ? "shown" : "hidden"}</>}
+          </span>
+        ),
+      };
+    case "announcement.deleted":
+      return { text: <>removed the announcement {target}</>, icon: Megaphone, tone: "red" };
+    case "announcement.reordered":
+      return { text: <>changed the order of the announcements</>, icon: Megaphone, tone: "gray" };
     case "superadmin.setup":
       return { text: <>set up the live superadmin account {target}</>, icon: ShieldCheck, tone: "amber" };
     default:

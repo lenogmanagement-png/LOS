@@ -18,6 +18,12 @@ export const requireAccount: RequestHandler = async (req, res, next) => {
   res.locals.account = account;
   next();
 };
+// System Admins and superadmins manage home page announcements.
+export const canManageAnnouncements = (role: string) => role === "superadmin" || role === "sysadmin";
+export const requireAnnouncementManager: RequestHandler = (_req, res, next) => {
+  if (!canManageAnnouncements(res.locals.account.role)) { res.status(403).json({ error: "System Admin access required." }); return; }
+  next();
+};
 export const requireAdmin: RequestHandler = (_req, res, next) => {
   if (res.locals.account.role !== "superadmin") { res.status(403).json({ error: "Superadmin access required." }); return; }
   next();

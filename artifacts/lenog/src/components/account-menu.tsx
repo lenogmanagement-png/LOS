@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { useClerk, useUser } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AppWindow, ChevronDown, KeyRound, LogOut, UserRound } from "lucide-react";
+import { AppWindow, ChevronDown, KeyRound, LogOut, Megaphone, UserRound } from "lucide-react";
 import { type Profile } from "@workspace/api-client-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { initials } from "@/lib/initials";
+import { canManageAnnouncements } from "@/lib/roles";
 
 // The signed-in user's picture and name, opening their account pages and Log out. Sits on the green top bar.
 export function AccountMenu({ profile }: { profile?: Profile }) {
@@ -58,6 +59,11 @@ export function AccountMenu({ profile }: { profile?: Profile }) {
         <DropdownMenuItem asChild className="cursor-pointer gap-2">
           <Link href="/account/request-access"><AppWindow className="h-4 w-4" />Request access</Link>
         </DropdownMenuItem>
+        {canManageAnnouncements(profile?.role) && (
+          <DropdownMenuItem asChild className="cursor-pointer gap-2">
+            <Link href="/manage/announcements"><Megaphone className="h-4 w-4" />Manage announcements</Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={logOut} className="cursor-pointer gap-2 text-red-600 focus:text-red-600">
           <LogOut className="h-4 w-4" />Log out

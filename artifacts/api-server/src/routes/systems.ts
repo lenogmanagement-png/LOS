@@ -7,15 +7,12 @@ import { requireAccount, requireAdmin, writeGuard } from "../middlewares/auth";
 import { getJwks, sha256 } from "../lib/sso";
 import { parsePreviewDataUrl, previewUrl } from "../lib/system-preview";
 import { audit } from "../lib/audit";
+import { isHttpsUrl } from "../lib/urls";
 
 const router = Router();
 const parseId = (value: unknown) => {
   const id = Number(value);
   return Number.isSafeInteger(id) && id > 0 ? id : undefined;
-};
-// Browsers are sent to these addresses, so only real https URLs without fragments are allowed.
-const isHttpsUrl = (value: string) => {
-  try { const url = new URL(value); return url.protocol === "https:" && !url.hash; } catch { return false; }
 };
 // URL-safe, so client_secret_basic encoding can't alter them.
 const newSecret = () => randomBytes(32).toString("base64url");

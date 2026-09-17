@@ -1,20 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth, useClerk } from "@clerk/react";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { AppWindow, ArrowRight, ChevronDown, Clock, Layers, Lock } from "lucide-react";
+import { AppWindow, ArrowRight, ChevronDown, Clock, Layers, Lock, Megaphone, ShieldCheck } from "lucide-react";
 import {
   useGetProfile,
   getGetProfileQueryKey,
   useListAccountSystems,
   getListAccountSystemsQueryKey,
+  useListAnnouncements,
+  getListAnnouncementsQueryKey,
   type AccountSystem,
 } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { TopBar, TopBarLink } from "@/components/top-bar";
 import { RequestAccessDialog } from "@/components/request-access-dialog";
 import { OnlinePanel } from "@/components/online-panel";
+import { AnnouncementCarousel } from "@/components/announcement-carousel";
 import { initials } from "@/lib/initials";
+import { canManageAnnouncements } from "@/lib/roles";
 import { ease, spring } from "@/lib/motion";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -53,6 +57,10 @@ export default function App() {
   // Systems the user can open first; the API already sorts by name, and sort is stable.
   const ordered = [...systems].sort((a, b) => Number(b.hasAccess) - Number(a.hasAccess));
   const openable = systems.filter(system => system.hasAccess).length;
+  const { data: announcements = [], isLoading: announcementsLoading } = useListAnnouncements({
+    query: { queryKey: getListAnnouncementsQueryKey(), enabled: !!profile, refetchInterval: 5 * 60_000 }
+  });
+  const canManage = canManageAnnouncements(profile?.role);
 
   const handleLogout = async () => {
     queryClient.clear();
@@ -85,7 +93,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-dots">
       <TopBar profile={profile}>
-        {profile?.role === "superadmin" && <TopBarLink href="/admin">Superadmin Portal</TopBarLink>}
+        {profile?.role === "superadmin" && <TopBarLink href="/admin" icon={ShieldCheck}>Superadmin Portal</TopBarLink>}
       </TopBar>
 
       <main className="w-full px-4 py-8 sm:px-6 sm:py-10">
@@ -96,11 +104,49 @@ export default function App() {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease }}
-          className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between"
+          className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
         >
           <div>
             <p className="text-sm font-medium text-[#0D7259]">{greeting()}, {profile?.fullName.split(" ")[0]}</p>
-            <h1 className="mt-1 text-3xl font-semibold text-gray-900">Your systems</h1>
+            <h1 className="mt-1 text-3xl font-semibold text-gray-900">What's new</h1>
+          </div>
+          {canManage && (
+            <Button asChild variant="outline" size="sm" className="self-start sm:self-auto">
+              <Link href="/manage/announcements"><Megaphone className="h-4 w-4" />Manage announcements</Link>
+            </Button>
+          )}
+        </motion.div>
+
+        {/* Announcements first, for all staff; hidden when there are none. */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.05, ease }}
+          className="mb-10"
+        >
+          {announcementsLoading ? (
+            <div className="mx-auto aspect-[16/10] w-[84%] animate-pulse rounded-2xl bg-gray-200/70 sm:aspect-[21/9] sm:w-[72%]" />
+          ) : (
+            <AnnouncementCarousel
+              items={announcements}
+              empty={
+                <div className={`rounded-2xl border border-dashed border-gray-300 bg-white/70 px-6 py-8 text-center ${cardShadow}`}>
+                  <Megaphone className="mx-auto h-7 w-7 text-gray-300" />
+                  <p className="mt-2 text-sm text-gray-500">No announcements right now.</p>
+                </div>
+              }
+            />
+          )}
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.1, ease }}
+          className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between"
+        >
+          <div>
+            <h2 className="text-2xl font-semibold text-gray-900">Your systems</h2>
             <p className="mt-1.5 text-sm text-gray-500">Click a system to see what's inside, then open it or request access.</p>
           </div>
           {systems.length > 0 && (

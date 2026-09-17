@@ -1,8 +1,6 @@
-import { customType, integer, jsonb, pgTable, primaryKey, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { integer, jsonb, pgTable, primaryKey, serial, text, timestamp } from "drizzle-orm/pg-core";
 import { accounts } from "./accounts";
-
-// Raw bytes, used for system preview screenshots.
-const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+import { bytea } from "./columns";
 
 // External systems (OpenID Connect clients) users can open from Lenog with single sign-on.
 export const systems = pgTable("systems", {
