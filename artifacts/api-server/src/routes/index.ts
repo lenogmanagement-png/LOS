@@ -11,9 +11,12 @@ import presenceRouter from "./presence";
 import auditRouter from "./audit";
 import announcementsRouter from "./announcements";
 
+import loginTrackingRouter from "./login-tracking";
+
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use(loginTrackingRouter);
 router.use(accountsRouter);
 router.use(systemsRouter);
 router.use(oidcRouter);

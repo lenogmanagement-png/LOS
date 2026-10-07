@@ -2,8 +2,9 @@ import { Router, type Request, type Response } from "express";
 import { getAuth } from "@clerk/express";
 import { rateLimit } from "express-rate-limit";
 import { randomBytes } from "node:crypto";
-import { db, accounts, oidcCodes, presence, systems, systemAccess } from "@workspace/db";
+import { db, accounts, oidcCodes, presence, systemVisits, systems, systemAccess } from "@workspace/db";
 import { and, eq, lt } from "drizzle-orm";
+import { recordLoginSession } from "../lib/login-tracking";
 import { writeGuard } from "../middlewares/auth";
 import { getIssuer, getOidcConfiguration, issueTokens, matchesHash, sha256, userClaims, verifyAccessToken } from "../lib/sso";
 
@@ -88,6 +89,7 @@ router.post("/oidc/authorize/approve", writeGuard, async (req, res) => {
     res.json(check.fail("access_denied", "Your Lenog account has not been given access to this system.")); return;
   }
 
+  await recordLoginSession(req, account.id);
   const code = randomBytes(32).toString("base64url");
   await db.delete(oidcCodes).where(lt(oidcCodes.expiresAt, new Date()));
   await db.insert(oidcCodes).values({
@@ -149,7 +151,9 @@ router.post("/oidc/token", tokenLimiter, async (req, res) => {
   if (!account) { tokenError(res, 400, "invalid_grant"); return; }
 
   req.log.info({ systemId: system.id }, "OIDC tokens issued");
-  res.json(await issueTokens(account, system.clientId, grant.scope, grant.nonce));
+  const tokens = await issueTokens(account, system.clientId, grant.scope, grant.nonce);
+  await db.insert(systemVisits).values({ accountId: account.id, systemId: String(system.id), systemName: system.name });
+  res.json(tokens);
 });
 
 router.all("/oidc/userinfo", async (req, res) => {

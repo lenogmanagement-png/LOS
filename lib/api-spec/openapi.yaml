@@ -901,6 +901,91 @@
           }
         }
       }
+    },
+    "/admin/login-tracker": {
+      "get": {
+        "operationId": "getLoginTracker",
+        "description": "Superadmin only.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginTracker"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Superadmin required"
+          }
+        }
+      }
+    },
+    "/admin/system-visits": {
+      "get": {
+        "operationId": "listSystemVisits",
+        "description": "Superadmin only.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemVisitPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Superadmin required"
+          }
+        },
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "systemId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -1914,6 +1999,172 @@
             "items": {
               "type": "integer"
             }
+          }
+        }
+      },
+      "TrackedSystem": {
+        "type": "object",
+        "required": [
+          "systemId",
+          "systemName",
+          "visitCount",
+          "lastVisitAt"
+        ],
+        "properties": {
+          "systemId": {
+            "type": "string"
+          },
+          "systemName": {
+            "type": "string"
+          },
+          "visitCount": {
+            "type": "integer"
+          },
+          "lastVisitAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "TrackedUser": {
+        "type": "object",
+        "required": [
+          "id",
+          "fullName",
+          "email",
+          "role",
+          "createdAt",
+          "lastSeenAt",
+          "status",
+          "firstRecordedLoginAt",
+          "lastLoginAt",
+          "loginCount",
+          "systems"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "logged_in",
+              "never",
+              "unknown"
+            ]
+          },
+          "firstRecordedLoginAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "lastLoginAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "loginCount": {
+            "type": "integer"
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackedSystem"
+            }
+          }
+        }
+      },
+      "LoginTracker": {
+        "type": "object",
+        "required": [
+          "users"
+        ],
+        "properties": {
+          "users": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackedUser"
+            }
+          }
+        }
+      },
+      "SystemVisit": {
+        "type": "object",
+        "required": [
+          "id",
+          "accountId",
+          "fullName",
+          "email",
+          "systemId",
+          "systemName",
+          "signedInAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "accountId": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "systemId": {
+            "type": "string"
+          },
+          "systemName": {
+            "type": "string"
+          },
+          "signedInAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SystemVisitPage": {
+        "type": "object",
+        "required": [
+          "entries"
+        ],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SystemVisit"
+            }
+          },
+          "nextCursor": {
+            "type": "integer"
           }
         }
       }

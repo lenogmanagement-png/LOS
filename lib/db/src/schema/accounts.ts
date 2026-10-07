@@ -6,5 +6,7 @@ export const accounts = pgTable("accounts", {
   fullName: text("full_name").notNull(),
   // sysadmin ("System Admin") manages home page announcements; superadmin manages everything.
   role: text("role", { enum: ["user", "sysadmin", "superadmin"] }).notNull().default("user"),
+  historicalLastLoginAt: timestamp("historical_last_login_at", { withTimezone: true }),
+  loginHistoryCheckedAt: timestamp("login_history_checked_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

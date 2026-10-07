@@ -32,6 +32,7 @@ import { Label } from "@/components/ui/label";
 import { SystemsAdmin } from "@/components/systems-admin";
 import { ImportUsers } from "@/components/import-users";
 import { AccessRequestsAdmin } from "@/components/access-requests-admin";
+import { LoginTracker } from "@/components/login-tracker";
 import { ActivityLog } from "@/components/activity-log";
 import { Check, ChevronDown, House, Megaphone } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -61,7 +62,7 @@ export default function Admin() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<"users" | "resets" | "access" | "systems" | "import" | "activity">("users");
+  const [activeTab, setActiveTab] = useState<"users" | "resets" | "access" | "systems" | "import" | "activity" | "logins">("users");
   
   // Dialog state
   const [resolveDialogState, setResolveDialogState] = useState<{ 
@@ -216,6 +217,7 @@ export default function Admin() {
             { id: "systems", label: "Systems", count: 0 },
             { id: "access", label: "Access Requests", count: pendingAccess },
             { id: "import", label: "Import users", count: 0 },
+            { id: "logins", label: "Login tracker", count: 0 },
             { id: "activity", label: "Activity log", count: 0 },
           ] as const).map(tab => {
             const active = activeTab === tab.id;
@@ -254,6 +256,7 @@ export default function Admin() {
         {activeTab === "systems" && <SystemsAdmin users={users} />}
         {activeTab === "import" && <ImportUsers />}
         {activeTab === "access" && <AccessRequestsAdmin requests={accessRequests} />}
+        {activeTab === "logins" && <LoginTracker />}
         {activeTab === "activity" && <ActivityLog />}
 
         {activeTab === "users" && (

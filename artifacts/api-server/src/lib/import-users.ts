@@ -48,7 +48,7 @@ export async function importUsers(entries: ImportEntry[], grantSystemId: number 
         results.push({ email, outcome: "failed", detail: error?.errors?.[0]?.longMessage ?? "The sign-in service could not create this user." }); continue;
       }
       try {
-        await db.insert(accounts).values({ id: userId, email, fullName, role: "user" });
+        await db.insert(accounts).values({ id: userId, email, fullName, loginHistoryCheckedAt: new Date(), role: "user" });
       } catch {
         await clerkClient.users.deleteUser(userId).catch(() => undefined);
         results.push({ email, outcome: "failed", detail: "The account could not be saved." }); continue;

@@ -1,6 +1,7 @@
 import type { RequestHandler } from "express";
 import { getAuth } from "@clerk/express";
 import { db, accounts } from "@workspace/db";
+import { recordLoginSession } from "../lib/login-tracking";
 import { eq } from "drizzle-orm";
 
 export const writeGuard: RequestHandler = (req, res, next) => {
@@ -15,6 +16,7 @@ export const requireAccount: RequestHandler = async (req, res, next) => {
   if (!id) { res.status(401).json({ error: "Please sign in." }); return; }
   const [account] = await db.select().from(accounts).where(eq(accounts.id, id));
   if (!account) { res.status(403).json({ error: "Your account has not been registered by the superadmin." }); return; }
+  await recordLoginSession(req, account.id);
   res.locals.account = account;
   next();
 };

@@ -31,7 +31,7 @@ router.post("/users", writeGuard, requireAccount, requireAdmin, async (req, res)
     res.status(400).json({ error: "Account creation failed. The email may already exist or the password may not meet security requirements. Use a unique, strong password." }); return;
   }
   try {
-    const [account] = await db.insert(accounts).values({ id: user.id, email, fullName, role: "user" }).returning();
+    const [account] = await db.insert(accounts).values({ id: user.id, email, fullName, loginHistoryCheckedAt: new Date(), role: "user" }).returning();
     await audit(res, "user.created", { type: "user", id: account.id, label: account.fullName }, { email: account.email, role: account.role });
     res.json(account);
   } catch (error) {

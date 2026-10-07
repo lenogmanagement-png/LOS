@@ -36,7 +36,7 @@ export async function runSuperadminSetup({ email: rawEmail, password, name }: Se
   await db.transaction(async tx => {
     // The email is unique, so park the old row's email while the new row takes it over.
     if (existing) await tx.update(accounts).set({ email: `${existing.id}@relinking.invalid` }).where(eq(accounts.id, existing.id));
-    await tx.insert(accounts).values({ id: newId, email, fullName, role: "superadmin" });
+    await tx.insert(accounts).values({ id: newId, email, fullName, historicalLastLoginAt: found?.lastSignInAt ? new Date(found.lastSignInAt) : null, loginHistoryCheckedAt: new Date(), role: "superadmin" });
     if (existing) {
       await tx.update(systemAccess).set({ accountId: newId }).where(eq(systemAccess.accountId, existing.id));
       await tx.update(systemAccess).set({ grantedBy: newId }).where(eq(systemAccess.grantedBy, existing.id));

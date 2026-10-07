@@ -38,6 +38,8 @@ import type {
   ImportUsersResult,
   Jwks,
   ListAuditLogParams,
+  ListSystemVisitsParams,
+  LoginTracker,
   ManagedAnnouncement,
   ManagedSystem,
   Message,
@@ -54,7 +56,8 @@ import type {
   SystemInput,
   SystemPreview,
   SystemPreviewInput,
-  SystemTile
+  SystemTile,
+  SystemVisitPage
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -2826,3 +2829,151 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getDeleteAnnouncementMutationOptions(options));
     }
 
+export const getGetLoginTrackerUrl = () => {
+
+
+
+
+  return `/api/admin/login-tracker`
+}
+
+/**
+ * Superadmin only.
+ */
+export const getLoginTracker = async ( options?: Parameters<typeof customFetch>[1]): Promise<LoginTracker> => {
+
+  return customFetch<LoginTracker>(getGetLoginTrackerUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetLoginTrackerQueryKey = () => {
+    return [
+    `/api/admin/login-tracker`
+    ] as const;
+    }
+
+
+export const getGetLoginTrackerQueryOptions = <TData = Awaited<ReturnType<typeof getLoginTracker>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getLoginTracker>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetLoginTrackerQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLoginTracker>>> = ({ signal }) => getLoginTracker({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLoginTracker>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetLoginTrackerQueryResult = NonNullable<Awaited<ReturnType<typeof getLoginTracker>>>
+export type GetLoginTrackerQueryError = ErrorType<void>
+
+
+
+export function useGetLoginTracker<TData = Awaited<ReturnType<typeof getLoginTracker>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getLoginTracker>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetLoginTrackerQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListSystemVisitsUrl = (params?: ListSystemVisitsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/system-visits?${stringifiedParams}` : `/api/admin/system-visits`
+}
+
+/**
+ * Superadmin only.
+ */
+export const listSystemVisits = async (params?: ListSystemVisitsParams, options?: Parameters<typeof customFetch>[1]): Promise<SystemVisitPage> => {
+
+  return customFetch<SystemVisitPage>(getListSystemVisitsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSystemVisitsQueryKey = (params?: ListSystemVisitsParams,) => {
+    return [
+    `/api/admin/system-visits`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListSystemVisitsQueryOptions = <TData = Awaited<ReturnType<typeof listSystemVisits>>, TError = ErrorType<void>>(params?: ListSystemVisitsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSystemVisits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSystemVisitsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSystemVisits>>> = ({ signal }) => listSystemVisits(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSystemVisits>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSystemVisitsQueryResult = NonNullable<Awaited<ReturnType<typeof listSystemVisits>>>
+export type ListSystemVisitsQueryError = ErrorType<void>
+
+
+
+export function useListSystemVisits<TData = Awaited<ReturnType<typeof listSystemVisits>>, TError = ErrorType<void>>(
+ params?: ListSystemVisitsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSystemVisits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSystemVisitsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}

@@ -458,6 +458,59 @@ export interface AnnouncementOrderInput {
   ids: number[];
 }
 
+export interface TrackedSystem {
+  systemId: string;
+  systemName: string;
+  visitCount: number;
+  /** @nullable */
+  lastVisitAt: string | null;
+}
+
+export type TrackedUserStatus = typeof TrackedUserStatus[keyof typeof TrackedUserStatus];
+
+
+export const TrackedUserStatus = {
+  logged_in: 'logged_in',
+  never: 'never',
+  unknown: 'unknown',
+} as const;
+
+export interface TrackedUser {
+  id: string;
+  fullName: string;
+  email: string;
+  role: string;
+  createdAt: string;
+  /** @nullable */
+  lastSeenAt: string | null;
+  status: TrackedUserStatus;
+  /** @nullable */
+  firstRecordedLoginAt: string | null;
+  /** @nullable */
+  lastLoginAt: string | null;
+  loginCount: number;
+  systems: TrackedSystem[];
+}
+
+export interface LoginTracker {
+  users: TrackedUser[];
+}
+
+export interface SystemVisit {
+  id: number;
+  accountId: string;
+  fullName: string;
+  email: string;
+  systemId: string;
+  systemName: string;
+  signedInAt: string;
+}
+
+export interface SystemVisitPage {
+  entries: SystemVisit[];
+  nextCursor?: number;
+}
+
 export type ListAuditLogParams = {
 /**
  * @minimum 1
@@ -468,5 +521,27 @@ limit?: number;
  * @minimum 1
  */
 before?: number;
+};
+
+export type ListSystemVisitsParams = {
+/**
+ * @minimum 1
+ */
+before?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+/**
+ * @minLength 1
+ * @maxLength 200
+ */
+accountId?: string;
+/**
+ * @minLength 1
+ * @maxLength 200
+ */
+systemId?: string;
 };
 

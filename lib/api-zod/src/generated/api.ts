@@ -710,3 +710,61 @@ export const DeleteAnnouncementResponse = zod.object({
 })
 
 
+/**
+ * Superadmin only.
+ */
+export const GetLoginTrackerResponse = zod.object({
+  "users": zod.array(zod.object({
+  "id": zod.string(),
+  "fullName": zod.string(),
+  "email": zod.string(),
+  "role": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "lastSeenAt": zod.coerce.date().nullable(),
+  "status": zod.enum(['logged_in', 'never', 'unknown']),
+  "firstRecordedLoginAt": zod.coerce.date().nullable(),
+  "lastLoginAt": zod.coerce.date().nullable(),
+  "loginCount": zod.number().int(),
+  "systems": zod.array(zod.object({
+  "systemId": zod.string(),
+  "systemName": zod.string(),
+  "visitCount": zod.number().int(),
+  "lastVisitAt": zod.coerce.date().nullable()
+}))
+}))
+})
+
+
+/**
+ * Superadmin only.
+ */
+
+export const listSystemVisitsQueryLimitMax = 100;
+
+export const listSystemVisitsQueryAccountIdMax = 200;
+
+export const listSystemVisitsQuerySystemIdMax = 200;
+
+
+
+export const ListSystemVisitsQueryParams = zod.object({
+  "before": zod.coerce.number().int().min(1).optional(),
+  "limit": zod.coerce.number().int().min(1).max(listSystemVisitsQueryLimitMax).optional(),
+  "accountId": zod.coerce.string().min(1).max(listSystemVisitsQueryAccountIdMax).optional(),
+  "systemId": zod.coerce.string().min(1).max(listSystemVisitsQuerySystemIdMax).optional()
+})
+
+export const ListSystemVisitsResponse = zod.object({
+  "entries": zod.array(zod.object({
+  "id": zod.number().int(),
+  "accountId": zod.string(),
+  "fullName": zod.string(),
+  "email": zod.string(),
+  "systemId": zod.string(),
+  "systemName": zod.string(),
+  "signedInAt": zod.coerce.date()
+})),
+  "nextCursor": zod.number().int().optional()
+})
+
+
