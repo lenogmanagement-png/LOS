@@ -24,6 +24,7 @@ import AccountProfile from '@/pages/account-profile';
 import ChangePassword from '@/pages/change-password';
 import RequestAccess from '@/pages/request-access';
 import ManageAnnouncements from '@/pages/manage-announcements';
+import SwitchSystem from '@/pages/switch-system';
 
 const queryClient = new QueryClient();
 
@@ -87,6 +88,8 @@ function ClerkProviderWithRoutes() {
           <Route path="/app" component={AppScreen} />
           <Route path="/admin" component={AdminScreen} />
           <Route path="/authorize" component={Authorize} />
+          <Route path="/switch-system/:id">{params => <SwitchSystem systemId={params.id} />}</Route>
+          <Route path="/switch-system"><SwitchSystem /></Route>
           <Route path="/account" component={AccountProfile} />
           <Route path="/account/password" component={ChangePassword} />
           <Route path="/account/request-access" component={RequestAccess} />

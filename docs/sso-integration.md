@@ -2,6 +2,8 @@
 
 Lenog is an **OpenID Connect provider**. Other systems sign staff in through Lenog using a standard OIDC client library (authorization code flow with PKCE). Only users the superadmin has given access to a system can sign in to it.
 
+For direct navigation between connected systems, see [Switch System integration](switch-system-integration.md). The optional `los:systems` scope adds a current authorized catalog to userinfo; existing clients can keep their current scopes and responses.
+
 ## 1. Register the system in Lenog
 
 In **Superadmin Portal → Systems**:
@@ -29,7 +31,7 @@ The **Connection Details** card shows the **Issuer** and **Discovery address** f
 | PKCE | Required, `S256` only |
 | Client authentication | `client_secret_basic` or `client_secret_post` |
 | ID token signing | `ES256` |
-| Scopes | `openid` (required), `email`, `profile`. Other scopes are ignored |
+| Scopes | `openid` (required), `email`, `profile`, optional `los:systems` (userinfo navigation catalog). Other scopes are ignored |
 
 The authorization response includes `iss` (RFC 9207).
 

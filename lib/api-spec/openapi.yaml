@@ -986,6 +986,178 @@
           }
         ]
       }
+    },
+    "/navigation/systems": {
+      "get": {
+        "operationId": "listNavigationSystems",
+        "description": "Clerk session and registered Portal account required. Only current grants; Cache-Control: no-store. OIDC tokens are not accepted here. Switch System release availability is also required; unavailable accounts receive 403 with code switch_system_disabled.",
+        "responses": {
+          "200": {
+            "description": "Authorized navigation destinations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NavigationSystem"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NavigationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Portal account required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NavigationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/navigation/systems/{id}/launch": {
+      "get": {
+        "operationId": "resolveSystemLaunch",
+        "description": "Recheck current grant and registry login-start URL using the Clerk-authenticated account. Never accepts a redirect URL. Switch System release availability is also required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated registered login-start address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemLaunch"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid system ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NavigationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NavigationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account or destination unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NavigationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/oidc/userinfo": {
+      "get": {
+        "operationId": "getOidcUserinfo",
+        "description": "Server-to-server request. Checks token and current client access. Navigation claims require the optional los:systems scope. POST is also supported.",
+        "security": [
+          {
+            "LosUserinfoToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User identity and optional authorized navigation destinations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OidcUserinfo"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired, or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NavigationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/navigation/status": {
+      "get": {
+        "operationId": "getSwitchSystemStatus",
+        "description": "Clerk session and registered account required. Runtime feature availability only; no pilot IDs or system grants exposed. Cache-Control: no-store.",
+        "responses": {
+          "200": {
+            "description": "Switch System availability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwitchSystemStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NavigationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Portal account required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NavigationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2167,6 +2339,110 @@
             "type": "integer"
           }
         }
+      },
+      "NavigationSystem": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "launchUrl"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "name": {
+            "type": "string"
+          },
+          "launchUrl": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          }
+        }
+      },
+      "SystemLaunch": {
+        "type": "object",
+        "required": [
+          "redirectTo"
+        ],
+        "properties": {
+          "redirectTo": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          }
+        }
+      },
+      "NavigationError": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "switch_system_disabled"
+            ]
+          }
+        }
+      },
+      "OidcUserinfo": {
+        "type": "object",
+        "required": [
+          "sub"
+        ],
+        "properties": {
+          "sub": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "email_verified": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "authorized_systems": {
+            "type": "array",
+            "description": "Present only with los:systems and enabled release availability for the verified user; current authorized destinations, never a module permission grant.",
+            "items": {
+              "$ref": "#/components/schemas/NavigationSystem"
+            }
+          },
+          "current_system_id": {
+            "type": "integer",
+            "description": "Registered client associated with the access token; present only with los:systems."
+          }
+        }
+      },
+      "SwitchSystemStatus": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Server-side release availability for the verified Portal account; does not grant access to any system."
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "LosUserinfoToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "LOS ES256 at+jwt access token whose audience is the issuer /oidc/userinfo endpoint."
       }
     }
   }

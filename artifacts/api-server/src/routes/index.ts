@@ -12,6 +12,9 @@ import auditRouter from "./audit";
 import announcementsRouter from "./announcements";
 
 import loginTrackingRouter from "./login-tracking";
+import { createSystemNavigationRouter } from "./system-navigation";
+import { requireAccount } from "../middlewares/auth";
+import { loadNavigationSystems } from "../lib/system-navigation-store";
 
 const router: IRouter = Router();
 
@@ -19,6 +22,7 @@ router.use(healthRouter);
 router.use(loginTrackingRouter);
 router.use(accountsRouter);
 router.use(systemsRouter);
+router.use(createSystemNavigationRouter({ requireAccount, loadSystems: loadNavigationSystems }));
 router.use(oidcRouter);
 router.use(importRouter);
 router.use(signInRouter);

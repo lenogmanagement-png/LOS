@@ -43,7 +43,10 @@ import type {
   ManagedAnnouncement,
   ManagedSystem,
   Message,
+  NavigationError,
+  NavigationSystem,
   OidcConfiguration,
+  OidcUserinfo,
   PasswordSignInInput,
   PresenceEntry,
   Profile,
@@ -52,8 +55,10 @@ import type {
   ResetResolution,
   RoleInput,
   SignInTicket,
+  SwitchSystemStatus,
   SystemAccessInput,
   SystemInput,
+  SystemLaunch,
   SystemPreview,
   SystemPreviewInput,
   SystemTile,
@@ -2972,6 +2977,302 @@ export function useListSystemVisits<TData = Awaited<ReturnType<typeof listSystem
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getListSystemVisitsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListNavigationSystemsUrl = () => {
+
+
+
+
+  return `/api/navigation/systems`
+}
+
+/**
+ * Clerk session and registered Portal account required. Only current grants; Cache-Control: no-store. OIDC tokens are not accepted here. Switch System release availability is also required; unavailable accounts receive 403 with code switch_system_disabled.
+ */
+export const listNavigationSystems = async ( options?: Parameters<typeof customFetch>[1]): Promise<NavigationSystem[]> => {
+
+  return customFetch<NavigationSystem[]>(getListNavigationSystemsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListNavigationSystemsQueryKey = () => {
+    return [
+    `/api/navigation/systems`
+    ] as const;
+    }
+
+
+export const getListNavigationSystemsQueryOptions = <TData = Awaited<ReturnType<typeof listNavigationSystems>>, TError = ErrorType<NavigationError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listNavigationSystems>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListNavigationSystemsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listNavigationSystems>>> = ({ signal }) => listNavigationSystems({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listNavigationSystems>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListNavigationSystemsQueryResult = NonNullable<Awaited<ReturnType<typeof listNavigationSystems>>>
+export type ListNavigationSystemsQueryError = ErrorType<NavigationError>
+
+
+
+export function useListNavigationSystems<TData = Awaited<ReturnType<typeof listNavigationSystems>>, TError = ErrorType<NavigationError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listNavigationSystems>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListNavigationSystemsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getResolveSystemLaunchUrl = (id: number,) => {
+
+
+
+
+  return `/api/navigation/systems/${id}/launch`
+}
+
+/**
+ * Recheck current grant and registry login-start URL using the Clerk-authenticated account. Never accepts a redirect URL. Switch System release availability is also required.
+ */
+export const resolveSystemLaunch = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<SystemLaunch> => {
+
+  return customFetch<SystemLaunch>(getResolveSystemLaunchUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getResolveSystemLaunchQueryKey = (id: number,) => {
+    return [
+    `/api/navigation/systems/${id}/launch`
+    ] as const;
+    }
+
+
+export const getResolveSystemLaunchQueryOptions = <TData = Awaited<ReturnType<typeof resolveSystemLaunch>>, TError = ErrorType<NavigationError>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof resolveSystemLaunch>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getResolveSystemLaunchQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof resolveSystemLaunch>>> = ({ signal }) => resolveSystemLaunch(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof resolveSystemLaunch>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ResolveSystemLaunchQueryResult = NonNullable<Awaited<ReturnType<typeof resolveSystemLaunch>>>
+export type ResolveSystemLaunchQueryError = ErrorType<NavigationError>
+
+
+
+export function useResolveSystemLaunch<TData = Awaited<ReturnType<typeof resolveSystemLaunch>>, TError = ErrorType<NavigationError>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof resolveSystemLaunch>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getResolveSystemLaunchQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetOidcUserinfoUrl = () => {
+
+
+
+
+  return `/api/oidc/userinfo`
+}
+
+/**
+ * Server-to-server request. Checks token and current client access. Navigation claims require the optional los:systems scope. POST is also supported.
+ */
+export const getOidcUserinfo = async ( options?: Parameters<typeof customFetch>[1]): Promise<OidcUserinfo> => {
+
+  return customFetch<OidcUserinfo>(getGetOidcUserinfoUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOidcUserinfoQueryKey = () => {
+    return [
+    `/api/oidc/userinfo`
+    ] as const;
+    }
+
+
+export const getGetOidcUserinfoQueryOptions = <TData = Awaited<ReturnType<typeof getOidcUserinfo>>, TError = ErrorType<NavigationError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOidcUserinfo>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOidcUserinfoQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOidcUserinfo>>> = ({ signal }) => getOidcUserinfo({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOidcUserinfo>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetOidcUserinfoQueryResult = NonNullable<Awaited<ReturnType<typeof getOidcUserinfo>>>
+export type GetOidcUserinfoQueryError = ErrorType<NavigationError>
+
+
+
+export function useGetOidcUserinfo<TData = Awaited<ReturnType<typeof getOidcUserinfo>>, TError = ErrorType<NavigationError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOidcUserinfo>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetOidcUserinfoQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetSwitchSystemStatusUrl = () => {
+
+
+
+
+  return `/api/navigation/status`
+}
+
+/**
+ * Clerk session and registered account required. Runtime feature availability only; no pilot IDs or system grants exposed. Cache-Control: no-store.
+ */
+export const getSwitchSystemStatus = async ( options?: Parameters<typeof customFetch>[1]): Promise<SwitchSystemStatus> => {
+
+  return customFetch<SwitchSystemStatus>(getGetSwitchSystemStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSwitchSystemStatusQueryKey = () => {
+    return [
+    `/api/navigation/status`
+    ] as const;
+    }
+
+
+export const getGetSwitchSystemStatusQueryOptions = <TData = Awaited<ReturnType<typeof getSwitchSystemStatus>>, TError = ErrorType<NavigationError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSwitchSystemStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSwitchSystemStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSwitchSystemStatus>>> = ({ signal }) => getSwitchSystemStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSwitchSystemStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSwitchSystemStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getSwitchSystemStatus>>>
+export type GetSwitchSystemStatusQueryError = ErrorType<NavigationError>
+
+
+
+export function useGetSwitchSystemStatus<TData = Awaited<ReturnType<typeof getSwitchSystemStatus>>, TError = ErrorType<NavigationError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSwitchSystemStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSwitchSystemStatusQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

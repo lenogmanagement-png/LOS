@@ -49,8 +49,8 @@ export async function runSuperadminSetup({ email: rawEmail, password, name }: Se
   return existing ? "moved" as const : "created" as const;
 }
 
-// Operator-only bootstrap, never an endpoint: runs at startup when both BOOTSTRAP_SUPERADMIN_* Secrets are set,
-// and only with live Clerk keys, so it never touches development accounts.
+// Operator-only bootstrap, never an endpoint. Server startup must not call this:
+// retained BOOTSTRAP_SUPERADMIN_* secrets must not provision accounts on deployment.
 export async function bootstrapSuperadmin() {
   const email = process.env.BOOTSTRAP_SUPERADMIN_EMAIL, password = process.env.BOOTSTRAP_SUPERADMIN_PASSWORD;
   if (!email || !password) return;

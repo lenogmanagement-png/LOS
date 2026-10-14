@@ -1,7 +1,11 @@
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
-import { createLocalJWKSet, exportJWK, generateKeyPair, importJWK, jwtVerify, SignJWT, type JWK } from "jose";
+import { createLocalJWKSet, exportJWK, generateKeyPair, importJWK, SignJWT, type JWK } from "jose";
 import { asc, sql } from "drizzle-orm";
 import { db, ssoKeys, type accounts } from "@workspace/db";
+import { SUPPORTED_OIDC_SCOPES } from "./oidc-scopes";
+import { verifyUserinfoAccessToken } from "./oidc-access-token";
+import { userClaims } from "./oidc-claims";
+export { userClaims } from "./oidc-claims";
 
 const ALG = "ES256";
 const TOKEN_TTL_SECONDS = 600;
@@ -23,7 +27,7 @@ export function getOidcConfiguration() {
     token_endpoint: `${issuer}/oidc/token`,
     userinfo_endpoint: `${issuer}/oidc/userinfo`,
     jwks_uri: `${issuer}/sso/jwks.json`,
-    scopes_supported: ["openid", "email", "profile"],
+    scopes_supported: SUPPORTED_OIDC_SCOPES,
     response_types_supported: ["code"],
     response_modes_supported: ["query"],
     authorization_response_iss_parameter_supported: true,
@@ -32,7 +36,7 @@ export function getOidcConfiguration() {
     id_token_signing_alg_values_supported: [ALG],
     token_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post"],
     code_challenge_methods_supported: ["S256"],
-    claims_supported: ["iss", "aud", "sub", "exp", "iat", "nonce", "email", "email_verified", "name"],
+    claims_supported: ["iss", "aud", "sub", "exp", "iat", "nonce", "email", "email_verified", "name", "authorized_systems", "current_system_id"],
   };
 }
 
@@ -76,15 +80,6 @@ export async function getJwks() {
 
 type Account = typeof accounts.$inferSelect;
 
-// Claims released per scope. Unknown scopes are ignored.
-export function userClaims(account: Account, scope: string) {
-  const scopes = scope.split(" ");
-  return {
-    ...(scopes.includes("email") && { email: account.email.toLowerCase(), email_verified: true }),
-    ...(scopes.includes("profile") && { name: account.fullName }),
-  };
-}
-
 async function sign(claims: Record<string, unknown>, typ: string, subject: string, audience: string) {
   const { kid, key } = await getSigningKey();
   return new SignJWT(claims)
@@ -106,11 +101,5 @@ export async function issueTokens(account: Account, clientId: string, scope: str
 }
 
 export async function verifyAccessToken(token: string) {
-  const { payload } = await jwtVerify(token, createLocalJWKSet(await getJwks()), {
-    issuer: getIssuer(),
-    audience: `${getIssuer()}/oidc/userinfo`,
-    algorithms: [ALG],
-    typ: "at+jwt",
-  });
-  return { accountId: String(payload.sub), clientId: String(payload.client_id), scope: String(payload.scope ?? "") };
+  return verifyUserinfoAccessToken(token, getIssuer(), createLocalJWKSet(await getJwks()));
 }

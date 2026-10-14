@@ -7,10 +7,12 @@ import { and, eq, lt } from "drizzle-orm";
 import { recordLoginSession } from "../lib/login-tracking";
 import { writeGuard } from "../middlewares/auth";
 import { getIssuer, getOidcConfiguration, issueTokens, matchesHash, sha256, userClaims, verifyAccessToken } from "../lib/sso";
+import { supportedOidcScope } from "../lib/oidc-scopes";
+import { createUserinfoHandler } from "../lib/oidc-userinfo";
+import { loadNavigationSystems } from "../lib/system-navigation-store";
 
 const router = Router();
 const CODE_TTL_MS = 60_000;
-const SUPPORTED_SCOPES = ["openid", "email", "profile"];
 
 type Params = Record<string, unknown>;
 const param = (params: Params | undefined, name: string) => {
@@ -53,7 +55,7 @@ async function checkAuthorizationRequest(params: Params) {
   return {
     system, redirect, fail, codeChallenge,
     // Unrecognised scopes are ignored rather than rejected.
-    scope: SUPPORTED_SCOPES.filter(scope => requested.includes(scope)).join(" "),
+    scope: supportedOidcScope(requested),
     nonce: param(params, "nonce") ?? null,
     promptNone: (param(params, "prompt") ?? "").split(" ").includes("none"),
   } as const;
@@ -156,19 +158,15 @@ router.post("/oidc/token", tokenLimiter, async (req, res) => {
   res.json(tokens);
 });
 
-router.all("/oidc/userinfo", async (req, res) => {
-  if (req.method !== "GET" && req.method !== "POST") { res.status(405).end(); return; }
-  const header = req.headers.authorization;
-  try {
-    if (!header?.startsWith("Bearer ")) throw new Error("Missing bearer token");
-    const token = await verifyAccessToken(header.slice(7));
-    const [system] = await db.select({ id: systems.id }).from(systems).where(eq(systems.clientId, token.clientId));
-    const account = system && await loadGrantedAccount(token.accountId, system.id);
-    if (!account) throw new Error("Access removed");
-    res.set("Cache-Control", "no-store").json({ sub: account.id, ...userClaims(account, token.scope) });
-  } catch {
-    res.status(401).set("WWW-Authenticate", 'Bearer error="invalid_token"').json({ error: "invalid_token" });
-  }
-});
+router.all("/oidc/userinfo", createUserinfoHandler({
+  verifyToken: verifyAccessToken,
+  loadClient: async clientId => {
+    const [system] = await db.select({ id: systems.id }).from(systems).where(eq(systems.clientId, clientId));
+    return system;
+  },
+  loadGrantedAccount,
+  userClaims,
+  loadSystems: loadNavigationSystems,
+}));
 
 export default router;

@@ -5,6 +5,7 @@ import type { Profile } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { AccountMenu } from "@/components/account-menu";
 import { usePresenceHeartbeat } from "@/hooks/use-presence-heartbeat";
+import { SystemSwitcher } from "@/components/system-switcher";
 
 // Brand bar across the top of every signed-in screen: logo on the left, page links and the account menu on the right.
 export function TopBar({ profile, children }: { profile?: Profile; children?: ReactNode }) {
@@ -22,6 +23,7 @@ export function TopBar({ profile, children }: { profile?: Profile; children?: Re
         </Link>
         <nav className="flex shrink-0 items-center gap-1 sm:gap-2">
           {children}
+          {profile && <SystemSwitcher />}
           <AccountMenu profile={profile} />
         </nav>
       </div>

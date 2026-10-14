@@ -511,6 +511,50 @@ export interface SystemVisitPage {
   nextCursor?: number;
 }
 
+export interface NavigationSystem {
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+  id: number;
+  name: string;
+  /** @pattern ^https:// */
+  launchUrl: string;
+}
+
+export interface SystemLaunch {
+  /** @pattern ^https:// */
+  redirectTo: string;
+}
+
+export type NavigationErrorCode = typeof NavigationErrorCode[keyof typeof NavigationErrorCode];
+
+
+export const NavigationErrorCode = {
+  switch_system_disabled: 'switch_system_disabled',
+} as const;
+
+export interface NavigationError {
+  error: string;
+  code?: NavigationErrorCode;
+}
+
+export interface OidcUserinfo {
+  sub: string;
+  email?: string;
+  email_verified?: boolean;
+  name?: string;
+  /** Present only with los:systems and enabled release availability for the verified user; current authorized destinations, never a module permission grant. */
+  authorized_systems?: NavigationSystem[];
+  /** Registered client associated with the access token; present only with los:systems. */
+  current_system_id?: number;
+}
+
+export interface SwitchSystemStatus {
+  /** Server-side release availability for the verified Portal account; does not grant access to any system. */
+  enabled: boolean;
+}
+
 export type ListAuditLogParams = {
 /**
  * @minimum 1

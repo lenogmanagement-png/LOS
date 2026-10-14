@@ -768,3 +768,68 @@ export const ListSystemVisitsResponse = zod.object({
 })
 
 
+/**
+ * Clerk session and registered Portal account required. Only current grants; Cache-Control: no-store. OIDC tokens are not accepted here. Switch System release availability is also required; unavailable accounts receive 403 with code switch_system_disabled.
+ */
+export const listNavigationSystemsResponseIdMax = 2147483647;
+
+export const listNavigationSystemsResponseLaunchUrlRegExp = new RegExp('^https:/');
+
+
+export const ListNavigationSystemsResponseItem = zod.object({
+  "id": zod.number().int().min(1).max(listNavigationSystemsResponseIdMax),
+  "name": zod.string(),
+  "launchUrl": zod.string().url().regex(listNavigationSystemsResponseLaunchUrlRegExp)
+})
+export const ListNavigationSystemsResponse = zod.array(ListNavigationSystemsResponseItem)
+
+
+/**
+ * Recheck current grant and registry login-start URL using the Clerk-authenticated account. Never accepts a redirect URL. Switch System release availability is also required.
+ */
+export const resolveSystemLaunchPathIdMax = 2147483647;
+
+
+
+export const ResolveSystemLaunchParams = zod.object({
+  "id": zod.coerce.number().int().min(1).max(resolveSystemLaunchPathIdMax)
+})
+
+export const resolveSystemLaunchResponseRedirectToRegExp = new RegExp('^https:/');
+
+
+export const ResolveSystemLaunchResponse = zod.object({
+  "redirectTo": zod.string().url().regex(resolveSystemLaunchResponseRedirectToRegExp)
+})
+
+
+/**
+ * Server-to-server request. Checks token and current client access. Navigation claims require the optional los:systems scope. POST is also supported.
+ */
+export const getOidcUserinfoResponseAuthorizedSystemsItemIdMax = 2147483647;
+
+export const getOidcUserinfoResponseAuthorizedSystemsItemLaunchUrlRegExp = new RegExp('^https:/');
+
+
+export const GetOidcUserinfoResponse = zod.object({
+  "sub": zod.string(),
+  "email": zod.string().optional(),
+  "email_verified": zod.boolean().optional(),
+  "name": zod.string().optional(),
+  "authorized_systems": zod.array(zod.object({
+  "id": zod.number().int().min(1).max(getOidcUserinfoResponseAuthorizedSystemsItemIdMax),
+  "name": zod.string(),
+  "launchUrl": zod.string().url().regex(getOidcUserinfoResponseAuthorizedSystemsItemLaunchUrlRegExp)
+})).optional().describe('Present only with los:systems and enabled release availability for the verified user; current authorized destinations, never a module permission grant.'),
+  "current_system_id": zod.number().int().optional().describe('Registered client associated with the access token; present only with los:systems.')
+})
+
+
+/**
+ * Clerk session and registered account required. Runtime feature availability only; no pilot IDs or system grants exposed. Cache-Control: no-store.
+ */
+export const GetSwitchSystemStatusResponse = zod.object({
+  "enabled": zod.boolean().describe('Server-side release availability for the verified Portal account; does not grant access to any system.')
+})
+
+
