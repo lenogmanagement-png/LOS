@@ -14,6 +14,10 @@ import {
   useCreateUser,
   useResolveResetRequest,
   useSetUserRole,
+  useDeleteUser,
+  getListAuditLogQueryKey,
+  getListPresenceQueryKey,
+  getListManagedSystemsQueryKey,
   useListAccessRequests,
   getListAccessRequestsQueryKey,
   type Profile,
@@ -34,7 +38,7 @@ import { ImportUsers } from "@/components/import-users";
 import { AccessRequestsAdmin } from "@/components/access-requests-admin";
 import { LoginTracker } from "@/components/login-tracker";
 import { ActivityLog } from "@/components/activity-log";
-import { Check, ChevronDown, House, Megaphone } from "lucide-react";
+import { Check, ChevronDown, House, Megaphone, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { roleLabel, roleLabels, type Role } from "@/lib/roles";
 import { AnimatePresence, motion } from "framer-motion";
@@ -72,6 +76,7 @@ export default function Admin() {
   }>({ isOpen: false, id: null, status: null });
   const [resetPasswordInput, setResetPasswordInput] = useState("");
   const [identityVerified, setIdentityVerified] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Profile | null>(null);
   const [roleChange, setRoleChange] = useState<{ user: Profile; role: Role } | null>(null);
   
   const { data: profile, isLoading: profileLoading, isError } = useGetProfile({
@@ -105,6 +110,23 @@ export default function Admin() {
   const createUser = useCreateUser();
   const resolveReset = useResolveResetRequest();
   const setUserRole = useSetUserRole();
+  const deleteUser = useDeleteUser();
+  const superadminCount = users.filter(user => user.role === "superadmin").length;
+  const confirmDelete = () => {
+    if (!deleteTarget || deleteUser.isPending) return;
+    const target = deleteTarget;
+    deleteUser.mutate({ id: target.id }, {
+      onSuccess: result => {
+        queryClient.setQueryData<Profile[]>(getListUsersQueryKey(), current => current?.filter(user => user.id !== target.id));
+        for (const queryKey of [getListUsersQueryKey(), getListAuditLogQueryKey(), getListPresenceQueryKey(), getListManagedSystemsQueryKey()]) {
+          queryClient.invalidateQueries({ queryKey });
+        }
+        setDeleteTarget(null);
+        toast({ title: `${target.fullName} deleted`, description: result.message });
+      },
+      onError: (err: any) => toast({ title: "Could not delete user", description: err.message, variant: "destructive" }),
+    });
+  };
 
   const form = useForm<z.infer<typeof createUserSchema>>({
     resolver: zodResolver(createUserSchema),
@@ -322,30 +344,44 @@ export default function Admin() {
                             <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${roleBadges[user.role]}`}>{roleLabel(user.role)}</span>
                           </TableCell>
                           <TableCell className="text-right">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button size="sm" variant="outline" disabled={setUserRole.isPending}>
-                                  Change role
-                                  <ChevronDown className="h-3.5 w-3.5" />
+                            <div className="flex justify-end gap-2">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button size="sm" variant="outline" disabled={setUserRole.isPending}>
+                                    Change role
+                                    <ChevronDown className="h-3.5 w-3.5" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-56 rounded-xl p-1.5">
+                                  {(Object.keys(roleLabels) as Role[]).map(role => (
+                                    <DropdownMenuItem
+                                      key={role}
+                                      disabled={role === user.role}
+                                      onSelect={() => setRoleChange({ user, role })}
+                                      className="cursor-pointer flex-col items-start gap-0"
+                                    >
+                                      <span className="flex w-full items-center justify-between font-medium">
+                                        {roleLabels[role]}
+                                        {role === user.role && <Check className="h-4 w-4 text-[#0D7259]" />}
+                                      </span>
+                                      <span className="text-xs text-muted-foreground">{roleHints[role]}</span>
+                                    </DropdownMenuItem>
+                                  ))}
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                              {profile?.role === "superadmin" && (
+                                <Button
+                                  size="sm"
+                                  variant="destructive"
+                                  aria-label={`Delete ${user.fullName}`}
+                                  disabled={deleteUser.isPending || user.id === profile.id || (user.role === "superadmin" && superadminCount <= 1)}
+                                  title={user.id === profile.id ? "You cannot delete your own account" : user.role === "superadmin" && superadminCount <= 1 ? "The last active superadmin cannot be deleted" : `Delete ${user.fullName}`}
+                                  onClick={() => setDeleteTarget(user)}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />Delete
                                 </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end" className="w-56 rounded-xl p-1.5">
-                                {(Object.keys(roleLabels) as Role[]).map(role => (
-                                  <DropdownMenuItem
-                                    key={role}
-                                    disabled={role === user.role}
-                                    onSelect={() => setRoleChange({ user, role })}
-                                    className="cursor-pointer flex-col items-start gap-0"
-                                  >
-                                    <span className="flex w-full items-center justify-between font-medium">
-                                      {roleLabels[role]}
-                                      {role === user.role && <Check className="h-4 w-4 text-[#0D7259]" />}
-                                    </span>
-                                    <span className="text-xs text-muted-foreground">{roleHints[role]}</span>
-                                  </DropdownMenuItem>
-                                ))}
-                              </DropdownMenuContent>
-                            </DropdownMenu>
+                              )}
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -484,6 +520,27 @@ export default function Admin() {
               className={resolveDialogState.status === "resolved" ? "bg-[#0D7259] text-white hover:bg-[#0A5C48]" : "bg-red-600 text-white hover:bg-red-700"}
             >
               {resolveReset.isPending ? "Processing..." : "Confirm"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!deleteTarget} onOpenChange={open => { if (!open && !deleteUser.isPending) setDeleteTarget(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete registered user?</DialogTitle>
+            <DialogDescription>
+              This disables portal access and removes the account from Registered Users. Historical records and activity logs will be preserved.
+            </DialogDescription>
+          </DialogHeader>
+          <dl className="space-y-2 rounded-lg border p-4 text-sm">
+            <div><dt className="text-muted-foreground">Full name</dt><dd className="font-medium">{deleteTarget?.fullName}</dd></div>
+            <div><dt className="text-muted-foreground">Email address</dt><dd className="break-all">{deleteTarget?.email}</dd></div>
+          </dl>
+          <DialogFooter>
+            <Button variant="outline" disabled={deleteUser.isPending} onClick={() => setDeleteTarget(null)}>Cancel</Button>
+            <Button variant="destructive" disabled={deleteUser.isPending} onClick={confirmDelete}>
+              <Trash2 className="h-4 w-4" />{deleteUser.isPending ? "Deleting..." : "Delete user"}
             </Button>
           </DialogFooter>
         </DialogContent>

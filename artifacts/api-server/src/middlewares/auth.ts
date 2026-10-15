@@ -15,7 +15,7 @@ export const requireAccount: RequestHandler = async (req, res, next) => {
   const id = getAuth(req).userId;
   if (!id) { res.status(401).json({ error: "Please sign in." }); return; }
   const [account] = await db.select().from(accounts).where(eq(accounts.id, id));
-  if (!account) { res.status(403).json({ error: "Your account has not been registered by the superadmin." }); return; }
+  if (!account || account.deletedAt) { res.status(403).json({ error: "Your account has not been registered by the superadmin." }); return; }
   await recordLoginSession(req, account.id);
   res.locals.account = account;
   next();

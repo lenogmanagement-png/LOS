@@ -13,6 +13,7 @@ type SetupInput = { email: string; password: string; name?: string };
 export async function runSuperadminSetup({ email: rawEmail, password, name }: SetupInput) {
   const email = rawEmail.trim().toLowerCase();
   const [existing] = await db.select().from(accounts).where(eq(accounts.email, email));
+  if (existing?.deletedAt) throw new Error("Deleted accounts require separately authorized recovery.");
   const fullName = existing?.fullName ?? titleCase(name ?? "");
   if (fullName.length < 2) throw new Error("Set BOOTSTRAP_SUPERADMIN_NAME: this email has no Lenog account yet.");
 

@@ -1,8 +1,8 @@
 import { Router } from "express";
 import { clerkClient } from "@clerk/express";
 import { rateLimit } from "express-rate-limit";
-import { db, accounts, resetRequests } from "@workspace/db";
-import { and, desc, eq, sql, TransactionRollbackError } from "drizzle-orm";
+import { db, accounts, auditLog, resetRequests } from "@workspace/db";
+import { and, desc, eq, isNull, sql, TransactionRollbackError } from "drizzle-orm";
 import { CreateUserBody, RequestPasswordResetBody, ResolveResetRequestBody, SetUserRoleBody } from "@workspace/api-zod";
 import { requireAccount, requireAdmin, writeGuard } from "../middlewares/auth";
 import { titleCase } from "../lib/text";
@@ -11,7 +11,7 @@ import { audit } from "../lib/audit";
 const router = Router();
 router.get("/me", requireAccount, (_req, res) => { res.json(res.locals.account); });
 router.get("/users", requireAccount, requireAdmin, async (_req, res) => {
-  res.json(await db.select().from(accounts).orderBy(desc(accounts.createdAt)));
+  res.json(await db.select().from(accounts).where(isNull(accounts.deletedAt)).orderBy(desc(accounts.createdAt)));
 });
 router.post("/users", writeGuard, requireAccount, requireAdmin, async (req, res) => {
   const parsed = CreateUserBody.safeParse(req.body);
@@ -49,12 +49,15 @@ router.put("/users/:id/role", writeGuard, requireAccount, requireAdmin, async (r
   await db.transaction(async tx => {
     // One role change at a time, so two superadmins demoting each other can't leave Lenog without one.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('lenog:roles'))`);
-    const [target] = await tx.select().from(accounts).where(eq(accounts.id, String(req.params.id)));
+    // Recheck the actor after taking the same lock used by deletion.
+    const [actor] = await tx.select().from(accounts).where(eq(accounts.id, res.locals.account.id));
+    if (!actor || actor.deletedAt || actor.role !== "superadmin") { failure = { code: 403, error: "Superadmin access required." }; return; }
+    const [target] = await tx.select().from(accounts).where(and(eq(accounts.id, String(req.params.id)), isNull(accounts.deletedAt)));
     if (!target) { failure = { code: 404, error: "User not found." }; return; }
     previousRole = target.role;
     if (target.role === role) { updated = target; return; }
     if (target.role === "superadmin") {
-      const [{ superadmins }] = await tx.select({ superadmins: sql<number>`count(*)::int` }).from(accounts).where(eq(accounts.role, "superadmin"));
+      const [{ superadmins }] = await tx.select({ superadmins: sql<number>`count(*)::int` }).from(accounts).where(and(eq(accounts.role, "superadmin"), isNull(accounts.deletedAt)));
       if (superadmins <= 1) { failure = { code: 409, error: "Lenog needs at least one superadmin. Make someone else a superadmin first." }; return; }
     }
     [updated] = await tx.update(accounts).set({ role }).where(eq(accounts.id, target.id)).returning();
@@ -65,6 +68,36 @@ router.put("/users/:id/role", writeGuard, requireAccount, requireAdmin, async (r
     await audit(res, "user.role_changed", { type: "user", id: updated.id, label: updated.fullName }, { email: updated.email, from: previousRole, to: updated.role });
   }
   res.json(updated);
+});
+// Soft deletion and its audit event commit together. No Clerk user or history is removed.
+router.delete("/users/:id", writeGuard, requireAccount, requireAdmin, async (req, res) => {
+  let failure: { code: number; error: string } | undefined;
+  await db.transaction(async tx => {
+    // Serialize deletions with role changes, including actor revalidation after waiting.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('lenog:roles'))`);
+    const [actor] = await tx.select().from(accounts).where(eq(accounts.id, res.locals.account.id));
+    if (!actor || actor.deletedAt || actor.role !== "superadmin") { failure = { code: 403, error: "Superadmin access required." }; return; }
+    const targetId = String(req.params.id);
+    if (actor.id === targetId) { failure = { code: 409, error: "You cannot delete your own account." }; return; }
+    const [target] = await tx.select().from(accounts).where(and(eq(accounts.id, targetId), isNull(accounts.deletedAt)));
+    if (!target) { failure = { code: 404, error: "Active user not found." }; return; }
+    if (target.role === "superadmin") {
+      const [{ superadmins }] = await tx.select({ superadmins: sql<number>`count(*)::int` }).from(accounts)
+        .where(and(eq(accounts.role, "superadmin"), isNull(accounts.deletedAt)));
+      if (superadmins <= 1) { failure = { code: 409, error: "The last active superadmin cannot be deleted." }; return; }
+    }
+    const deletedAt = new Date();
+    await tx.update(accounts).set({ deletedAt, deletedBy: actor.id }).where(eq(accounts.id, target.id));
+    // Unlike best-effort audit writes, a failed deletion audit rolls back the tombstone.
+    await tx.insert(auditLog).values({
+      actorId: actor.id, actorName: actor.fullName, actorEmail: actor.email,
+      action: "user.deleted", targetType: "user", targetId: target.id, targetLabel: target.fullName,
+      createdAt: deletedAt,
+      details: { email: target.email, role: target.role, deletedAt: deletedAt.toISOString(), deletionType: "soft" },
+    });
+  });
+  if (failure) { res.status(failure.code).json({ error: failure.error }); return; }
+  res.set("Cache-Control", "no-store").json({ message: "User deleted. Portal access has been disabled and historical records preserved." });
 });
 router.post("/reset-requests", writeGuard, rateLimit({
   windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: "draft-8", legacyHeaders: false,
@@ -103,7 +136,7 @@ router.patch("/reset-requests/:id", writeGuard, requireAccount, requireAdmin, as
       handledEmail = request.email;
       if (request.status !== "pending") { failure = { code: 409, error: "This request has already been handled." }; return; }
       const [account] = parsed.data.status === "resolved"
-        ? await tx.select().from(accounts).where(eq(accounts.email, request.email)) : [];
+        ? await tx.select().from(accounts).where(and(eq(accounts.email, request.email), isNull(accounts.deletedAt))) : [];
       if (parsed.data.status === "resolved" && !account) {
         failure = { code: 400, error: "This work email is not registered. Reject the request instead." }; return;
       }

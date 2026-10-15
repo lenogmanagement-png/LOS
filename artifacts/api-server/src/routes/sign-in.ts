@@ -2,7 +2,7 @@ import { Router } from "express";
 import { clerkClient } from "@clerk/express";
 import { rateLimit } from "express-rate-limit";
 import { db, accounts, signInAttempts } from "@workspace/db";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { SignInWithPasswordBody } from "@workspace/api-zod";
 import { writeGuard } from "../middlewares/auth";
 
@@ -66,7 +66,7 @@ router.post("/auth/password-sign-in", writeGuard, networkLimiter, async (req, re
   await db.delete(signInAttempts).where(eq(signInAttempts.email, email));
 
   if (user.banned || user.locked) { res.status(403).json({ error: "This account can't sign in. Contact your superadmin." }); return; }
-  const [account] = await db.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, user.id));
+  const [account] = await db.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.id, user.id), isNull(accounts.deletedAt)));
   if (!account) { res.status(403).json({ error: "Your account has not been registered by the superadmin." }); return; }
 
   const { token } = await clerkClient.signInTokens.createSignInToken({ userId: user.id, expiresInSeconds: 60 });

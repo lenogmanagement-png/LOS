@@ -833,3 +833,15 @@ export const GetSwitchSystemStatusResponse = zod.object({
 })
 
 
+/**
+ * @summary Soft-delete an active account (superadmin only; never self or last active superadmin).
+ */
+export const DeleteUserParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteUserResponse = zod.object({
+  "message": zod.string()
+})
+
+

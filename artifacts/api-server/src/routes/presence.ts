@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, accounts, presence, systems } from "@workspace/db";
-import { eq, gte, or } from "drizzle-orm";
+import { and, eq, gte, isNull, or } from "drizzle-orm";
 import { requireAccount, writeGuard } from "../middlewares/auth";
 
 const router = Router();
@@ -29,7 +29,7 @@ router.get("/presence", requireAccount, async (_req, res) => {
   }).from(presence)
     .innerJoin(accounts, eq(accounts.id, presence.accountId))
     .leftJoin(systems, eq(systems.id, presence.lastSystemId))
-    .where(or(gte(presence.lastSeenAt, onlineSince), gte(presence.lastSystemAt, systemSince)));
+    .where(and(isNull(accounts.deletedAt), or(gte(presence.lastSeenAt, onlineSince), gte(presence.lastSystemAt, systemSince))));
 
   const latest = (time: Date | null | undefined) => time?.getTime() ?? 0;
   const people = rows

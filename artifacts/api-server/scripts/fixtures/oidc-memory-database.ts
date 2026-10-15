@@ -17,7 +17,9 @@ export function oidcMemoryDatabase(records: Record<string, Row[]>) {
         if (!match) throw new Error("Unsupported fixture select column");
         return context[match[1] || table]?.[match[2]] ?? null;
       });
-      const matches = (context: Record<string, Row>) => [...text.matchAll(/"(\w+)"\."(\w+)" (=|<) \$(\d+)/g)].every(([, table, field, op, position]) => {
+      const matches = (context: Record<string, Row>) =>
+        [...text.matchAll(/"(\w+)"\."(\w+)" is null/g)].every(([, table, field]) => context[table]?.[field] == null) &&
+        [...text.matchAll(/"(\w+)"\."(\w+)" (=|<) \$(\d+)/g)].every(([, table, field, op, position]) => {
         const a = context[table]?.[field], b = params[Number(position) - 1];
         return op === "=" ? a === b : new Date(String(a)).getTime() < new Date(String(b)).getTime();
       });

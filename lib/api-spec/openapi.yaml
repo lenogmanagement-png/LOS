@@ -1158,6 +1158,46 @@
           }
         }
       }
+    },
+    "/users/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "delete": {
+        "operationId": "deleteUser",
+        "summary": "Soft-delete an active account (superadmin only; never self or last active superadmin).",
+        "responses": {
+          "200": {
+            "description": "Account soft-deleted; history retained",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Active superadmin required"
+          },
+          "404": {
+            "description": "Active user not found"
+          },
+          "409": {
+            "description": "Own account or last active superadmin cannot be deleted"
+          }
+        }
+      }
     }
   },
   "components": {

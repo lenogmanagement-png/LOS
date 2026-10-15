@@ -29,7 +29,10 @@ export async function importUsers(entries: ImportEntry[], grantSystemId: number 
     seen.add(email);
     if (fullName.length < 2) { results.push({ email, outcome: "skipped", detail: "Missing full name." }); continue; }
 
-    const [existing] = await db.select({ id: accounts.id }).from(accounts).where(eq(accounts.email, email));
+    const [existing] = await db.select({ id: accounts.id, deletedAt: accounts.deletedAt }).from(accounts).where(eq(accounts.email, email));
+    if (existing?.deletedAt) {
+      results.push({ email, outcome: "skipped", detail: "This account has been deleted. Import cannot restore it or grant access." }); continue;
+    }
     let accountId = existing?.id;
     if (existing) {
       results.push({ email, outcome: "existing", detail: "Already has a Lenog account. Password unchanged." });

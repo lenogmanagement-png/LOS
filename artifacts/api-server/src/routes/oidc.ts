@@ -3,7 +3,7 @@ import { getAuth } from "@clerk/express";
 import { rateLimit } from "express-rate-limit";
 import { randomBytes } from "node:crypto";
 import { db, accounts, oidcCodes, presence, systemVisits, systems, systemAccess } from "@workspace/db";
-import { and, eq, lt } from "drizzle-orm";
+import { and, eq, isNull, lt } from "drizzle-orm";
 import { recordLoginSession } from "../lib/login-tracking";
 import { writeGuard } from "../middlewares/auth";
 import { getIssuer, getOidcConfiguration, issueTokens, matchesHash, sha256, userClaims, verifyAccessToken } from "../lib/sso";
@@ -23,7 +23,7 @@ const param = (params: Params | undefined, name: string) => {
 const loadGrantedAccount = async (accountId: string, systemId: number) => {
   const [row] = await db.select({ account: accounts }).from(accounts)
     .innerJoin(systemAccess, and(eq(systemAccess.accountId, accounts.id), eq(systemAccess.systemId, systemId)))
-    .where(eq(accounts.id, accountId));
+    .where(and(eq(accounts.id, accountId), isNull(accounts.deletedAt)));
   return row?.account;
 };
 

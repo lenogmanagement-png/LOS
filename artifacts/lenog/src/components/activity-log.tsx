@@ -42,6 +42,8 @@ function describe(entry: AuditEntry): Described {
   switch (entry.action) {
     case "user.created":
       return { text: <>created the account for {target}</>, icon: UserPlus, tone: "green", extra: details.email && <Chip className={tones.gray}>{details.email}</Chip> };
+    case "user.deleted":
+      return { text: <>deleted the account for {target}</>, icon: Trash2, tone: "red", extra: details.email && <Chip className={tones.gray}>{details.email}</Chip> };
     case "user.role_changed":
       return { text: <>changed {target}'s role from <Strong>{roleLabel(details.from)}</Strong> to <Strong>{roleLabel(details.to)}</Strong></>, icon: ShieldCheck, tone: "amber" };
     case "reset_request.approved":

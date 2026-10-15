@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { randomBytes } from "node:crypto";
 import { db, accessRequests, accounts, systems, systemAccess } from "@workspace/db";
-import { and, asc, eq, inArray, notInArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { CreateSystemBody, SetSystemAccessBody, UploadSystemPreviewBody } from "@workspace/api-zod";
 import { requireAccount, requireAdmin, writeGuard } from "../middlewares/auth";
 import { getJwks, sha256 } from "../lib/sso";
@@ -25,7 +25,9 @@ const systemColumns = {
 };
 const loadManagedSystems = async (id?: number) => {
   const rows = await db.select(systemColumns).from(systems).where(id === undefined ? undefined : eq(systems.id, id)).orderBy(asc(systems.name));
-  const grants = rows.length ? await db.select().from(systemAccess).where(inArray(systemAccess.systemId, rows.map(row => row.id))) : [];
+  const grants = rows.length ? await db.select({ accountId: systemAccess.accountId, systemId: systemAccess.systemId }).from(systemAccess)
+    .innerJoin(accounts, eq(accounts.id, systemAccess.accountId))
+    .where(and(inArray(systemAccess.systemId, rows.map(row => row.id)), isNull(accounts.deletedAt))) : [];
   return rows.map(({ previewUpdatedAt, ...system }) => ({
     ...system,
     previewUrl: previewUrl(system.id, previewUpdatedAt),
@@ -144,10 +146,12 @@ router.put("/admin/systems/:id/access", writeGuard, requireAccount, requireAdmin
     const [system] = await tx.select({ id: systems.id, name: systems.name }).from(systems).where(eq(systems.id, id)).for("update");
     if (!system) { failure = { code: 404, error: "System not found." }; return; }
     systemName = system.name;
-    previousIds = (await tx.select({ accountId: systemAccess.accountId }).from(systemAccess).where(eq(systemAccess.systemId, id))).map(row => row.accountId);
-    const known = accountIds.length ? await tx.select({ id: accounts.id }).from(accounts).where(inArray(accounts.id, accountIds)) : [];
+    previousIds = (await tx.select({ accountId: systemAccess.accountId }).from(systemAccess).innerJoin(accounts, eq(accounts.id, systemAccess.accountId))
+      .where(and(eq(systemAccess.systemId, id), isNull(accounts.deletedAt)))).map(row => row.accountId);
+    const known = accountIds.length ? await tx.select({ id: accounts.id }).from(accounts).where(and(inArray(accounts.id, accountIds), isNull(accounts.deletedAt))) : [];
     if (known.length !== accountIds.length) { failure = { code: 400, error: "One or more selected users no longer exist. Refresh and try again." }; return; }
-    await tx.delete(systemAccess).where(and(eq(systemAccess.systemId, id), accountIds.length ? notInArray(systemAccess.accountId, accountIds) : undefined));
+    await tx.delete(systemAccess).where(and(eq(systemAccess.systemId, id), accountIds.length ? notInArray(systemAccess.accountId, accountIds) : undefined,
+      sql`exists (select 1 from ${accounts} where ${accounts.id} = ${systemAccess.accountId} and ${accounts.deletedAt} is null)`));
     if (accountIds.length) {
       await tx.insert(systemAccess).values(accountIds.map(accountId => ({ accountId, systemId: id, grantedBy: res.locals.account.id }))).onConflictDoNothing();
       // Granting access here also settles any pending requests for it.

@@ -25,7 +25,7 @@ const keys = createLocalJWKSet({ keys: [{ ...await exportJWK(publicKey), kid: "t
 const people = new Map(["alice", "bob", "root"].map(id => [id, {
   id, email: `${id.toUpperCase()}@EXAMPLE.INVALID`, fullName: id,
   role: id === "root" ? "superadmin" as const : "user" as const,
-  historicalLastLoginAt: null, loginHistoryCheckedAt: null, createdAt: new Date(),
+  historicalLastLoginAt: null, loginHistoryCheckedAt: null, deletedAt: null, deletedBy: null, createdAt: new Date(),
 }]));
 const registry = new Map([
   [1, { id: 1, name: "Ticketing", launchUrl: "https://ticketing.example.invalid/api/auth/sso/start" }],
