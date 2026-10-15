@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import accountRecoveryRouter from "./account-recovery";
 import healthRouter from "./health";
 import accountsRouter from "./accounts";
 import systemsRouter from "./systems";
@@ -21,6 +22,7 @@ const router: IRouter = Router();
 router.use(healthRouter);
 router.use(loginTrackingRouter);
 router.use(accountsRouter);
+router.use(accountRecoveryRouter);
 router.use(systemsRouter);
 router.use(createSystemNavigationRouter({ requireAccount, loadSystems: loadNavigationSystems }));
 router.use(oidcRouter);

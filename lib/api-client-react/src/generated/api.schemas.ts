@@ -555,6 +555,46 @@ export interface SwitchSystemStatus {
   enabled: boolean;
 }
 
+export interface AccountRecoveryResult {
+  message: string;
+  /** Shown once to the initiating superadmin. Never log or persist this response. */
+  temporaryPassword: string;
+  expiresAt: string;
+}
+
+export interface PasswordResetChallenge {
+  passwordResetRequired: true;
+  resetToken: string;
+  expiresAt: string;
+}
+
+export interface CompleteAccountRecoveryInput {
+  /** @pattern ^[A-Za-z0-9_-]{43}$ */
+  resetToken: string;
+  /**
+     * @minLength 12
+     * @maxLength 128
+     */
+  newPassword: string;
+}
+
+export type DeletedAccountRole = typeof DeletedAccountRole[keyof typeof DeletedAccountRole];
+
+
+export const DeletedAccountRole = {
+  user: 'user',
+  sysadmin: 'sysadmin',
+  superadmin: 'superadmin',
+} as const;
+
+export interface DeletedAccount {
+  id: string;
+  email: string;
+  fullName: string;
+  role: DeletedAccountRole;
+  deletedAt: string;
+}
+
 export type ListAuditLogParams = {
 /**
  * @minimum 1

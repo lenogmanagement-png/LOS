@@ -95,7 +95,7 @@ async function sign(claims: Record<string, unknown>, typ: string, subject: strin
 export async function issueTokens(account: Account, clientId: string, scope: string, nonce: string | null) {
   const [idToken, accessToken] = await Promise.all([
     sign({ ...userClaims(account, scope), ...(nonce && { nonce }) }, "JWT", account.id, clientId),
-    sign({ scope, client_id: clientId, jti: randomUUID() }, "at+jwt", account.id, `${getIssuer()}/oidc/userinfo`),
+    sign({ scope, client_id: clientId, auth_version: account.authVersion ?? 0, jti: randomUUID() }, "at+jwt", account.id, `${getIssuer()}/oidc/userinfo`),
   ]);
   return { id_token: idToken, access_token: accessToken, token_type: "Bearer", expires_in: TOKEN_TTL_SECONDS, scope };
 }

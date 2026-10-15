@@ -1,6 +1,8 @@
 # LOS Portal release safety and rollback
 
-Prepared 2026-10-14. Publication has not been performed or authorized.
+Prepared 2026-10-14. Historical Switch System release instructions only.
+
+**Superseded for account recovery by [account-recovery-release-readiness.md](account-recovery-release-readiness.md).** Recovery adds required migrations and access restrictions. The older fallback revisions described below are unsafe after recovery has been used; they must never be used for this release. No publication has been performed or authorized.
 
 ## Administrator protection
 

@@ -2,24 +2,32 @@ import { Router } from "express";
 import { clerkClient } from "@clerk/express";
 import { rateLimit } from "express-rate-limit";
 import { db, accounts, auditLog, resetRequests } from "@workspace/db";
-import { and, desc, eq, isNull, sql, TransactionRollbackError } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { CreateUserBody, RequestPasswordResetBody, ResolveResetRequestBody, SetUserRoleBody } from "@workspace/api-zod";
 import { requireAccount, requireAdmin, writeGuard } from "../middlewares/auth";
 import { titleCase } from "../lib/text";
 import { audit } from "../lib/audit";
+import { accountProfile, accountProfileColumns } from "../lib/account-profile";
+import { issueAccountRecovery, RecoveryError } from "../lib/account-recovery";
 
 const router = Router();
-router.get("/me", requireAccount, (_req, res) => { res.json(res.locals.account); });
+router.get("/me", requireAccount, (_req, res) => { res.json(accountProfile(res.locals.account)); });
 router.get("/users", requireAccount, requireAdmin, async (_req, res) => {
-  res.json(await db.select().from(accounts).where(isNull(accounts.deletedAt)).orderBy(desc(accounts.createdAt)));
+  res.json(await db.select(accountProfileColumns).from(accounts).where(isNull(accounts.deletedAt)).orderBy(desc(accounts.createdAt)));
 });
 router.post("/users", writeGuard, requireAccount, requireAdmin, async (req, res) => {
   const parsed = CreateUserBody.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: "Enter a valid work email, full name, and a password of at least 12 characters." }); return; }
   const email = parsed.data.email.trim().toLowerCase();
   const fullName = titleCase(parsed.data.fullName);
-  const existing = await db.select().from(accounts).where(eq(accounts.email, email));
-  if (existing.length) { res.status(409).json({ error: "This work email is already registered." }); return; }
+  const [existing] = await db.select().from(accounts).where(eq(accounts.email, email));
+  if (existing) {
+    res.status(409).json(existing.deletedAt
+      ? { error: "This email belongs to a deleted account. Reactivate the original account to preserve its identity and permissions.", code: "account_deleted", account: accountProfile(existing) }
+      : { error: "This work email is already registered. Use Reset password for the existing user.", code: "account_exists" }); return;
+  }
+  const { data: providerAccounts } = await clerkClient.users.getUserList({ emailAddress: [email], limit: 1 });
+  if (providerAccounts.length) { res.status(409).json({ error: "This email is already registered with the authentication provider but has no matching portal account. Operator review is required; do not create a replacement identity.", code: "identity_conflict" }); return; }
   let user;
   try {
     user = await clerkClient.users.createUser({
@@ -33,7 +41,7 @@ router.post("/users", writeGuard, requireAccount, requireAdmin, async (req, res)
   try {
     const [account] = await db.insert(accounts).values({ id: user.id, email, fullName, loginHistoryCheckedAt: new Date(), role: "user" }).returning();
     await audit(res, "user.created", { type: "user", id: account.id, label: account.fullName }, { email: account.email, role: account.role });
-    res.json(account);
+    res.json(accountProfile(account));
   } catch (error) {
     await clerkClient.users.deleteUser(user.id);
     throw error;
@@ -51,7 +59,7 @@ router.put("/users/:id/role", writeGuard, requireAccount, requireAdmin, async (r
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('lenog:roles'))`);
     // Recheck the actor after taking the same lock used by deletion.
     const [actor] = await tx.select().from(accounts).where(eq(accounts.id, res.locals.account.id));
-    if (!actor || actor.deletedAt || actor.role !== "superadmin") { failure = { code: 403, error: "Superadmin access required." }; return; }
+    if (!actor || actor.deletedAt || actor.passwordResetRequired || actor.authVersion !== res.locals.account.authVersion || actor.role !== "superadmin") { failure = { code: 403, error: "Superadmin access required." }; return; }
     const [target] = await tx.select().from(accounts).where(and(eq(accounts.id, String(req.params.id)), isNull(accounts.deletedAt)));
     if (!target) { failure = { code: 404, error: "User not found." }; return; }
     previousRole = target.role;
@@ -67,7 +75,7 @@ router.put("/users/:id/role", writeGuard, requireAccount, requireAdmin, async (r
     req.log.info({ role }, "User role changed");
     await audit(res, "user.role_changed", { type: "user", id: updated.id, label: updated.fullName }, { email: updated.email, from: previousRole, to: updated.role });
   }
-  res.json(updated);
+  res.json(accountProfile(updated!));
 });
 // Soft deletion and its audit event commit together. No Clerk user or history is removed.
 router.delete("/users/:id", writeGuard, requireAccount, requireAdmin, async (req, res) => {
@@ -76,7 +84,7 @@ router.delete("/users/:id", writeGuard, requireAccount, requireAdmin, async (req
     // Serialize deletions with role changes, including actor revalidation after waiting.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('lenog:roles'))`);
     const [actor] = await tx.select().from(accounts).where(eq(accounts.id, res.locals.account.id));
-    if (!actor || actor.deletedAt || actor.role !== "superadmin") { failure = { code: 403, error: "Superadmin access required." }; return; }
+    if (!actor || actor.deletedAt || actor.passwordResetRequired || actor.authVersion !== res.locals.account.authVersion || actor.role !== "superadmin") { failure = { code: 403, error: "Superadmin access required." }; return; }
     const targetId = String(req.params.id);
     if (actor.id === targetId) { failure = { code: 409, error: "You cannot delete your own account." }; return; }
     const [target] = await tx.select().from(accounts).where(and(eq(accounts.id, targetId), isNull(accounts.deletedAt)));
@@ -87,7 +95,7 @@ router.delete("/users/:id", writeGuard, requireAccount, requireAdmin, async (req
       if (superadmins <= 1) { failure = { code: 409, error: "The last active superadmin cannot be deleted." }; return; }
     }
     const deletedAt = new Date();
-    await tx.update(accounts).set({ deletedAt, deletedBy: actor.id }).where(eq(accounts.id, target.id));
+    await tx.update(accounts).set({ deletedAt, deletedBy: actor.id, temporaryPasswordHash: null, temporaryPasswordExpiresAt: null, resetChallengeHash: null, resetChallengeExpiresAt: null, authVersion: sql`${accounts.authVersion} + 1` }).where(eq(accounts.id, target.id));
     // Unlike best-effort audit writes, a failed deletion audit rolls back the tombstone.
     await tx.insert(auditLog).values({
       actorId: actor.id, actorName: actor.fullName, actorEmail: actor.email,
@@ -124,39 +132,32 @@ router.get("/reset-requests", requireAccount, requireAdmin, async (_req, res) =>
 router.patch("/reset-requests/:id", writeGuard, requireAccount, requireAdmin, async (req, res) => {
   const id = Number(req.params.id);
   const parsed = ResolveResetRequestBody.safeParse(req.body);
-  if (!Number.isSafeInteger(id) || !parsed.success || (parsed.data.status === "resolved" && !parsed.data.password)) {
-    res.status(400).json({ error: "Choose an action and provide a new password of at least 12 characters when approving." }); return;
+  if (!Number.isSafeInteger(id) || !parsed.success) {
+    res.status(400).json({ error: "Choose approve or reject. Approved requests use a generated temporary password." }); return;
   }
-  let failure: { code: number; error: string } | undefined;
+  if (parsed.data.status === "resolved") {
+    const [request] = await db.select().from(resetRequests).where(eq(resetRequests.id, id));
+    const [account] = request ? await db.select().from(accounts).where(and(eq(accounts.email, request.email), isNull(accounts.deletedAt))) : [];
+    if (!account) { res.status(400).json({ error: "No active registered account matches this request. Reactivate the original account or reject the request." }); return; }
+    try { res.set("Cache-Control", "no-store").json(await issueAccountRecovery(res.locals.account.id, account.id, "reset", res.locals.account.authVersion, id)); }
+    catch (error) {
+      await audit(res, "account.recovery_failed", { type: "user", id: account.id, label: account.fullName }, { operation: "reset_request", status: error instanceof RecoveryError ? error.status : 503 });
+      if (error instanceof RecoveryError) { res.status(error.status).json({ error: error.message }); return; }
+      res.status(503).json({ error: "Password reset could not be prepared with the authentication provider. Please retry or contact the operator." });
+    }
+    return;
+  }
   let handledEmail = "";
-  try {
-    await db.transaction(async tx => {
-      const [request] = await tx.select().from(resetRequests).where(eq(resetRequests.id, id)).for("update");
-      if (!request) { failure = { code: 404, error: "Request not found." }; return; }
-      handledEmail = request.email;
-      if (request.status !== "pending") { failure = { code: 409, error: "This request has already been handled." }; return; }
-      const [account] = parsed.data.status === "resolved"
-        ? await tx.select().from(accounts).where(and(eq(accounts.email, request.email), isNull(accounts.deletedAt))) : [];
-      if (parsed.data.status === "resolved" && !account) {
-        failure = { code: 400, error: "This work email is not registered. Reject the request instead." }; return;
-      }
-      // Record the resolution before touching Clerk, so a failed DB write can never leave
-      // a changed password behind a request that still shows as pending.
-      await tx.update(resetRequests).set({ status: parsed.data.status, resolvedBy: res.locals.account.id, resolvedAt: new Date() }).where(eq(resetRequests.id, id));
-      if (account) {
-        try {
-          await clerkClient.users.updateUser(account.id, { password: parsed.data.password, signOutOfOtherSessions: true });
-        } catch {
-          failure = { code: 400, error: "Password could not be changed. Please use a stronger, uncompromised password and try again." };
-          tx.rollback();
-        }
-      }
-    });
-  } catch (error) {
-    if (!(error instanceof TransactionRollbackError)) throw error;
-  }
+  let failure: { code: number; error: string } | undefined;
+  await db.transaction(async tx => {
+    const [request] = await tx.select().from(resetRequests).where(eq(resetRequests.id, id)).for("update");
+    if (!request) { failure = { code: 404, error: "Request not found." }; return; }
+    if (request.status !== "pending") { failure = { code: 409, error: "This request has already been handled." }; return; }
+    handledEmail = request.email;
+    await tx.update(resetRequests).set({ status: "rejected", resolvedBy: res.locals.account.id, resolvedAt: new Date() }).where(eq(resetRequests.id, id));
+  });
   if (failure) { res.status(failure.code).json({ error: failure.error }); return; }
-  await audit(res, parsed.data.status === "resolved" ? "reset_request.approved" : "reset_request.rejected", { type: "reset_request", id, label: handledEmail });
-  res.json({ message: parsed.data.status === "resolved" ? "Password updated. Share the new password securely with the verified user." : "Request rejected." });
+  await audit(res, "reset_request.rejected", { type: "reset_request", id, label: handledEmail });
+  res.json({ message: "Request rejected." });
 });
 export default router;

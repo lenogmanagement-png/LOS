@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 import { db, accounts, oidcCodes, presence, systemVisits, systems, systemAccess } from "@workspace/db";
 import { and, eq, isNull, lt } from "drizzle-orm";
 import { recordLoginSession } from "../lib/login-tracking";
-import { writeGuard } from "../middlewares/auth";
+import { isCurrentAccountSession, writeGuard } from "../middlewares/auth";
 import { getIssuer, getOidcConfiguration, issueTokens, matchesHash, sha256, userClaims, verifyAccessToken } from "../lib/sso";
 import { supportedOidcScope } from "../lib/oidc-scopes";
 import { createUserinfoHandler } from "../lib/oidc-userinfo";
@@ -23,7 +23,7 @@ const param = (params: Params | undefined, name: string) => {
 const loadGrantedAccount = async (accountId: string, systemId: number) => {
   const [row] = await db.select({ account: accounts }).from(accounts)
     .innerJoin(systemAccess, and(eq(systemAccess.accountId, accounts.id), eq(systemAccess.systemId, systemId)))
-    .where(and(eq(accounts.id, accountId), isNull(accounts.deletedAt)));
+    .where(and(eq(accounts.id, accountId), isNull(accounts.deletedAt), eq(accounts.passwordResetRequired, false)));
   return row?.account;
 };
 
@@ -92,10 +92,12 @@ router.post("/oidc/authorize/approve", writeGuard, async (req, res) => {
   }
 
   await recordLoginSession(req, account.id);
+  if (!await isCurrentAccountSession(req, account)) { res.json(check.promptNone ? check.fail("login_required") : { loginRequired: true }); return; }
   const code = randomBytes(32).toString("base64url");
   await db.delete(oidcCodes).where(lt(oidcCodes.expiresAt, new Date()));
   await db.insert(oidcCodes).values({
     codeHash: sha256(code),
+    authVersion: account.authVersion ?? 0,
     systemId: check.system.id,
     accountId: account.id,
     redirectUri: String(req.body.redirect_uri),
@@ -150,7 +152,7 @@ router.post("/oidc/token", tokenLimiter, async (req, res) => {
   }
   // Access may have been removed in the seconds since the code was issued.
   const account = await loadGrantedAccount(grant.accountId, system.id);
-  if (!account) { tokenError(res, 400, "invalid_grant"); return; }
+  if (!account || (grant.authVersion ?? 0) !== (account.authVersion ?? 0)) { tokenError(res, 400, "invalid_grant"); return; }
 
   req.log.info({ systemId: system.id }, "OIDC tokens issued");
   const tokens = await issueTokens(account, system.clientId, grant.scope, grant.nonce);

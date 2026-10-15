@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 export const accounts = pgTable("accounts", {
   id: text("id").primaryKey(),
@@ -11,5 +11,14 @@ export const accounts = pgTable("accounts", {
   // Tombstones preserve identity, grants and history; deleted accounts cannot authenticate.
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
   deletedBy: text("deleted_by"),
+  // Recovery credentials are hashes only and must never be returned by profile/list APIs.
+  passwordResetRequired: boolean("password_reset_required").notNull().default(false),
+  temporaryPasswordHash: text("temporary_password_hash"),
+  temporaryPasswordExpiresAt: timestamp("temporary_password_expires_at", { withTimezone: true }),
+  resetChallengeHash: text("reset_challenge_hash"),
+  resetChallengeExpiresAt: timestamp("reset_challenge_expires_at", { withTimezone: true }),
+  passwordResetBy: text("password_reset_by"),
+  sessionsInvalidBefore: timestamp("sessions_invalid_before", { withTimezone: true }),
+  authVersion: integer("auth_version").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

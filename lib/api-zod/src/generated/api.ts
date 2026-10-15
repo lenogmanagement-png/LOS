@@ -180,9 +180,13 @@ export const SignInWithPasswordBody = zod.object({
   "password": zod.string().min(1).max(signInWithPasswordBodyPasswordMax)
 })
 
-export const SignInWithPasswordResponse = zod.object({
+export const SignInWithPasswordResponse = zod.union([zod.object({
   "ticket": zod.string()
-})
+}),zod.object({
+  "passwordResetRequired": zod.literal(true),
+  "resetToken": zod.string(),
+  "expiresAt": zod.coerce.date()
+})])
 
 
 export const listMySystemsResponseModulesItemNameMax = 100;
@@ -470,9 +474,13 @@ export const ResolveResetRequestBody = zod.object({
   "password": zod.string().min(resolveResetRequestBodyPasswordMin).max(resolveResetRequestBodyPasswordMax).optional()
 })
 
-export const ResolveResetRequestResponse = zod.object({
+export const ResolveResetRequestResponse = zod.union([zod.object({
   "message": zod.string()
-})
+}),zod.object({
+  "message": zod.string(),
+  "temporaryPassword": zod.string().describe('Shown once to the initiating superadmin. Never log or persist this response.'),
+  "expiresAt": zod.coerce.date()
+})])
 
 
 export const UploadSystemPreviewParams = zod.object({
@@ -841,6 +849,60 @@ export const DeleteUserParams = zod.object({
 })
 
 export const DeleteUserResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Superadmin only. Preserve identity and history; require a new password before access.
+ */
+export const AdminResetPasswordParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminResetPasswordResponse = zod.object({
+  "message": zod.string(),
+  "temporaryPassword": zod.string().describe('Shown once to the initiating superadmin. Never log or persist this response.'),
+  "expiresAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Superadmin only. Preserve identity and history; require a new password before access.
+ */
+export const ReactivateUserParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ReactivateUserResponse = zod.object({
+  "message": zod.string(),
+  "temporaryPassword": zod.string().describe('Shown once to the initiating superadmin. Never log or persist this response.'),
+  "expiresAt": zod.coerce.date()
+})
+
+
+export const ListDeletedUsersResponseItem = zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "fullName": zod.string(),
+  "role": zod.enum(['user', 'sysadmin', 'superadmin']),
+  "deletedAt": zod.coerce.date()
+})
+export const ListDeletedUsersResponse = zod.array(ListDeletedUsersResponseItem)
+
+
+export const completeAccountRecoveryBodyResetTokenRegExp = new RegExp('^[A-Za-z0-9_-]{43}$');
+export const completeAccountRecoveryBodyNewPasswordMin = 12;
+export const completeAccountRecoveryBodyNewPasswordMax = 128;
+
+
+
+export const CompleteAccountRecoveryBody = zod.object({
+  "resetToken": zod.string().regex(completeAccountRecoveryBodyResetTokenRegExp),
+  "newPassword": zod.string().min(completeAccountRecoveryBodyNewPasswordMin).max(completeAccountRecoveryBodyNewPasswordMax)
+})
+
+export const CompleteAccountRecoveryResponse = zod.object({
   "message": zod.string()
 })
 

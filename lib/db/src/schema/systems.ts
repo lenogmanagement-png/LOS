@@ -34,6 +34,7 @@ export const systemAccess = pgTable("system_access", {
 // One-time authorization codes. Only a hash is stored; rows are deleted when redeemed.
 export const oidcCodes = pgTable("oidc_codes", {
   codeHash: text("code_hash").primaryKey(),
+  authVersion: integer("auth_version").notNull().default(0),
   systemId: integer("system_id").notNull().references(() => systems.id, { onDelete: "cascade" }),
   accountId: text("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
   redirectUri: text("redirect_uri").notNull(),

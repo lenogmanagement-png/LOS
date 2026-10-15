@@ -321,7 +321,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SignInTicket"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/SignInTicket"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PasswordResetChallenge"
+                    }
+                  ]
                 }
               }
             }
@@ -627,7 +634,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Message"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Message"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AccountRecoveryResult"
+                    }
+                  ]
                 }
               }
             }
@@ -1195,6 +1209,151 @@
           },
           "409": {
             "description": "Own account or last active superadmin cannot be deleted"
+          }
+        }
+      }
+    },
+    "/users/{id}/reset-password": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "adminResetPassword",
+        "summary": "Superadmin only. Preserve identity and history; require a new password before access.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountRecoveryResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Active superadmin required"
+          },
+          "404": {
+            "description": "Account not found"
+          },
+          "409": {
+            "description": "Account state or provider identity mismatch"
+          },
+          "429": {
+            "description": "Too many attempts"
+          },
+          "503": {
+            "description": "Authentication provider unavailable"
+          }
+        }
+      }
+    },
+    "/users/{id}/reactivate": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "reactivateUser",
+        "summary": "Superadmin only. Preserve identity and history; require a new password before access.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountRecoveryResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "Active superadmin required"
+          },
+          "404": {
+            "description": "Account not found"
+          },
+          "409": {
+            "description": "Account state or provider identity mismatch"
+          },
+          "429": {
+            "description": "Too many attempts"
+          },
+          "503": {
+            "description": "Authentication provider unavailable"
+          }
+        }
+      }
+    },
+    "/admin/deleted-users": {
+      "get": {
+        "operationId": "listDeletedUsers",
+        "responses": {
+          "200": {
+            "description": "Soft-deleted accounts; superadmin only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeletedAccount"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/complete-password-reset": {
+      "post": {
+        "operationId": "completeAccountRecovery",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteAccountRecoveryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid, expired, consumed challenge or unacceptable password"
+          },
+          "503": {
+            "description": "Retryable provider failure; account remains restricted"
           }
         }
       }
@@ -2473,6 +2632,101 @@
           "enabled": {
             "type": "boolean",
             "description": "Server-side release availability for the verified Portal account; does not grant access to any system."
+          }
+        }
+      },
+      "AccountRecoveryResult": {
+        "type": "object",
+        "required": [
+          "message",
+          "temporaryPassword",
+          "expiresAt"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "temporaryPassword": {
+            "type": "string",
+            "description": "Shown once to the initiating superadmin. Never log or persist this response."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PasswordResetChallenge": {
+        "type": "object",
+        "required": [
+          "passwordResetRequired",
+          "resetToken",
+          "expiresAt"
+        ],
+        "properties": {
+          "passwordResetRequired": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "resetToken": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CompleteAccountRecoveryInput": {
+        "type": "object",
+        "required": [
+          "resetToken",
+          "newPassword"
+        ],
+        "properties": {
+          "resetToken": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 128
+          }
+        }
+      },
+      "DeletedAccount": {
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "fullName",
+          "role",
+          "deletedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "sysadmin",
+              "superadmin"
+            ]
+          },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       }

@@ -42,6 +42,16 @@ function describe(entry: AuditEntry): Described {
   switch (entry.action) {
     case "user.created":
       return { text: <>created the account for {target}</>, icon: UserPlus, tone: "green", extra: details.email && <Chip className={tones.gray}>{details.email}</Chip> };
+    case "user.reactivated":
+      return { text: <>reactivated the original account for {target}</>, icon: UserPlus, tone: "green", extra: details.email && <Chip className={tones.gray}>{details.email}</Chip> };
+    case "account.password_reset_initiated":
+      return { text: <>initiated a password reset for {target}</>, icon: KeyRound, tone: "amber", extra: details.email && <Chip className={tones.gray}>{details.email}</Chip> };
+    case "account.password_reset_verified":
+      return { text: <>verified a temporary password for {target}</>, icon: KeyRound, tone: "amber" };
+    case "account.password_reset_completed":
+      return { text: <>completed the password reset for {target}</>, icon: KeyRound, tone: "green" };
+    case "account.recovery_failed":
+      return { text: <>could not complete account recovery for {target}</>, icon: KeyRound, tone: "red" };
     case "user.deleted":
       return { text: <>deleted the account for {target}</>, icon: Trash2, tone: "red", extra: details.email && <Chip className={tones.gray}>{details.email}</Chip> };
     case "user.role_changed":

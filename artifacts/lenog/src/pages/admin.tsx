@@ -12,7 +12,9 @@ import {
   useListResetRequests,
   getListResetRequestsQueryKey,
   useCreateUser,
-  useResolveResetRequest,
+  resolveResetRequest,
+  type AccountRecoveryResult,
+  getListDeletedUsersQueryKey,
   useSetUserRole,
   useDeleteUser,
   getListAuditLogQueryKey,
@@ -37,8 +39,9 @@ import { SystemsAdmin } from "@/components/systems-admin";
 import { ImportUsers } from "@/components/import-users";
 import { AccessRequestsAdmin } from "@/components/access-requests-admin";
 import { LoginTracker } from "@/components/login-tracker";
+import { AdminRecoveryDialog, DeletedAccounts, TemporaryPasswordDialog, type RecoveryTarget } from "@/components/account-recovery";
 import { ActivityLog } from "@/components/activity-log";
-import { Check, ChevronDown, House, Megaphone, Trash2 } from "lucide-react";
+import { Check, ChevronDown, House, Megaphone, Trash2, KeyRound } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { roleLabel, roleLabels, type Role } from "@/lib/roles";
 import { AnimatePresence, motion } from "framer-motion";
@@ -74,7 +77,9 @@ export default function Admin() {
     id: number | null; 
     status: "resolved" | "rejected" | null; 
   }>({ isOpen: false, id: null, status: null });
-  const [resetPasswordInput, setResetPasswordInput] = useState("");
+  const [resolvingReset, setResolvingReset] = useState(false);
+  const [temporaryRecovery, setTemporaryRecovery] = useState<AccountRecoveryResult | null>(null);
+  const [recoveryTarget, setRecoveryTarget] = useState<RecoveryTarget | null>(null);
   const [identityVerified, setIdentityVerified] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Profile | null>(null);
   const [roleChange, setRoleChange] = useState<{ user: Profile; role: Role } | null>(null);
@@ -108,7 +113,6 @@ export default function Admin() {
   const pendingAccess = accessRequests.filter(r => r.status === "pending").length;
 
   const createUser = useCreateUser();
-  const resolveReset = useResolveResetRequest();
   const setUserRole = useSetUserRole();
   const deleteUser = useDeleteUser();
   const superadminCount = users.filter(user => user.role === "superadmin").length;
@@ -118,7 +122,7 @@ export default function Admin() {
     deleteUser.mutate({ id: target.id }, {
       onSuccess: result => {
         queryClient.setQueryData<Profile[]>(getListUsersQueryKey(), current => current?.filter(user => user.id !== target.id));
-        for (const queryKey of [getListUsersQueryKey(), getListAuditLogQueryKey(), getListPresenceQueryKey(), getListManagedSystemsQueryKey()]) {
+        for (const queryKey of [getListUsersQueryKey(), getListAuditLogQueryKey(), getListPresenceQueryKey(), getListManagedSystemsQueryKey(), getListDeletedUsersQueryKey()]) {
           queryClient.invalidateQueries({ queryKey });
         }
         setDeleteTarget(null);
@@ -141,43 +145,31 @@ export default function Admin() {
         queryClient.invalidateQueries({ queryKey: getListUsersQueryKey() });
       },
       onError: (err: any) => {
-        toast({ title: "Creation failed", description: err.message, variant: "destructive" });
+        if (err.data?.code === "account_deleted" && err.data.account) {
+          setRecoveryTarget({ user: err.data.account, mode: "reactivate" });
+          toast({ title: "Reactivate the original account", description: "This email belongs to a deleted account. Its original identity and permissions can be restored." });
+        } else toast({ title: "Creation failed", description: err.message, variant: "destructive" });
       }
     });
   };
 
   const promptResolve = (id: number, status: "resolved" | "rejected") => {
     setResolveDialogState({ isOpen: true, id, status });
-    setResetPasswordInput("");
     setIdentityVerified(false);
   };
 
-  const handleConfirmResolve = () => {
-    if (!resolveDialogState.id || !resolveDialogState.status) return;
-    
-    if (resolveDialogState.status === "resolved") {
-      if (resetPasswordInput.length < 12) {
-        toast({ title: "Failed", description: "Password must be at least 12 chars", variant: "destructive" });
-        return;
-      }
-    }
-
-    resolveReset.mutate({
-      id: resolveDialogState.id,
-      data: { 
-        status: resolveDialogState.status, 
-        password: resolveDialogState.status === "resolved" ? resetPasswordInput : undefined 
-      }
-    }, {
-      onSuccess: () => {
-        toast({ title: `Request ${resolveDialogState.status}` });
-        queryClient.invalidateQueries({ queryKey: getListResetRequestsQueryKey() });
-        setResolveDialogState({ isOpen: false, id: null, status: null });
-      },
-      onError: (err: any) => {
-        toast({ title: "Failed", description: err.message, variant: "destructive" });
-      }
-    });
+  const handleConfirmResolve = async () => {
+    if (!resolveDialogState.id || !resolveDialogState.status || !identityVerified || resolvingReset) return;
+    setResolvingReset(true);
+    try {
+      const result = await resolveResetRequest(resolveDialogState.id, { status: resolveDialogState.status }, { cache: "no-store" });
+      if ("temporaryPassword" in result) setTemporaryRecovery(result);
+      toast({ title: `Request ${resolveDialogState.status}` });
+      void queryClient.invalidateQueries({ queryKey: getListResetRequestsQueryKey() });
+      void queryClient.invalidateQueries({ queryKey: getListAuditLogQueryKey() });
+      setResolveDialogState({ isOpen: false, id: null, status: null });
+    } catch (err: any) { toast({ title: "Failed", description: err.message, variant: "destructive" }); }
+    finally { setResolvingReset(false); }
   };
 
   const changingOwnRole = roleChange?.user.id === profile?.id;
@@ -369,6 +361,7 @@ export default function Admin() {
                                   ))}
                                 </DropdownMenuContent>
                               </DropdownMenu>
+                              {profile?.role === "superadmin" && <Button size="sm" variant="outline" aria-label={`Reset password for ${user.fullName}`} onClick={() => setRecoveryTarget({ user, mode: "reset" })}><KeyRound className="h-3.5 w-3.5" />Reset password</Button>}
                               {profile?.role === "superadmin" && (
                                 <Button
                                   size="sm"
@@ -392,6 +385,7 @@ export default function Admin() {
                       )}
                     </TableBody>
                   </Table>
+                  {profile?.role === "superadmin" && <DeletedAccounts onReactivate={user => setRecoveryTarget({ user, mode: "reactivate" })} />}
                 </CardContent>
               </Card>
             </div>
@@ -438,7 +432,7 @@ export default function Admin() {
                               variant="outline"
                               className="text-red-600 border-red-200 hover:bg-red-50"
                               onClick={() => promptResolve(req.id, "rejected")}
-                              disabled={resolveReset.isPending}
+                              disabled={resolvingReset}
                             >
                               Reject
                             </Button>
@@ -446,7 +440,7 @@ export default function Admin() {
                               size="sm"
                               className="bg-[#0D7259] text-white hover:bg-[#0A5C48]"
                               onClick={() => promptResolve(req.id, "resolved")}
-                              disabled={resolveReset.isPending}
+                              disabled={resolvingReset}
                             >
                               Resolve
                             </Button>
@@ -482,20 +476,7 @@ export default function Admin() {
             </DialogDescription>
           </DialogHeader>
 
-          {resolveDialogState.status === "resolved" && (
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="new-password">New Password (min 12 characters)</Label>
-                <Input 
-                  id="new-password"
-                  type="password" 
-                  value={resetPasswordInput}
-                  onChange={(e) => setResetPasswordInput(e.target.value)}
-                  placeholder="Enter new password"
-                />
-              </div>
-            </div>
-          )}
+          {resolveDialogState.status === "resolved" && <p className="py-4 text-sm">A single-use temporary password will be generated. The employee must choose a new password before portal access is restored.</p>}
 
           <div className="flex items-start space-x-2 py-4">
             <Checkbox 
@@ -516,14 +497,17 @@ export default function Admin() {
             </Button>
             <Button 
               onClick={handleConfirmResolve}
-              disabled={!identityVerified || resolveReset.isPending || (resolveDialogState.status === "resolved" && resetPasswordInput.length < 12)}
+              disabled={!identityVerified || resolvingReset}
               className={resolveDialogState.status === "resolved" ? "bg-[#0D7259] text-white hover:bg-[#0A5C48]" : "bg-red-600 text-white hover:bg-red-700"}
             >
-              {resolveReset.isPending ? "Processing..." : "Confirm"}
+              {resolvingReset ? "Processing..." : "Confirm"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {recoveryTarget && <AdminRecoveryDialog key={`${recoveryTarget.mode}:${recoveryTarget.user.id}`} target={recoveryTarget} onClose={() => setRecoveryTarget(null)} />}
+      {temporaryRecovery && <TemporaryPasswordDialog result={temporaryRecovery} onClose={() => setTemporaryRecovery(null)} />}
 
       <Dialog open={!!deleteTarget} onOpenChange={open => { if (!open && !deleteUser.isPending) setDeleteTarget(null); }}>
         <DialogContent>

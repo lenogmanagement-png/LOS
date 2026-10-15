@@ -28,6 +28,8 @@ CLAUDE_CONFIG_DIR = "/home/runner/workspace/.claude-home"
 
 [userenv.development]
 LOS_SWITCH_SYSTEM_ENABLED = "false"
+LOS_ACCOUNT_RECOVERY_INITIATION_ENABLED = "true"
 
 [userenv.production]
 LOS_SWITCH_SYSTEM_ENABLED = "false"
+LOS_ACCOUNT_RECOVERY_INITIATION_ENABLED = "false"

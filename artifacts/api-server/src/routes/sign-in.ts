@@ -1,9 +1,10 @@
 import { Router } from "express";
 import { clerkClient } from "@clerk/express";
 import { rateLimit } from "express-rate-limit";
-import { db, accounts, signInAttempts } from "@workspace/db";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { db, accounts, signInAttempts, signInTickets } from "@workspace/db";
+import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import { SignInWithPasswordBody } from "@workspace/api-zod";
+import { exchangeTemporaryPassword } from "../lib/account-recovery";
 import { writeGuard } from "../middlewares/auth";
 
 const router = Router();
@@ -47,6 +48,12 @@ router.post("/auth/password-sign-in", writeGuard, networkLimiter, async (req, re
   const email = parsed.data.email.trim().toLowerCase();
   if (await isLocked(email)) { res.status(429).json({ error: TOO_MANY }); return; }
 
+  const [localAccount] = await db.select({ id: accounts.id, passwordResetRequired: accounts.passwordResetRequired, authVersion: accounts.authVersion }).from(accounts).where(and(eq(accounts.email, email), isNull(accounts.deletedAt)));
+  if (localAccount?.passwordResetRequired) {
+    const challenge = await exchangeTemporaryPassword(email, parsed.data.password);
+    if (!challenge) { await recordFailure(email); res.status(401).json({ error: "Incorrect or expired temporary password. Ask your superadmin for a new password reset if necessary." }); return; }
+    res.json(challenge); return;
+  }
   const { data: [user] } = await clerkClient.users.getUserList({ emailAddress: [email], limit: 1 });
   const result = !user ? "wrong" : await clerkClient.users.verifyPassword({ userId: user.id, password: parsed.data.password }).then(
     () => "verified" as const,
@@ -66,11 +73,23 @@ router.post("/auth/password-sign-in", writeGuard, networkLimiter, async (req, re
   await db.delete(signInAttempts).where(eq(signInAttempts.email, email));
 
   if (user.banned || user.locked) { res.status(403).json({ error: "This account can't sign in. Contact your superadmin." }); return; }
-  const [account] = await db.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.id, user.id), isNull(accounts.deletedAt)));
-  if (!account) { res.status(403).json({ error: "Your account has not been registered by the superadmin." }); return; }
-
-  const { token } = await clerkClient.signInTokens.createSignInToken({ userId: user.id, expiresInSeconds: 60 });
-  res.json({ ticket: token });
+  const ticket = await db.transaction(async tx => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('lenog:roles'))`);
+    const [account] = await tx.select().from(accounts).where(and(eq(accounts.id, user.id), isNull(accounts.deletedAt)));
+    // A concurrent reset may have changed the password after the check above.
+    if (!account || account.passwordResetRequired || !localAccount || account.authVersion !== localAccount.authVersion) return undefined;
+    const issued = await clerkClient.signInTokens.createSignInToken({ userId: user.id, expiresInSeconds: 60 });
+    try {
+      await tx.delete(signInTickets).where(lt(signInTickets.expiresAt, new Date()));
+      await tx.insert(signInTickets).values({ id: issued.id, accountId: account.id, expiresAt: new Date(Date.now() + 60_000) });
+    } catch (error) {
+      await clerkClient.signInTokens.revokeSignInToken(issued.id).catch(() => undefined);
+      throw error;
+    }
+    return issued.token;
+  });
+  if (!ticket) { res.status(403).json({ error: "Your account is unavailable or its credentials changed. Please sign in again or contact your superadmin." }); return; }
+  res.json({ ticket });
 });
 
 export default router;

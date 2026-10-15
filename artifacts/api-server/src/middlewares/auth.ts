@@ -1,6 +1,6 @@
-import type { RequestHandler } from "express";
+import type { Request, RequestHandler } from "express";
 import { getAuth } from "@clerk/express";
-import { db, accounts } from "@workspace/db";
+import { db, accounts, loginSessions } from "@workspace/db";
 import { recordLoginSession } from "../lib/login-tracking";
 import { eq } from "drizzle-orm";
 
@@ -16,7 +16,9 @@ export const requireAccount: RequestHandler = async (req, res, next) => {
   if (!id) { res.status(401).json({ error: "Please sign in." }); return; }
   const [account] = await db.select().from(accounts).where(eq(accounts.id, id));
   if (!account || account.deletedAt) { res.status(403).json({ error: "Your account has not been registered by the superadmin." }); return; }
+  if (account.passwordResetRequired) { res.status(403).json({ error: "A password reset is required. Sign out and use the temporary password supplied by your superadmin.", code: "password_reset_required" }); return; }
   await recordLoginSession(req, account.id);
+  if (!await isCurrentAccountSession(req, account)) { res.status(401).json({ error: "This session has expired. Please sign in again.", code: "session_expired" }); return; }
   res.locals.account = account;
   next();
 };
@@ -30,3 +32,12 @@ export const requireAdmin: RequestHandler = (_req, res, next) => {
   if (res.locals.account.role !== "superadmin") { res.status(403).json({ error: "Superadmin access required." }); return; }
   next();
 };
+
+// Check original session creation time, not the JWT's periodically refreshed iat.
+export async function isCurrentAccountSession(req: Request, account: typeof accounts.$inferSelect) {
+  if (!account.sessionsInvalidBefore) return true;
+  const { sessionId } = getAuth(req);
+  if (!sessionId) return false;
+  const [session] = await db.select().from(loginSessions).where(eq(loginSessions.sessionId, sessionId));
+  return !!session && session.accountId === account.id && session.signedInAt > account.sessionsInvalidBefore;
+}

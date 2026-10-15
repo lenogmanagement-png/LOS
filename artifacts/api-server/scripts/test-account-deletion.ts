@@ -1,3 +1,4 @@
+process.env.LOS_ACCOUNT_RECOVERY_INITIATION_ENABLED = "true";
 import assert from "node:assert/strict";
 import { after, beforeEach, mock, test } from "node:test";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
@@ -27,7 +28,7 @@ after(async () => {
 });
 await setup.query(`CREATE SCHEMA "${namespace}"`);
 const tables = Object.values(schema).filter((value: any) => value?.[Symbol.for("drizzle:IsDrizzleTable")]).map((table: any) => table[Symbol.for("drizzle:Name")]) as string[];
-assert.equal(tables.length, 13);
+assert.equal(tables.length, 14);
 for (const table of tables) {
   await setup.query(`CREATE TABLE "${namespace}"."${table}" (LIKE public."${table}" INCLUDING ALL)`);
 }

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, Loader2 } from "lucide-react";
-import { useSignInWithPassword } from "@workspace/api-client-react";
+import { signInWithPassword, completeAccountRecovery, type PasswordResetChallenge } from "@workspace/api-client-react";
 
 import { AuthShell } from "@/components/auth-shell";
 import { Button } from "@/components/ui/button";
@@ -31,13 +31,13 @@ export default function Login() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
-  const passwordSignIn = useSignInWithPassword();
+  const [resetChallenge, setResetChallenge] = useState<PasswordResetChallenge | null>(null);
 
   useEffect(() => {
-    if (isSignedIn) {
+    if (isSignedIn && !resetChallenge) {
       setLocation(redirectTarget());
     }
-  }, [isSignedIn, setLocation]);
+  }, [isSignedIn, resetChallenge, setLocation]);
 
   const form = useForm<z.infer<typeof signInSchema>>({
     resolver: zodResolver(signInSchema),
@@ -50,7 +50,10 @@ export default function Login() {
     setIsLoading(true);
 
     try {
-      const { ticket } = await passwordSignIn.mutateAsync({ data: { email: values.email, password: values.password } });
+      const result = await signInWithPassword({ email: values.email, password: values.password }, { cache: "no-store" });
+      form.setValue("password", "");
+      if ("passwordResetRequired" in result) { setResetChallenge(result); return; }
+      const { ticket } = result;
       const { error } = await signIn.ticket({ ticket });
       if (error) throw new Error(error.longMessage || error.message);
       if (signIn.status !== "complete") throw new Error("Sign-in could not be completed. Please try again or contact your superadmin.");
@@ -71,6 +74,8 @@ export default function Login() {
   };
 
   const busy = isLoading || fetchStatus === "fetching";
+
+  if (resetChallenge) return <CompletePasswordResetForm challenge={resetChallenge} onDone={() => setResetChallenge(null)} />;
 
   return (
     <AuthShell title="Welcome back" subtitle="Sign in with your work email to continue.">
@@ -120,4 +125,33 @@ export default function Login() {
       </Form>
     </AuthShell>
   );
+}
+
+const resetPasswordSchema = z.object({
+  newPassword: z.string().min(12, "Use at least 12 characters").max(128, "Use at most 128 characters"),
+  confirmPassword: z.string(),
+}).refine(values => values.newPassword === values.confirmPassword, { message: "Passwords don't match", path: ["confirmPassword"] });
+
+function CompletePasswordResetForm({ challenge, onDone }: { challenge: PasswordResetChallenge; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const { toast } = useToast();
+  const form = useForm<z.infer<typeof resetPasswordSchema>>({ resolver: zodResolver(resetPasswordSchema), defaultValues: { newPassword: "", confirmPassword: "" } });
+  const submit = async (values: z.infer<typeof resetPasswordSchema>) => {
+    setBusy(true);
+    try {
+      const result = await completeAccountRecovery({ resetToken: challenge.resetToken, newPassword: values.newPassword }, { cache: "no-store" });
+      form.reset();
+      toast({ title: "Password changed", description: result.message });
+      onDone();
+    } catch (error: any) { form.reset(); toast({ title: "Password reset failed", description: error.message, variant: "destructive" }); }
+    finally { setBusy(false); }
+  };
+  return <AuthShell title="Choose your new password" subtitle="Your temporary password has been used. Choose a new password before accessing LENOG.">
+    <p className="mb-4 text-sm text-muted-foreground">Complete this step before {new Date(challenge.expiresAt).toLocaleTimeString()}. Closing this form requires a new temporary password from your superadmin.</p>
+    <Form {...form}><form onSubmit={form.handleSubmit(submit)} className="space-y-4">
+      {([['newPassword', 'New password'], ['confirmPassword', 'Confirm new password']] as const).map(([name, label]) => <FormField key={name} control={form.control} name={name} render={({ field }) => <FormItem><FormLabel>{label}</FormLabel><FormControl><Input type="password" autoComplete="new-password" {...field} /></FormControl><FormMessage /></FormItem>} />)}
+      <Button type="submit" disabled={busy} className="w-full">{busy ? "Saving..." : "Set new password"}</Button>
+      <Button type="button" variant="outline" disabled={busy} className="w-full" onClick={onDone}>Cancel reset</Button>
+    </form></Form>
+  </AuthShell>;
 }

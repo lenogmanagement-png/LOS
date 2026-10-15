@@ -20,7 +20,7 @@ const callback = "https://ticketing.example.invalid/api/auth/sso/callback";
 const { privateKey, publicKey } = await generateKeyPair("ES256", { extractable: true });
 const publicJwk = { ...await exportJWK(publicKey), kid: "release-fixture", alg: "ES256", use: "sig" };
 const records: Record<string, Record<string, unknown>[]> = {
-  accounts: ["alice", "bob", "root"].map(id => ({ id, email: `${id}@example.invalid`, full_name: id, role: id === "root" ? "superadmin" : "user", created_at: new Date().toISOString() })),
+  accounts: ["alice", "bob", "root"].map(id => ({ id, email: `${id}@example.invalid`, full_name: id, role: id === "root" ? "superadmin" : "user", created_at: new Date().toISOString(), password_reset_required: false, auth_version: 0 })),
   systems: [
     { id: 41, client_id: "sys_ticketing_fixture", client_secret_hash: hash(secret), name: "Ticketing", launch_url: "https://ticketing.example.invalid/api/auth/sso/start", redirect_uris: [callback], description: "", details: "", modules: [], created_at: new Date().toISOString() },
     { id: 52, client_id: "sys_hrms_fixture", client_secret_hash: hash("different-fixture-secret"), name: "HRMS", launch_url: "https://hrms.example.invalid/api/auth/sso/start", redirect_uris: ["https://hrms.example.invalid/api/auth/sso/callback"], description: "", details: "", modules: [], created_at: new Date().toISOString() },

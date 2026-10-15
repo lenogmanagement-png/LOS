@@ -19,5 +19,5 @@ export async function verifyUserinfoAccessToken(
       typeof payload.scope !== "string") {
     throw new Error("Invalid access token claims");
   }
-  return { accountId: payload.sub, clientId: payload.client_id, scope: payload.scope };
+  return { accountId: payload.sub, clientId: payload.client_id, scope: payload.scope, authVersion: payload.auth_version };
 }

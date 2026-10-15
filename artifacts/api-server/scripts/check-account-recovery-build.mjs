@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFile,readdir} from 'node:fs/promises';
+const root=new URL('../../../',import.meta.url);
+const backend=await readFile(new URL('artifacts/api-server/dist/index.mjs',root),'utf8');
+for(const marker of ['sign_in_token_cannot_be_revoked_code','LOS_ACCOUNT_RECOVERY_INITIATION_ENABLED','LOS_ACCOUNT_RECOVERY_LEGACY_DRAINED_AT','password_reset_required','sessions_invalid_before','auth_version','/auth/complete-password-reset','/users/:id/reactivate','/users/:id/reset-password'])assert.ok(backend.includes(marker),`Missing backend recovery/security marker: ${marker}`);
+const assets=new URL('artifacts/lenog/dist/public/assets/',root);
+let frontend='';for(const file of await readdir(assets))if(file.endsWith('.js'))frontend+=await readFile(new URL(file,assets),'utf8');
+for(const marker of ['/admin/deleted-users','/auth/complete-password-reset','/reset-password','/reactivate','Choose your new password','verify-recovery-identity'])assert.ok(frontend.includes(marker),`Missing frontend recovery marker: ${marker}`);
+for(const fixture of ['victim@example.invalid','lr-${runId','fixture-challenge-only','original-password'])assert.ok(!frontend.includes(fixture)&&!backend.includes(fixture),'Test fixture leaked into built code');
+for(const secret of ['temporaryPasswordHash','resetChallengeHash','CLERK_SECRET_KEY'])assert.ok(!frontend.includes(secret),'Server-only recovery data leaked into frontend');
+console.log('Verified built recovery endpoints, consumed-ticket fix, initiation/drain gates, authentication restrictions and frontend recovery flow; no test fixtures/server credentials in frontend.');

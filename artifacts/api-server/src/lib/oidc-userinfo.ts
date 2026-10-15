@@ -6,7 +6,7 @@ import { canUseSwitchSystem } from "./switch-system-rollout";
 
 type Account = typeof accounts.$inferSelect;
 type Dependencies = {
-  verifyToken: (token: string) => Promise<{ accountId: string; clientId: string; scope: string }>;
+  verifyToken: (token: string) => Promise<{ accountId: string; clientId: string; scope: string; authVersion?: unknown }>;
   loadClient: (clientId: string) => Promise<{ id: number } | undefined>;
   loadGrantedAccount: (accountId: string, systemId: number) => Promise<Account | undefined>;
   userClaims: (account: Account, scope: string) => object;
@@ -23,7 +23,7 @@ export function createUserinfoHandler(deps: Dependencies): RequestHandler {
       const token = await deps.verifyToken(header.slice(7));
       const system = await deps.loadClient(token.clientId);
       const account = system && await deps.loadGrantedAccount(token.accountId, system.id);
-      if (!account) throw new Error("Access removed");
+      if (!account || account.deletedAt || account.passwordResetRequired || (token.authVersion ?? 0) !== (account.authVersion ?? 0)) throw new Error("Access removed");
       const navigation = token.scope.split(" ").includes(SYSTEM_NAVIGATION_SCOPE) && canUseSwitchSystem(account)
         ? { authorized_systems: safeNavigationSystems(await deps.loadSystems(account.id)), current_system_id: system.id }
         : {};

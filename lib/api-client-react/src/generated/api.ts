@@ -23,6 +23,7 @@ import type {
   AccessRequestInput,
   AccessRequestResolution,
   AccountInput,
+  AccountRecoveryResult,
   AccountSystem,
   Announcement,
   AnnouncementInput,
@@ -32,7 +33,9 @@ import type {
   AuthorizationResult,
   ChangePasswordInput,
   ClientSecret,
+  CompleteAccountRecoveryInput,
   CreatedSystem,
+  DeletedAccount,
   HealthStatus,
   ImportUsersInput,
   ImportUsersResult,
@@ -47,6 +50,7 @@ import type {
   NavigationSystem,
   OidcConfiguration,
   OidcUserinfo,
+  PasswordResetChallenge,
   PasswordSignInInput,
   PresenceEntry,
   Profile,
@@ -1020,7 +1024,7 @@ export const getSignInWithPasswordUrl = () => {
   return `/api/auth/password-sign-in`
 }
 
-export const signInWithPassword = async (passwordSignInInput: PasswordSignInInput, options?: Parameters<typeof customFetch>[1]): Promise<SignInTicket> => {
+export const signInWithPassword = async (passwordSignInInput: PasswordSignInInput, options?: Parameters<typeof customFetch>[1]): Promise<SignInTicket | PasswordResetChallenge> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -1036,7 +1040,7 @@ export const signInWithPassword = async (passwordSignInInput: PasswordSignInInpu
     }
     return headers;
   };
-return customFetch<SignInTicket>(getSignInWithPasswordUrl(),
+return customFetch<SignInTicket | PasswordResetChallenge>(getSignInWithPasswordUrl(),
   {
     ...options,
     method: 'POST',
@@ -1935,7 +1939,7 @@ export const getResolveResetRequestUrl = (id: number,) => {
 }
 
 export const resolveResetRequest = async (id: number,
-    resetResolution: ResetResolution, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+    resetResolution: ResetResolution, options?: Parameters<typeof customFetch>[1]): Promise<Message | AccountRecoveryResult> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -1951,7 +1955,7 @@ export const resolveResetRequest = async (id: number,
     }
     return headers;
   };
-return customFetch<Message>(getResolveResetRequestUrl(id),
+return customFetch<Message | AccountRecoveryResult>(getResolveResetRequestUrl(id),
   {
     ...options,
     method: 'PATCH',
@@ -3357,4 +3361,305 @@ export const useDeleteUser = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getDeleteUserMutationOptions(options));
+    }
+
+export const getAdminResetPasswordUrl = (id: string,) => {
+
+
+
+
+  return `/api/users/${id}/reset-password`
+}
+
+/**
+ * @summary Superadmin only. Preserve identity and history; require a new password before access.
+ */
+export const adminResetPassword = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<AccountRecoveryResult> => {
+
+  return customFetch<AccountRecoveryResult>(getAdminResetPasswordUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminResetPasswordMutationKey = () => ['adminResetPassword'] as const;
+
+export const getAdminResetPasswordMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminResetPassword>>, TError,AdminResetPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminResetPassword>>, TError,AdminResetPasswordMutationVariables, TContext> => {
+
+const mutationKey = getAdminResetPasswordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminResetPassword>>, AdminResetPasswordMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  adminResetPassword(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminResetPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof adminResetPassword>>>
+
+    export type AdminResetPasswordMutationError = ErrorType<void>
+    export type AdminResetPasswordMutationVariables = {id: string}
+
+    /**
+ * @summary Superadmin only. Preserve identity and history; require a new password before access.
+ */
+export const useAdminResetPassword = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminResetPassword>>, TError,AdminResetPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminResetPassword>>,
+        TError,
+        AdminResetPasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAdminResetPasswordMutationOptions(options));
+    }
+
+export const getReactivateUserUrl = (id: string,) => {
+
+
+
+
+  return `/api/users/${id}/reactivate`
+}
+
+/**
+ * @summary Superadmin only. Preserve identity and history; require a new password before access.
+ */
+export const reactivateUser = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<AccountRecoveryResult> => {
+
+  return customFetch<AccountRecoveryResult>(getReactivateUserUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getReactivateUserMutationKey = () => ['reactivateUser'] as const;
+
+export const getReactivateUserMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reactivateUser>>, TError,ReactivateUserMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reactivateUser>>, TError,ReactivateUserMutationVariables, TContext> => {
+
+const mutationKey = getReactivateUserMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reactivateUser>>, ReactivateUserMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  reactivateUser(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReactivateUserMutationResult = NonNullable<Awaited<ReturnType<typeof reactivateUser>>>
+
+    export type ReactivateUserMutationError = ErrorType<void>
+    export type ReactivateUserMutationVariables = {id: string}
+
+    /**
+ * @summary Superadmin only. Preserve identity and history; require a new password before access.
+ */
+export const useReactivateUser = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reactivateUser>>, TError,ReactivateUserMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reactivateUser>>,
+        TError,
+        ReactivateUserMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReactivateUserMutationOptions(options));
+    }
+
+export const getListDeletedUsersUrl = () => {
+
+
+
+
+  return `/api/admin/deleted-users`
+}
+
+export const listDeletedUsers = async ( options?: Parameters<typeof customFetch>[1]): Promise<DeletedAccount[]> => {
+
+  return customFetch<DeletedAccount[]>(getListDeletedUsersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDeletedUsersQueryKey = () => {
+    return [
+    `/api/admin/deleted-users`
+    ] as const;
+    }
+
+
+export const getListDeletedUsersQueryOptions = <TData = Awaited<ReturnType<typeof listDeletedUsers>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDeletedUsers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDeletedUsersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDeletedUsers>>> = ({ signal }) => listDeletedUsers({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDeletedUsers>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListDeletedUsersQueryResult = NonNullable<Awaited<ReturnType<typeof listDeletedUsers>>>
+export type ListDeletedUsersQueryError = ErrorType<unknown>
+
+
+
+export function useListDeletedUsers<TData = Awaited<ReturnType<typeof listDeletedUsers>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDeletedUsers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListDeletedUsersQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCompleteAccountRecoveryUrl = () => {
+
+
+
+
+  return `/api/auth/complete-password-reset`
+}
+
+export const completeAccountRecovery = async (completeAccountRecoveryInput: CompleteAccountRecoveryInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Message>(getCompleteAccountRecoveryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(completeAccountRecoveryInput)
+  }
+);}
+
+
+
+
+
+export const getCompleteAccountRecoveryMutationKey = () => ['completeAccountRecovery'] as const;
+
+export const getCompleteAccountRecoveryMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeAccountRecovery>>, TError,CompleteAccountRecoveryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeAccountRecovery>>, TError,CompleteAccountRecoveryMutationVariables, TContext> => {
+
+const mutationKey = getCompleteAccountRecoveryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeAccountRecovery>>, CompleteAccountRecoveryMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  completeAccountRecovery(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteAccountRecoveryMutationResult = NonNullable<Awaited<ReturnType<typeof completeAccountRecovery>>>
+    export type CompleteAccountRecoveryMutationBody = BodyType<CompleteAccountRecoveryInput>
+    export type CompleteAccountRecoveryMutationError = ErrorType<void>
+    export type CompleteAccountRecoveryMutationVariables = {data: BodyType<CompleteAccountRecoveryInput>}
+
+    export const useCompleteAccountRecovery = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeAccountRecovery>>, TError,CompleteAccountRecoveryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof completeAccountRecovery>>,
+        TError,
+        CompleteAccountRecoveryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompleteAccountRecoveryMutationOptions(options));
     }
