@@ -82,7 +82,7 @@ export default function Admin() {
   const [recoveryTarget, setRecoveryTarget] = useState<RecoveryTarget | null>(null);
   const [identityVerified, setIdentityVerified] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Profile | null>(null);
-  const [roleChange, setRoleChange] = useState<{ user: Profile; role: Role } | null>(null);
+  const [roleChange, setRoleChange] = useState<{ user: Profile; role: Role; announcer?: boolean } | null>(null);
   
   const { data: profile, isLoading: profileLoading, isError } = useGetProfile({
     query: { queryKey: getGetProfileQueryKey(), retry: false }
@@ -175,28 +175,29 @@ export default function Admin() {
   const changingOwnRole = roleChange?.user.id === profile?.id;
   const roleChangeText = (() => {
     if (!roleChange) return "";
-    const { user, role } = roleChange;
+    const { user, role, announcer } = roleChange;
+    if (announcer !== undefined) return `${announcer ? "Grant" : "Remove"} Announcer privileges. This controls announcement management only. Their primary role, authentication and connected-system permissions stay the same.${user.role === "superadmin" || user.role === "sysadmin" ? ` Their ${roleLabel(user.role)} role continues to allow announcement management.` : ""}`;
     const losesPortal = user.role === "superadmin";
     if (role === "superadmin") return "They will get full access to the Superadmin Portal: creating users, resetting passwords, managing systems and access, importing users, changing roles, and managing announcements.";
     const loss = changingOwnRole && losesPortal
       ? "You will lose access to the Superadmin Portal immediately. Another superadmin will have to restore it. "
       : losesPortal ? "They will lose access to the Superadmin Portal. " : "";
     if (role === "sysadmin") return `${loss}They will be able to post, edit and remove the announcements on everyone's home page.`;
-    return `${loss}${user.role === "sysadmin" ? "They will no longer be able to manage announcements. " : ""}Their Lenog account and system access stay the same.`;
+    return `${loss}${user.role === "sysadmin" && !user.announcer ? "They will no longer be able to manage announcements. " : ""}${user.announcer ? "Their Announcer privileges remain enabled. " : ""}Their Lenog account and system access stay the same.`;
   })();
 
   const confirmRoleChange = () => {
     if (!roleChange) return;
-    setUserRole.mutate({ id: roleChange.user.id, data: { role: roleChange.role } }, {
+    setUserRole.mutate({ id: roleChange.user.id, data: roleChange.announcer !== undefined ? { announcer: roleChange.announcer } : { role: roleChange.role } }, {
       onSuccess: user => {
-        toast({ title: `${user.fullName} is now ${user.role === "user" ? "a user" : `a ${roleLabel(user.role)}`}` });
+        toast({ title: `Permissions updated for ${user.fullName}` });
         setRoleChange(null);
         queryClient.invalidateQueries({ queryKey: getListUsersQueryKey() });
         // Demoting yourself removes portal access; refreshing the profile sends you home.
         if (changingOwnRole) queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
       },
       onError: (err: any) => {
-        toast({ title: "Could not change role", description: err.message, variant: "destructive" });
+        toast({ title: roleChange.announcer !== undefined ? "Could not update Announcer permission" : "Could not change role", description: err.message, variant: "destructive" });
       }
     });
   };
@@ -323,7 +324,8 @@ export default function Admin() {
                       <TableRow>
                         <TableHead>Email</TableHead>
                         <TableHead>Name</TableHead>
-                        <TableHead>Role</TableHead>
+                        <TableHead>Primary role</TableHead>
+                        <TableHead>Additional permissions</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -334,6 +336,20 @@ export default function Admin() {
                           <TableCell>{user.fullName}</TableCell>
                           <TableCell>
                             <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${roleBadges[user.role]}`}>{roleLabel(user.role)}</span>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <Checkbox
+                                id={`announcer-${user.id}`}
+                                aria-label={`Announcer permission for ${user.fullName}`}
+                                aria-describedby={`announcer-hint-${user.id}`}
+                                checked={user.announcer === true}
+                                disabled={setUserRole.isPending}
+                                onCheckedChange={checked => setRoleChange({ user, role: user.role, announcer: checked === true })}
+                              />
+                              <label htmlFor={`announcer-${user.id}`} className="text-sm font-medium">Announcer</label>
+                            </div>
+                            <p id={`announcer-hint-${user.id}`} className="mt-1 text-xs text-muted-foreground">Manage announcements only</p>
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex justify-end gap-2">
@@ -380,7 +396,7 @@ export default function Admin() {
                       ))}
                       {users.length === 0 && (
                         <TableRow>
-                          <TableCell colSpan={4} className="text-center text-muted-foreground">No users found</TableCell>
+                          <TableCell colSpan={5} className="text-center text-muted-foreground">No users found</TableCell>
                         </TableRow>
                       )}
                     </TableBody>
@@ -534,7 +550,9 @@ export default function Admin() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {roleChange?.role === "user"
+              {roleChange?.announcer !== undefined
+                ? `${roleChange.announcer ? "Grant" : "Remove"} Announcer privileges for ${roleChange.user.fullName}?`
+                : roleChange?.role === "user"
                 ? `Make ${roleChange.user.fullName} a regular user?`
                 : `Make ${roleChange?.user.fullName} a ${roleChange ? roleLabel(roleChange.role) : ""}?`}
             </DialogTitle>
@@ -545,7 +563,7 @@ export default function Admin() {
             <Button
               onClick={confirmRoleChange}
               disabled={setUserRole.isPending}
-              className={roleChange && roleChange.user.role === "superadmin"
+              className={roleChange && roleChange.announcer === undefined && roleChange.user.role === "superadmin"
                 ? "bg-red-600 text-white hover:bg-red-700"
                 : "bg-[#0D7259] text-white hover:bg-[#0A5C48]"}
             >

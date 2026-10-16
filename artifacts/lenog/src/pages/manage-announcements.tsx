@@ -72,7 +72,7 @@ export default function ManageAnnouncements() {
       description="Create the slides everyone sees at the top of their home page. Each slide opens its full announcement."
       wide
     >
-      {profile => canManageAnnouncements(profile.role) ? <AnnouncementManager /> : <NoPermission />}
+      {profile => canManageAnnouncements(profile) ? <AnnouncementManager /> : <NoPermission />}
     </AccountLayout>
   );
 }
@@ -83,7 +83,7 @@ function NoPermission() {
       <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
         <ShieldAlert className="h-8 w-8 text-gray-300" />
         <p className="font-medium text-gray-900">You can't manage announcements</p>
-        <p className="max-w-sm text-sm text-gray-500">Only System Admins and superadmins can. Ask a superadmin if you need this role.</p>
+        <p className="max-w-sm text-sm text-gray-500">Announcers, System Admins and superadmins can manage announcements. Ask a superadmin for Announcer privileges.</p>
       </CardContent>
     </Card>
   );
@@ -93,7 +93,7 @@ function AnnouncementManager() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data: items = [], isLoading } = useListManagedAnnouncements({
-    query: { queryKey: getListManagedAnnouncementsQueryKey() },
+    query: { queryKey: getListManagedAnnouncementsQueryKey(), refetchInterval: 15_000 },
   });
   const reorder = useReorderAnnouncements();
   const remove = useDeleteAnnouncement();

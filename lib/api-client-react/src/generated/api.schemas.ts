@@ -22,6 +22,8 @@ export interface Profile {
   email: string;
   fullName: string;
   role: ProfileRole;
+  /** Additional announcement-management permission; does not change the primary role. */
+  announcer?: boolean;
 }
 
 export interface AccountInput {
@@ -267,7 +269,8 @@ export const RoleInputRole = {
 } as const;
 
 export interface RoleInput {
-  role: RoleInputRole;
+  role?: RoleInputRole;
+  announcer?: boolean;
 }
 
 export interface PasswordSignInInput {

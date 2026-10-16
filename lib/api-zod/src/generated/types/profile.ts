@@ -11,4 +11,6 @@ export interface Profile {
   email: string;
   fullName: string;
   role: ProfileRole;
+  /** Additional announcement-management permission; does not change the primary role. */
+  announcer?: boolean;
 }

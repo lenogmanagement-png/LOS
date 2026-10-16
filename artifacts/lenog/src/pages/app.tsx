@@ -46,6 +46,7 @@ export default function App() {
     query: {
       queryKey: getGetProfileQueryKey(),
       enabled: !!isSignedIn,
+      refetchInterval: 15_000,
       retry: false, // Don't retry on 403
     }
   });
@@ -58,9 +59,9 @@ export default function App() {
   const ordered = [...systems].sort((a, b) => Number(b.hasAccess) - Number(a.hasAccess));
   const openable = systems.filter(system => system.hasAccess).length;
   const { data: announcements = [], isLoading: announcementsLoading } = useListAnnouncements({
-    query: { queryKey: getListAnnouncementsQueryKey(), enabled: !!profile, refetchInterval: 5 * 60_000 }
+    query: { queryKey: getListAnnouncementsQueryKey(), enabled: !!profile, refetchInterval: 15_000, refetchOnWindowFocus: "always" }
   });
-  const canManage = canManageAnnouncements(profile?.role);
+  const canManage = canManageAnnouncements(profile);
 
   const handleLogout = async () => {
     queryClient.clear();

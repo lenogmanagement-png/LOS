@@ -1,0 +1,3 @@
+BEGIN;
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS announcer boolean NOT NULL DEFAULT false;
+COMMIT;

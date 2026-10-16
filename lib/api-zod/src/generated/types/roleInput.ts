@@ -7,5 +7,6 @@
 import type { RoleInputRole } from './roleInputRole';
 
 export interface RoleInput {
-  role: RoleInputRole;
+  role?: RoleInputRole;
+  announcer?: boolean;
 }

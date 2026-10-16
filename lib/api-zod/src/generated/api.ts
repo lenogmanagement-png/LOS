@@ -16,7 +16,8 @@ export const GetProfileResponse = zod.object({
   "id": zod.string(),
   "email": zod.string(),
   "fullName": zod.string(),
-  "role": zod.enum(['user', 'sysadmin', 'superadmin'])
+  "role": zod.enum(['user', 'sysadmin', 'superadmin']),
+  "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.')
 })
 
 
@@ -24,7 +25,8 @@ export const ListUsersResponseItem = zod.object({
   "id": zod.string(),
   "email": zod.string(),
   "fullName": zod.string(),
-  "role": zod.enum(['user', 'sysadmin', 'superadmin'])
+  "role": zod.enum(['user', 'sysadmin', 'superadmin']),
+  "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.')
 })
 export const ListUsersResponse = zod.array(ListUsersResponseItem)
 
@@ -47,7 +49,8 @@ export const CreateUserResponse = zod.object({
   "id": zod.string(),
   "email": zod.string(),
   "fullName": zod.string(),
-  "role": zod.enum(['user', 'sysadmin', 'superadmin'])
+  "role": zod.enum(['user', 'sysadmin', 'superadmin']),
+  "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.')
 })
 
 
@@ -139,14 +142,16 @@ export const SetUserRoleParams = zod.object({
 })
 
 export const SetUserRoleBody = zod.object({
-  "role": zod.enum(['user', 'sysadmin', 'superadmin'])
+  "role": zod.enum(['user', 'sysadmin', 'superadmin']).optional(),
+  "announcer": zod.boolean().optional()
 })
 
 export const SetUserRoleResponse = zod.object({
   "id": zod.string(),
   "email": zod.string(),
   "fullName": zod.string(),
-  "role": zod.enum(['user', 'sysadmin', 'superadmin'])
+  "role": zod.enum(['user', 'sysadmin', 'superadmin']),
+  "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.')
 })
 
 

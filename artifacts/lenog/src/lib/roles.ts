@@ -8,5 +8,6 @@ export const roleLabels: Record<Role, string> = {
 
 export const roleLabel = (role: string) => roleLabels[role as Role] ?? role;
 
-// Must match canManageAnnouncements in artifacts/api-server/src/middlewares/auth.ts
-export const canManageAnnouncements = (role?: string) => role === "superadmin" || role === "sysadmin";
+// Existing administrator access is retained; Announcer is an additive permission.
+export const canManageAnnouncements = (account?: { role: string; announcer?: boolean }) =>
+  !!account && (account.role === "superadmin" || account.role === "sysadmin" || account.announcer === true);

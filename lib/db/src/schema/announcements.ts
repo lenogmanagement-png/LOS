@@ -1,7 +1,7 @@
 import { boolean, integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
 import { bytea } from "./columns";
 
-// Slides in the home page announcement carousel, managed by System Admins and superadmins.
+// Slides in the home page announcement carousel, managed by Announcers, System Admins and superadmins.
 // A slide is shown when visible and inside its optional start/end window, in sortOrder.
 export const announcements = pgTable("announcements", {
   id: serial("id").primaryKey(),

@@ -27,7 +27,7 @@ export function AccountLayout({ title, description, children, eyebrow = "Your ac
   }, [isLoaded, isSignedIn, location, setLocation]);
 
   const { data: profile, isError, error } = useGetProfile({
-    query: { queryKey: getGetProfileQueryKey(), enabled: !!isSignedIn, retry: false }
+    query: { queryKey: getGetProfileQueryKey(), enabled: !!isSignedIn, retry: false, refetchInterval: 15_000 }
   });
 
   const handleLogout = async () => {

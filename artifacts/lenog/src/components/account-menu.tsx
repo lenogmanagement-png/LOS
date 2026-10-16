@@ -59,7 +59,7 @@ export function AccountMenu({ profile }: { profile?: Profile }) {
         <DropdownMenuItem asChild className="cursor-pointer gap-2">
           <Link href="/account/request-access"><AppWindow className="h-4 w-4" />Request access</Link>
         </DropdownMenuItem>
-        {canManageAnnouncements(profile?.role) && (
+        {canManageAnnouncements(profile) && (
           <DropdownMenuItem asChild className="cursor-pointer gap-2">
             <Link href="/manage/announcements"><Megaphone className="h-4 w-4" />Manage announcements</Link>
           </DropdownMenuItem>

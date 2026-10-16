@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { after, beforeEach, mock, test } from "node:test";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { createRequire } from "node:module";
@@ -33,6 +34,8 @@ assert.equal(tables.length, 14);
 for (const table of tables) {
   await setup.query(`CREATE TABLE "${namespace}"."${table}" (LIKE public."${table}" INCLUDING ALL)`);
 }
+// Exercise the new schema in this isolated fixture without migrating shared data.
+await pool.query(await readFile(new URL("../../../lib/db/migrations/20261016_announcer.sql", import.meta.url), "utf8"));
 // LIKE copies serial defaults; replace them before any fixture insert so live sequences are untouched.
 const serials = await setup.query("SELECT table_name,column_name FROM information_schema.columns WHERE table_schema=$1 AND column_default LIKE 'nextval(%'", [namespace]);
 for (const row of serials.rows) {

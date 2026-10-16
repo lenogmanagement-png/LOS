@@ -6,6 +6,8 @@ export const accounts = pgTable("accounts", {
   fullName: text("full_name").notNull(),
   // sysadmin ("System Admin") manages home page announcements; superadmin manages everything.
   role: text("role", { enum: ["user", "sysadmin", "superadmin"] }).notNull().default("user"),
+  // Additive privilege: never replaces primary role or connected-system grants.
+  announcer: boolean("announcer").notNull().default(false),
   historicalLastLoginAt: timestamp("historical_last_login_at", { withTimezone: true }),
   loginHistoryCheckedAt: timestamp("login_history_checked_at", { withTimezone: true }),
   // Tombstones preserve identity, grants and history; deleted accounts cannot authenticate.

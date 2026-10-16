@@ -98,7 +98,7 @@ router.get("/announcements/:id/image", requireAccount, async (req, res) => {
     image: announcements.image, type: announcements.imageType,
     visible: announcements.visible, startsAt: announcements.startsAt, endsAt: announcements.endsAt,
   }).from(announcements).where(eq(announcements.id, id));
-  const allowed = row && (canManageAnnouncements(res.locals.account.role) || statusOf(row, new Date()) === "live");
+  const allowed = row && (canManageAnnouncements(res.locals.account) || statusOf(row, new Date()) === "live");
   if (!allowed || !row.image || !row.type) { res.status(404).json({ error: "This announcement has no image." }); return; }
   res.set({
     "Content-Type": row.type,
@@ -131,10 +131,10 @@ router.post("/manage/announcements", writeGuard, requireAccount, requireAnnounce
       updatedAt: now,
       ...(input.image && { image: input.image.bytes, imageType: input.image.type, imageUpdatedAt: now }),
     }).returning(columns);
+    await audit(res, "announcement.created", { type: "announcement", id: created.id, label: created.title }, {
+      status: statusOf(created, now), ...(input.image && { withImage: true }),
+    }, tx);
     return created;
-  });
-  await audit(res, "announcement.created", { type: "announcement", id: row.id, label: row.title }, {
-    status: statusOf(row, now), ...(input.image && { withImage: true }),
   });
   res.json(toManaged(row, now));
 });
@@ -152,9 +152,9 @@ router.put("/manage/announcements/order", writeGuard, requireAccount, requireAnn
     for (const [index, id] of ids.entries()) {
       await tx.update(announcements).set({ sortOrder: index }).where(eq(announcements.id, id));
     }
+    await audit(res, "announcement.reordered", undefined, { count: ids.length }, tx);
   });
   if (stale) { res.status(409).json({ error: "The announcements changed while you were reordering. Refresh and try again." }); return; }
-  await audit(res, "announcement.reordered", undefined, { count: ids.length });
   const now = new Date();
   const rows = await db.select(columns).from(announcements).orderBy(asc(announcements.sortOrder), desc(announcements.id));
   res.json(rows.map(row => toManaged(row, now)));
@@ -165,36 +165,43 @@ router.put("/manage/announcements/:id", writeGuard, requireAccount, requireAnnou
   const input = parseAnnouncement(req.body);
   if (id === undefined) { res.status(404).json({ error: "Announcement not found." }); return; }
   if ("error" in input) { res.status(400).json({ error: input.error }); return; }
-  const [before] = await db.select(columns).from(announcements).where(eq(announcements.id, id));
-  if (!before) { res.status(404).json({ error: "Announcement not found." }); return; }
   const now = new Date();
-  const imageChange = input.image
-    ? { image: input.image.bytes, imageType: input.image.type, imageUpdatedAt: now }
-    : input.removeImage ? { image: null, imageType: null, imageUpdatedAt: null } : {};
-  const [row] = await db.update(announcements)
-    .set({ ...input.values, ...imageChange, updatedAt: now })
-    .where(eq(announcements.id, id)).returning(columns);
+  const row = await db.transaction(async tx => {
+    const [before] = await tx.select(columns).from(announcements).where(eq(announcements.id, id)).for("update");
+    if (!before) return undefined;
+    const imageChange = input.image
+      ? { image: input.image.bytes, imageType: input.image.type, imageUpdatedAt: now }
+      : input.removeImage ? { image: null, imageType: null, imageUpdatedAt: null } : {};
+    const [updated] = await tx.update(announcements)
+      .set({ ...input.values, ...imageChange, updatedAt: now })
+      .where(eq(announcements.id, id)).returning(columns);
+    const same = (a: unknown, b: unknown) => (a instanceof Date ? a.getTime() : a) === (b instanceof Date ? b.getTime() : b);
+    const changed: string[] = (Object.keys(input.values) as (keyof typeof input.values)[]).filter(key => !same(before[key], input.values[key]));
+    if (input.image) changed.push("image");
+    else if (input.removeImage && before.imageUpdatedAt) changed.push("image");
+    if (changed.length) {
+      await audit(res, "announcement.updated", { type: "announcement", id, label: updated.title }, {
+        changed,
+        ...(changed.includes("title") && { previousTitle: before.title }),
+        ...(changed.includes("visible") && { visible: updated.visible }),
+      }, tx);
+    }
+    return updated;
+  });
   if (!row) { res.status(404).json({ error: "Announcement not found." }); return; }
-
-  const same = (a: unknown, b: unknown) => (a instanceof Date ? a.getTime() : a) === (b instanceof Date ? b.getTime() : b);
-  const changed = (Object.keys(input.values) as (keyof typeof input.values)[]).filter(key => !same(before[key], input.values[key]));
-  if (input.image) changed.push("image" as never);
-  else if (input.removeImage && before.imageUpdatedAt) changed.push("image" as never);
-  if (changed.length) {
-    await audit(res, "announcement.updated", { type: "announcement", id, label: row.title }, {
-      changed,
-      ...(changed.includes("title") && { previousTitle: before.title }),
-      ...(changed.includes("visible") && { visible: row.visible }),
-    });
-  }
   res.json(toManaged(row, now));
 });
 
 router.delete("/manage/announcements/:id", writeGuard, requireAccount, requireAnnouncementManager, async (req, res) => {
   const id = parseId(req.params.id);
-  const [deleted] = id === undefined ? [] : await db.delete(announcements).where(eq(announcements.id, id)).returning({ id: announcements.id, title: announcements.title });
+  if (id === undefined) { res.status(404).json({ error: "Announcement not found." }); return; }
+  const deleted = await db.transaction(async tx => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('lenog:announcement-order'))`);
+    const [row] = await tx.delete(announcements).where(eq(announcements.id, id)).returning({ id: announcements.id, title: announcements.title });
+    if (row) await audit(res, "announcement.deleted", { type: "announcement", id: row.id, label: row.title }, undefined, tx);
+    return row;
+  });
   if (!deleted) { res.status(404).json({ error: "Announcement not found." }); return; }
-  await audit(res, "announcement.deleted", { type: "announcement", id: deleted.id, label: deleted.title });
   res.json({ message: "Announcement removed." });
 });
 

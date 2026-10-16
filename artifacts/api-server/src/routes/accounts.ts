@@ -49,11 +49,12 @@ router.post("/users", writeGuard, requireAccount, requireAdmin, async (req, res)
 });
 router.put("/users/:id/role", writeGuard, requireAccount, requireAdmin, async (req, res) => {
   const parsed = SetUserRoleBody.safeParse(req.body);
-  if (!parsed.success) { res.status(400).json({ error: "Choose a role: user, System Admin or superadmin." }); return; }
-  const { role } = parsed.data;
+  if (!parsed.success || (parsed.data.role === undefined && parsed.data.announcer === undefined)) { res.status(400).json({ error: "Choose a primary role or Announcer permission." }); return; }
+  const { role, announcer } = parsed.data;
   let failure: { code: number; error: string } | undefined;
   let updated: typeof accounts.$inferSelect | undefined;
   let previousRole: string | undefined;
+  let previousAnnouncer: boolean | undefined;
   await db.transaction(async tx => {
     // One role change at a time, so two superadmins demoting each other can't leave Lenog without one.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('lenog:roles'))`);
@@ -63,12 +64,15 @@ router.put("/users/:id/role", writeGuard, requireAccount, requireAdmin, async (r
     const [target] = await tx.select().from(accounts).where(and(eq(accounts.id, String(req.params.id)), isNull(accounts.deletedAt)));
     if (!target) { failure = { code: 404, error: "User not found." }; return; }
     previousRole = target.role;
-    if (target.role === role) { updated = target; return; }
-    if (target.role === "superadmin") {
+    previousAnnouncer = target.announcer;
+    if (role !== undefined && role !== target.role && target.role === "superadmin") {
       const [{ superadmins }] = await tx.select({ superadmins: sql<number>`count(*)::int` }).from(accounts).where(and(eq(accounts.role, "superadmin"), isNull(accounts.deletedAt)));
       if (superadmins <= 1) { failure = { code: 409, error: "Lenog needs at least one superadmin. Make someone else a superadmin first." }; return; }
     }
-    [updated] = await tx.update(accounts).set({ role }).where(eq(accounts.id, target.id)).returning();
+    [updated] = await tx.update(accounts).set({ ...(role !== undefined && { role }), ...(announcer !== undefined && { announcer }) }).where(eq(accounts.id, target.id)).returning();
+    if (previousAnnouncer !== updated.announcer) {
+      await audit(res, "user.announcer_changed", { type: "user", id: updated.id, label: updated.fullName }, { email: updated.email, enabled: updated.announcer }, tx);
+    }
   });
   if (failure) { res.status(failure.code).json({ error: failure.error }); return; }
   if (updated && previousRole !== updated.role) {

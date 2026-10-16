@@ -22,10 +22,11 @@ export const requireAccount: RequestHandler = async (req, res, next) => {
   res.locals.account = account;
   next();
 };
-// System Admins and superadmins manage home page announcements.
-export const canManageAnnouncements = (role: string) => role === "superadmin" || role === "sysadmin";
+// Existing administrator access is retained; Announcer is an additive permission.
+export const canManageAnnouncements = (account?: { role: string; announcer?: boolean }) =>
+  !!account && (account.role === "superadmin" || account.role === "sysadmin" || account.announcer === true);
 export const requireAnnouncementManager: RequestHandler = (_req, res, next) => {
-  if (!canManageAnnouncements(res.locals.account.role)) { res.status(403).json({ error: "System Admin access required." }); return; }
+  if (!canManageAnnouncements(res.locals.account)) { res.status(403).json({ error: "Announcement management permission required." }); return; }
   next();
 };
 export const requireAdmin: RequestHandler = (_req, res, next) => {

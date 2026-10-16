@@ -1397,6 +1397,10 @@
               "sysadmin",
               "superadmin"
             ]
+          },
+          "announcer": {
+            "type": "boolean",
+            "description": "Additional announcement-management permission; does not change the primary role."
           }
         }
       },
@@ -1923,9 +1927,6 @@
       },
       "RoleInput": {
         "type": "object",
-        "required": [
-          "role"
-        ],
         "properties": {
           "role": {
             "type": "string",
@@ -1934,6 +1935,9 @@
               "sysadmin",
               "superadmin"
             ]
+          },
+          "announcer": {
+            "type": "boolean"
           }
         }
       },
