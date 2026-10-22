@@ -4,8 +4,10 @@
  * Api
  * OpenAPI spec version: 0.1.0
  */
+import type { DailyLoginTotal } from './dailyLoginTotal';
 import type { TrackedUser } from './trackedUser';
 
 export interface LoginTracker {
   users: TrackedUser[];
+  dailyLogins: DailyLoginTotal[];
 }

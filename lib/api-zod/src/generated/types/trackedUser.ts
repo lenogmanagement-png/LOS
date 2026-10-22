@@ -22,4 +22,14 @@ export interface TrackedUser {
   lastLoginAt: Date | null;
   loginCount: number;
   systems: TrackedSystem[];
+  /**
+     * Earliest currently retained system access grant. Null when the account has no system access.
+     * @nullable
+     */
+  onboardedAt: Date | null;
+  /**
+     * Earliest available login evidence across recorded sessions and provider history; provider history only preserves the last historical login, not necessarily the actual first login.
+     * @nullable
+     */
+  firstKnownLoginAt: Date | null;
 }

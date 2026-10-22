@@ -2417,7 +2417,9 @@
           "firstRecordedLoginAt",
           "lastLoginAt",
           "loginCount",
-          "systems"
+          "systems",
+          "onboardedAt",
+          "firstKnownLoginAt"
         ],
         "properties": {
           "id": {
@@ -2473,19 +2475,42 @@
             "items": {
               "$ref": "#/components/schemas/TrackedSystem"
             }
+          },
+          "onboardedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Earliest currently retained system access grant. Null when the account has no system access."
+          },
+          "firstKnownLoginAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Earliest available login evidence across recorded sessions and provider history; provider history only preserves the last historical login, not necessarily the actual first login."
           }
         }
       },
       "LoginTracker": {
         "type": "object",
         "required": [
-          "users"
+          "users",
+          "dailyLogins"
         ],
         "properties": {
           "users": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TrackedUser"
+            }
+          },
+          "dailyLogins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyLoginTotal"
             }
           }
         }
@@ -2731,6 +2756,25 @@
           "deletedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "DailyLoginTotal": {
+        "type": "object",
+        "required": [
+          "date",
+          "count"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "UTC calendar date of recorded portal sessions."
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Distinct current, non-deleted accounts with a recorded session on this UTC day. Multiple sessions by the same account count once."
           }
         }
       }

@@ -20,6 +20,7 @@
     "test:account-recovery-migration": "node artifacts/api-server/scripts/test-account-recovery-migration.mjs",
     "prepare:account-recovery-release": "node scripts/prepare-account-recovery-release.mjs",
     "inspect:account-recovery-production": "node artifacts/api-server/scripts/account-recovery-production-readonly.mjs",
+    "test:login-tracking-ui": "node artifacts/api-server/scripts/test-login-tracking-ui.mjs",
     "test:login-tracking": "pnpm --filter @workspace/scripts exec tsx ../artifacts/api-server/scripts/test-login-tracking.ts",
     "test:account-recovery-release": "pnpm run test:account-recovery && pnpm run test:account-deletion && pnpm run test:account-recovery-ui && pnpm run test:account-deletion-ui && pnpm run test:switch-system-release && pnpm run test:login-tracking && pnpm run test:account-recovery-migration && pnpm run test:account-recovery-clerk-live",
     "verify:account-recovery-build": "node artifacts/api-server/scripts/check-account-recovery-build.mjs",

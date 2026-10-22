@@ -726,6 +726,10 @@ export const DeleteAnnouncementResponse = zod.object({
 /**
  * Superadmin only.
  */
+export const getLoginTrackerResponseDailyLoginsItemCountMin = 0;
+
+
+
 export const GetLoginTrackerResponse = zod.object({
   "users": zod.array(zod.object({
   "id": zod.string(),
@@ -743,7 +747,13 @@ export const GetLoginTrackerResponse = zod.object({
   "systemName": zod.string(),
   "visitCount": zod.number().int(),
   "lastVisitAt": zod.coerce.date().nullable()
-}))
+})),
+  "onboardedAt": zod.coerce.date().nullable().describe('Earliest currently retained system access grant. Null when the account has no system access.'),
+  "firstKnownLoginAt": zod.coerce.date().nullable().describe('Earliest available login evidence across recorded sessions and provider history; provider history only preserves the last historical login, not necessarily the actual first login.')
+})),
+  "dailyLogins": zod.array(zod.object({
+  "date": zod.coerce.date().describe('UTC calendar date of recorded portal sessions.'),
+  "count": zod.number().int().min(getLoginTrackerResponseDailyLoginsItemCountMin).describe('Distinct current, non-deleted accounts with a recorded session on this UTC day. Multiple sessions by the same account count once.')
 }))
 })
 

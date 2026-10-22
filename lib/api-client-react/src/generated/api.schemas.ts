@@ -493,10 +493,31 @@ export interface TrackedUser {
   lastLoginAt: string | null;
   loginCount: number;
   systems: TrackedSystem[];
+  /**
+     * Earliest currently retained system access grant. Null when the account has no system access.
+     * @nullable
+     */
+  onboardedAt: string | null;
+  /**
+     * Earliest available login evidence across recorded sessions and provider history; provider history only preserves the last historical login, not necessarily the actual first login.
+     * @nullable
+     */
+  firstKnownLoginAt: string | null;
+}
+
+export interface DailyLoginTotal {
+  /** UTC calendar date of recorded portal sessions. */
+  date: string;
+  /**
+     * Distinct current, non-deleted accounts with a recorded session on this UTC day. Multiple sessions by the same account count once.
+     * @minimum 0
+     */
+  count: number;
 }
 
 export interface LoginTracker {
   users: TrackedUser[];
+  dailyLogins: DailyLoginTotal[];
 }
 
 export interface SystemVisit {

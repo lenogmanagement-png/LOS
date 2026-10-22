@@ -26,6 +26,7 @@ export * from './changePasswordInput';
 export * from './clientSecret';
 export * from './completeAccountRecoveryInput';
 export * from './createdSystem';
+export * from './dailyLoginTotal';
 export * from './deletedAccount';
 export * from './deletedAccountRole';
 export * from './healthStatus';

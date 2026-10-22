@@ -2,6 +2,13 @@
 
 Superadmin Portal → Login tracker shows all registered users, their last login, recorded login count, and successful sign-ins to connected systems. Search by name/email, filter by login status or system, and use View systems to inspect a user's paginated system history. Summary counts cover all users; filters narrow the user table. Times use the browser's timezone.
 
+The Dashboard tab contains only the dashboard, with two line charts:
+
+- Registration and login overview: registered accounts, accounts that have logged in, and accounts that haven't logged in, reconstructed over time from currently retained accounts and their earliest available login evidence. Imported provider history may only preserve a last-login date, so older adoption dates are approximate. Accounts with unavailable history are excluded from the haven't-logged-in count and identified separately.
+- Total logged in per day: distinct users with recorded portal sessions on each UTC day. Multiple sessions from the same person on one day count once; days without recorded logins show zero. Historical provider timestamps do not fabricate daily login events.
+
+Both charts cover current, non-deleted accounts and use UTC dates. They refresh with the tracker every 30 seconds and are independent of the user table's filters. The existing User logins and System history tabs retain their filters and history navigation. No database migration is needed for the dashboard.
+
 Both `/api/admin/login-tracker` and `/api/admin/system-visits` enforce authentication and the `superadmin` role on the server. System Admins and ordinary users cannot access them.
 
 A portal login is recorded once per authenticated Clerk session using the provider's session creation timestamp, including existing sessions first encountered after enabling the tracker. Refreshes, multiple tabs and presence heartbeats do not add logins. A system sign-in is recorded after a valid, single-use OIDC authorization code is exchanged and tokens are generated. This does not observe navigation, time spent or logout within external systems.
@@ -25,6 +32,7 @@ This imports last-login evidence for accounts whose provider history has not bee
 ```sh
 PORT=5000 BASE_PATH=/ pnpm run build
 pnpm --filter @workspace/scripts exec tsx ../artifacts/api-server/scripts/test-login-tracking.ts
+pnpm run test:login-tracking-ui
 ```
 
-The database-backed checks create temporary test accounts and remove them afterward. They verify superadmin guards on both routes, never/historical/current/unknown classifications, concurrent session deduplication, system counts, user/system filters, cursor pagination and invalid-query rejection.
+The database-backed checks use a disposable development schema. They verify superadmin guards on both routes, never/historical/current/unknown classifications, concurrent session deduplication, daily distinct-user totals and UTC boundaries, system counts, user/system filters, cursor pagination and invalid-query rejection. Browser fixtures verify both charts, tab navigation, filter preservation, empty/error states and zero-filled daily gaps without accessing live identities.
