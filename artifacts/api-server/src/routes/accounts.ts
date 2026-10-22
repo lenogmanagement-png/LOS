@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { clerkClient } from "@clerk/express";
 import { rateLimit } from "express-rate-limit";
-import { db, accounts, auditLog, resetRequests } from "@workspace/db";
+import { db, accounts, auditLog, resetRequests, departments } from "@workspace/db";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { CreateUserBody, RequestPasswordResetBody, ResolveResetRequestBody, SetUserRoleBody } from "@workspace/api-zod";
 import { requireAccount, requireAdmin, writeGuard } from "../middlewares/auth";
@@ -18,6 +18,11 @@ router.get("/users", requireAccount, requireAdmin, async (_req, res) => {
 router.post("/users", writeGuard, requireAccount, requireAdmin, async (req, res) => {
   const parsed = CreateUserBody.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: "Enter a valid work email, full name, and a password of at least 12 characters." }); return; }
+  const departmentId = parsed.data.departmentId ?? null;
+  if (departmentId !== null) {
+    const [department] = await db.select({ id: departments.id }).from(departments).where(eq(departments.id, departmentId));
+    if (!department) { res.status(400).json({ error: "Choose a department from the current list." }); return; }
+  }
   const email = parsed.data.email.trim().toLowerCase();
   const fullName = titleCase(parsed.data.fullName);
   const [existing] = await db.select().from(accounts).where(eq(accounts.email, email));
@@ -39,8 +44,8 @@ router.post("/users", writeGuard, requireAccount, requireAdmin, async (req, res)
     res.status(400).json({ error: "Account creation failed. The email may already exist or the password may not meet security requirements. Use a unique, strong password." }); return;
   }
   try {
-    const [account] = await db.insert(accounts).values({ id: user.id, email, fullName, loginHistoryCheckedAt: new Date(), role: "user" }).returning();
-    await audit(res, "user.created", { type: "user", id: account.id, label: account.fullName }, { email: account.email, role: account.role });
+    const [account] = await db.insert(accounts).values({ id: user.id, email, fullName, departmentId, loginHistoryCheckedAt: new Date(), role: "user" }).returning();
+    await audit(res, "user.created", { type: "user", id: account.id, label: account.fullName }, { email: account.email, role: account.role, departmentId: account.departmentId });
     res.json(accountProfile(account));
   } catch (error) {
     await clerkClient.users.deleteUser(user.id);
@@ -49,8 +54,9 @@ router.post("/users", writeGuard, requireAccount, requireAdmin, async (req, res)
 });
 router.put("/users/:id/role", writeGuard, requireAccount, requireAdmin, async (req, res) => {
   const parsed = SetUserRoleBody.safeParse(req.body);
-  if (!parsed.success || (parsed.data.role === undefined && parsed.data.announcer === undefined)) { res.status(400).json({ error: "Choose a primary role or Announcer permission." }); return; }
-  const { role, announcer } = parsed.data;
+  if (!parsed.success || (parsed.data.role === undefined && parsed.data.announcer === undefined && parsed.data.roles === undefined)) { res.status(400).json({ error: "Select at least one role." }); return; }
+  const { role, announcer, roles } = parsed.data;
+  if (roles && (role !== undefined || announcer !== undefined || new Set(roles).size !== roles.length)) { res.status(400).json({ error: "Send a unique list of roles without separate role or announcer fields." }); return; }
   let failure: { code: number; error: string } | undefined;
   let updated: typeof accounts.$inferSelect | undefined;
   let previousRole: string | undefined;
@@ -65,11 +71,24 @@ router.put("/users/:id/role", writeGuard, requireAccount, requireAdmin, async (r
     if (!target) { failure = { code: 404, error: "User not found." }; return; }
     previousRole = target.role;
     previousAnnouncer = target.announcer;
-    if (role !== undefined && role !== target.role && target.role === "superadmin") {
+    const nextRole = roles ? (roles.includes("superadmin") ? "superadmin" : roles.includes("sysadmin") ? "sysadmin" : "user") : role ?? target.role;
+    const nextAnnouncer = roles ? roles.includes("announcer") : announcer ?? target.announcer;
+    // Preserve the old single-role API while keeping explicit selections consistent.
+    const nextRoles = roles ?? (target.roles ? [
+      ...(role !== undefined ? [role] : target.roles.filter(value => value !== "announcer")),
+      ...(nextAnnouncer ? ["announcer" as const] : []),
+    ] : null);
+    if (nextRole !== target.role && target.role === "superadmin") {
       const [{ superadmins }] = await tx.select({ superadmins: sql<number>`count(*)::int` }).from(accounts).where(and(eq(accounts.role, "superadmin"), isNull(accounts.deletedAt)));
       if (superadmins <= 1) { failure = { code: 409, error: "Lenog needs at least one superadmin. Make someone else a superadmin first." }; return; }
     }
-    [updated] = await tx.update(accounts).set({ ...(role !== undefined && { role }), ...(announcer !== undefined && { announcer }) }).where(eq(accounts.id, target.id)).returning();
+    [updated] = await tx.update(accounts).set({ role: nextRole, announcer: nextAnnouncer, roles: nextRoles?.length === 0 ? ["user"] : nextRoles }).where(eq(accounts.id, target.id)).returning();
+    if (roles) {
+      const previousRoles = target.roles ?? [target.role, ...(target.announcer ? ["announcer"] : [])];
+      if (JSON.stringify([...previousRoles].sort()) !== JSON.stringify([...roles].sort())) {
+        await audit(res, "user.roles_changed", { type: "user", id: updated.id, label: updated.fullName }, { email: updated.email, from: previousRoles, to: roles }, tx);
+      }
+    }
     if (previousAnnouncer !== updated.announcer) {
       await audit(res, "user.announcer_changed", { type: "user", id: updated.id, label: updated.fullName }, { email: updated.email, enabled: updated.announcer }, tx);
     }

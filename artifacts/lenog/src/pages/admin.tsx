@@ -5,6 +5,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { 
+  useListDepartments,
+  getListDepartmentsQueryKey,
   useGetProfile, 
   getGetProfileQueryKey,
   useListUsers,
@@ -15,7 +17,6 @@ import {
   resolveResetRequest,
   type AccountRecoveryResult,
   getListDeletedUsersQueryKey,
-  useSetUserRole,
   useDeleteUser,
   getListAuditLogQueryKey,
   getListPresenceQueryKey,
@@ -38,38 +39,28 @@ import { Label } from "@/components/ui/label";
 import { SystemsAdmin } from "@/components/systems-admin";
 import { ImportUsers } from "@/components/import-users";
 import { AccessRequestsAdmin } from "@/components/access-requests-admin";
+import { DepartmentsAdmin, DepartmentSelect, UserDepartmentCell } from "@/components/departments-admin";
 import { LoginTracker } from "@/components/login-tracker";
 import { AdminRecoveryDialog, DeletedAccounts, TemporaryPasswordDialog, type RecoveryTarget } from "@/components/account-recovery";
 import { ActivityLog } from "@/components/activity-log";
-import { Check, ChevronDown, House, Megaphone, Trash2, KeyRound } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { roleLabel, roleLabels, type Role } from "@/lib/roles";
+import { House, Megaphone, Trash2, KeyRound } from "lucide-react";
+import { UserRoleBadges, UserRolesDropdown } from "@/components/user-roles-dropdown";
 import { AnimatePresence, motion } from "framer-motion";
 import { ease, spring } from "@/lib/motion";
 import { TopBar, TopBarIconLink } from "@/components/top-bar";
-
-const roleHints: Record<Role, string> = {
-  user: "Uses the systems they're given",
-  sysadmin: "Also manages home page announcements",
-  superadmin: "Full access to the Superadmin Portal",
-};
-const roleBadges: Record<string, string> = {
-  user: "bg-gray-100 text-gray-700",
-  sysadmin: "bg-sky-50 text-sky-700",
-  superadmin: "bg-[#0D7259]/10 text-[#0D7259]",
-};
 
 const createUserSchema = z.object({
   email: z.string().email("Valid email required"),
   fullName: z.string().min(2, "Min 2 chars"),
   password: z.string().min(12, "Password must be at least 12 characters"),
+  departmentId: z.number().int().positive().nullable(),
 });
 
 export default function Admin() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<"users" | "resets" | "access" | "systems" | "import" | "activity" | "logins">("users");
+  const [activeTab, setActiveTab] = useState<"users" | "resets" | "access" | "systems" | "import" | "activity" | "logins" | "departments">("users");
   
   // Dialog state
   const [resolveDialogState, setResolveDialogState] = useState<{ 
@@ -82,7 +73,6 @@ export default function Admin() {
   const [recoveryTarget, setRecoveryTarget] = useState<RecoveryTarget | null>(null);
   const [identityVerified, setIdentityVerified] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Profile | null>(null);
-  const [roleChange, setRoleChange] = useState<{ user: Profile; role: Role; announcer?: boolean } | null>(null);
   
   const { data: profile, isLoading: profileLoading, isError } = useGetProfile({
     query: { queryKey: getGetProfileQueryKey(), retry: false }
@@ -93,6 +83,10 @@ export default function Admin() {
       queryKey: getListUsersQueryKey(),
       enabled: profile?.role === "superadmin",
     }
+  });
+
+  const { data: departments = [], isLoading: departmentsLoading, isError: departmentsError, refetch: refetchDepartments } = useListDepartments({
+    query: { queryKey: getListDepartmentsQueryKey(), enabled: profile?.role === "superadmin", refetchInterval: 30_000 },
   });
 
   const { data: resets = [] } = useListResetRequests({
@@ -113,7 +107,6 @@ export default function Admin() {
   const pendingAccess = accessRequests.filter(r => r.status === "pending").length;
 
   const createUser = useCreateUser();
-  const setUserRole = useSetUserRole();
   const deleteUser = useDeleteUser();
   const superadminCount = users.filter(user => user.role === "superadmin").length;
   const confirmDelete = () => {
@@ -134,7 +127,7 @@ export default function Admin() {
 
   const form = useForm<z.infer<typeof createUserSchema>>({
     resolver: zodResolver(createUserSchema),
-    defaultValues: { email: "", fullName: "", password: "" },
+    defaultValues: { email: "", fullName: "", password: "", departmentId: null },
   });
 
   const onUserSubmit = (values: z.infer<typeof createUserSchema>) => {
@@ -172,36 +165,6 @@ export default function Admin() {
     finally { setResolvingReset(false); }
   };
 
-  const changingOwnRole = roleChange?.user.id === profile?.id;
-  const roleChangeText = (() => {
-    if (!roleChange) return "";
-    const { user, role, announcer } = roleChange;
-    if (announcer !== undefined) return `${announcer ? "Grant" : "Remove"} Announcer privileges. This controls announcement management only. Their primary role, authentication and connected-system permissions stay the same.${user.role === "superadmin" || user.role === "sysadmin" ? ` Their ${roleLabel(user.role)} role continues to allow announcement management.` : ""}`;
-    const losesPortal = user.role === "superadmin";
-    if (role === "superadmin") return "They will get full access to the Superadmin Portal: creating users, resetting passwords, managing systems and access, importing users, changing roles, and managing announcements.";
-    const loss = changingOwnRole && losesPortal
-      ? "You will lose access to the Superadmin Portal immediately. Another superadmin will have to restore it. "
-      : losesPortal ? "They will lose access to the Superadmin Portal. " : "";
-    if (role === "sysadmin") return `${loss}They will be able to post, edit and remove the announcements on everyone's home page.`;
-    return `${loss}${user.role === "sysadmin" && !user.announcer ? "They will no longer be able to manage announcements. " : ""}${user.announcer ? "Their Announcer privileges remain enabled. " : ""}Their Lenog account and system access stay the same.`;
-  })();
-
-  const confirmRoleChange = () => {
-    if (!roleChange) return;
-    setUserRole.mutate({ id: roleChange.user.id, data: roleChange.announcer !== undefined ? { announcer: roleChange.announcer } : { role: roleChange.role } }, {
-      onSuccess: user => {
-        toast({ title: `Permissions updated for ${user.fullName}` });
-        setRoleChange(null);
-        queryClient.invalidateQueries({ queryKey: getListUsersQueryKey() });
-        // Demoting yourself removes portal access; refreshing the profile sends you home.
-        if (changingOwnRole) queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
-      },
-      onError: (err: any) => {
-        toast({ title: roleChange.announcer !== undefined ? "Could not update Announcer permission" : "Could not change role", description: err.message, variant: "destructive" });
-      }
-    });
-  };
-
   const denied = !profileLoading && (isError || profile?.role !== "superadmin");
   useEffect(() => {
     if (denied) setLocation("/app");
@@ -217,7 +180,7 @@ export default function Admin() {
         <TopBarIconLink href="/manage/announcements" label="Manage announcements" icon={Megaphone} />
         <TopBarIconLink href="/app" label="Back to home" icon={House} />
       </TopBar>
-      <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
+      <div className="w-full min-w-0 space-y-8 px-4 py-8 sm:px-6 sm:py-10">
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease }}>
           <p className="text-sm font-medium text-[#0D7259]">Administration</p>
           <h1 className="mt-1 text-3xl font-semibold text-gray-900">Superadmin Portal</h1>
@@ -228,6 +191,7 @@ export default function Admin() {
         <div className="flex flex-wrap gap-1 rounded-2xl border border-gray-200/70 bg-white p-1.5 shadow-[0_1px_2px_rgb(16_24_40/0.04),0_8px_24px_-12px_rgb(16_24_40/0.10)] sm:w-fit">
           {([
             { id: "users", label: "Users", count: 0 },
+            { id: "departments", label: "Departments", count: 0 },
             { id: "resets", label: "Reset Requests", count: resets.filter(r => r.status === "pending").length },
             { id: "systems", label: "Systems", count: 0 },
             { id: "access", label: "Access Requests", count: pendingAccess },
@@ -268,6 +232,7 @@ export default function Admin() {
           exit={{ opacity: 0, y: -6 }}
           transition={{ duration: 0.22, ease }}
         >
+        {activeTab === "departments" && <DepartmentsAdmin />}
         {activeTab === "systems" && <SystemsAdmin users={users} />}
         {activeTab === "import" && <ImportUsers />}
         {activeTab === "access" && <AccessRequestsAdmin requests={accessRequests} />}
@@ -275,15 +240,15 @@ export default function Admin() {
         {activeTab === "activity" && <ActivityLog />}
 
         {activeTab === "users" && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="md:col-span-1">
+          <div className="space-y-6">
+            <div className="min-w-0">
               <Card>
                 <CardHeader>
                   <CardTitle>Create User</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onUserSubmit)} className="space-y-4">
+                    <form onSubmit={form.handleSubmit(onUserSubmit)} className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
                       <FormField control={form.control} name="email" render={({ field }) => (
                         <FormItem>
                           <FormLabel>Work email</FormLabel>
@@ -305,6 +270,15 @@ export default function Admin() {
                           <FormMessage />
                         </FormItem>
                       )} />
+                      <FormField control={form.control} name="departmentId" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Department</FormLabel>
+                          <DepartmentSelect value={field.value} onChange={field.onChange} departments={departments} disabled={departmentsLoading || departmentsError} />
+                          {!departments.length && !departmentsLoading && !departmentsError && <p className="text-xs text-muted-foreground">Add departments in the Departments tab.</p>}
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                      {departmentsError && <div role="alert"><p className="text-sm text-red-600">Could not load departments.</p><Button type="button" variant="link" onClick={() => refetchDepartments()}>Try again</Button></div>}
                       <Button type="submit" disabled={createUser.isPending} className="w-full bg-[#0D7259] text-white hover:bg-[#0A5C48]">
                         Create
                       </Button>
@@ -313,19 +287,19 @@ export default function Admin() {
                 </CardContent>
               </Card>
             </div>
-            <div className="md:col-span-2">
+            <div className="min-w-0">
               <Card>
                 <CardHeader>
                   <CardTitle>Registered Users</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <Table>
+                  <Table className="min-w-[1100px]">
                     <TableHeader>
                       <TableRow>
                         <TableHead>Email</TableHead>
                         <TableHead>Name</TableHead>
-                        <TableHead>Primary role</TableHead>
-                        <TableHead>Additional permissions</TableHead>
+                        <TableHead>Department</TableHead>
+                        <TableHead>Roles</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -334,49 +308,11 @@ export default function Admin() {
                         <TableRow key={user.id}>
                           <TableCell>{user.email}</TableCell>
                           <TableCell>{user.fullName}</TableCell>
-                          <TableCell>
-                            <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${roleBadges[user.role]}`}>{roleLabel(user.role)}</span>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              <Checkbox
-                                id={`announcer-${user.id}`}
-                                aria-label={`Announcer permission for ${user.fullName}`}
-                                aria-describedby={`announcer-hint-${user.id}`}
-                                checked={user.announcer === true}
-                                disabled={setUserRole.isPending}
-                                onCheckedChange={checked => setRoleChange({ user, role: user.role, announcer: checked === true })}
-                              />
-                              <label htmlFor={`announcer-${user.id}`} className="text-sm font-medium">Announcer</label>
-                            </div>
-                            <p id={`announcer-hint-${user.id}`} className="mt-1 text-xs text-muted-foreground">Manage announcements only</p>
-                          </TableCell>
+                          <TableCell><UserDepartmentCell user={user} departments={departments} disabled={departmentsLoading || departmentsError} /></TableCell>
+                          <TableCell><UserRoleBadges user={user} /></TableCell>
                           <TableCell className="text-right">
-                            <div className="flex justify-end gap-2">
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button size="sm" variant="outline" disabled={setUserRole.isPending}>
-                                    Change role
-                                    <ChevronDown className="h-3.5 w-3.5" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-56 rounded-xl p-1.5">
-                                  {(Object.keys(roleLabels) as Role[]).map(role => (
-                                    <DropdownMenuItem
-                                      key={role}
-                                      disabled={role === user.role}
-                                      onSelect={() => setRoleChange({ user, role })}
-                                      className="cursor-pointer flex-col items-start gap-0"
-                                    >
-                                      <span className="flex w-full items-center justify-between font-medium">
-                                        {roleLabels[role]}
-                                        {role === user.role && <Check className="h-4 w-4 text-[#0D7259]" />}
-                                      </span>
-                                      <span className="text-xs text-muted-foreground">{roleHints[role]}</span>
-                                    </DropdownMenuItem>
-                                  ))}
-                                </DropdownMenuContent>
-                              </DropdownMenu>
+                            <div className="flex flex-wrap justify-end gap-2">
+                              <UserRolesDropdown user={user} currentUserId={profile?.id} lastSuperadmin={user.role === "superadmin" && superadminCount <= 1} />
                               {profile?.role === "superadmin" && <Button size="sm" variant="outline" aria-label={`Reset password for ${user.fullName}`} onClick={() => setRecoveryTarget({ user, mode: "reset" })}><KeyRound className="h-3.5 w-3.5" />Reset password</Button>}
                               {profile?.role === "superadmin" && (
                                 <Button
@@ -442,7 +378,7 @@ export default function Admin() {
                       </TableCell>
                       <TableCell className="text-right">
                         {req.status === "pending" && (
-                          <div className="flex justify-end gap-2">
+                          <div className="flex flex-wrap justify-end gap-2">
                             <Button 
                               size="sm" 
                               variant="outline"
@@ -546,32 +482,7 @@ export default function Admin() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!roleChange} onOpenChange={open => !open && setRoleChange(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {roleChange?.announcer !== undefined
-                ? `${roleChange.announcer ? "Grant" : "Remove"} Announcer privileges for ${roleChange.user.fullName}?`
-                : roleChange?.role === "user"
-                ? `Make ${roleChange.user.fullName} a regular user?`
-                : `Make ${roleChange?.user.fullName} a ${roleChange ? roleLabel(roleChange.role) : ""}?`}
-            </DialogTitle>
-            <DialogDescription>{roleChangeText}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRoleChange(null)}>Cancel</Button>
-            <Button
-              onClick={confirmRoleChange}
-              disabled={setUserRole.isPending}
-              className={roleChange && roleChange.announcer === undefined && roleChange.user.role === "superadmin"
-                ? "bg-red-600 text-white hover:bg-red-700"
-                : "bg-[#0D7259] text-white hover:bg-[#0A5C48]"}
-            >
-              {setUserRole.isPending ? "Saving..." : "Confirm"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+
     </div>
   );
 }

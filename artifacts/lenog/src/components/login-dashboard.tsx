@@ -1,5 +1,13 @@
 import { useMemo } from "react";
-import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  XAxis,
+  YAxis,
+} from "recharts";
 import type { DailyLoginTotal, TrackedUser } from "@workspace/api-client-react";
 import {
   Card,
@@ -24,9 +32,14 @@ const adoptionConfig = {
   loggedIn: { label: "Have logged in", color: "#0D7259" },
   never: { label: "Haven't logged in", color: "#d97706" },
 } satisfies ChartConfig;
-const dailyConfig = {
-  count: { label: "Users logged in", color: "#0D7259" },
-} satisfies ChartConfig;
+const systemColors = [
+  "#0D7259",
+  "#2563eb",
+  "#9333ea",
+  "#db2777",
+  "#0891b2",
+  "#ea580c",
+];
 const dayLabel = (value: number) =>
   new Date(value).toLocaleDateString(undefined, {
     day: "numeric",
@@ -113,6 +126,106 @@ function LoginChart({
           />
         ))}
       </LineChart>
+    </ChartContainer>
+  );
+}
+
+function DailyLoginChart({ totals }: { totals: DailyLoginTotal[] }) {
+  const { config, data } = useMemo(() => {
+    const names = new Map<string, string>();
+    for (const day of totals)
+      for (const system of day.systems)
+        names.set(system.systemId, system.systemName);
+    const systems = [...names]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([id, name], index) => ({ id, name, key: `system_${index}` }));
+    const config: ChartConfig = Object.fromEntries(
+      systems.map((system, index) => [
+        system.key,
+        {
+          label: system.name,
+          color: systemColors[index % systemColors.length],
+        },
+      ]),
+    );
+    config.portalOnly = { label: "Portal only", color: "#64748b" };
+    const data = totals.map((day) => ({
+      date: day.date,
+      total: day.count,
+      portalOnly: day.portalOnly,
+      ...Object.fromEntries(
+        systems.map((system) => [
+          system.key,
+          day.systems.find((item) => item.systemId === system.id)?.count ?? 0,
+        ]),
+      ),
+    }));
+    return { config, data };
+  }, [totals]);
+  return (
+    <ChartContainer
+      config={config}
+      className="h-[400px] w-full min-w-0 aspect-auto"
+      role="img"
+      aria-label="Daily logged-in users by connected system and portal only (UTC), shown as grouped bars."
+    >
+      <BarChart
+        accessibilityLayer
+        data={data}
+        barGap={2}
+        margin={{ top: 12, right: 16, bottom: 8, left: 0 }}
+      >
+        <CartesianGrid vertical={false} />
+        <XAxis
+          dataKey="date"
+          tickFormatter={(value) =>
+            dayLabel(new Date(`${value}T00:00:00Z`).getTime())
+          }
+          tickLine={false}
+          axisLine={false}
+          minTickGap={40}
+        />
+        <YAxis
+          allowDecimals={false}
+          domain={[0, "auto"]}
+          tickLine={false}
+          axisLine={false}
+          width={45}
+        />
+        <ChartTooltip
+          content={
+            <ChartTooltipContent
+              labelFormatter={(_, payload) => (
+                <span>
+                  {dayLabel(
+                    new Date(`${payload[0]?.payload.date}T00:00:00Z`).getTime(),
+                  )}{" "}
+                  · {payload[0]?.payload.total} unique users
+                </span>
+              )}
+              formatter={(value, name) => (
+                <div className="flex w-full justify-between gap-4">
+                  <span>{config[String(name)]?.label ?? name}</span>
+                  <span className="font-mono font-medium">
+                    {Number(value).toLocaleString()}
+                  </span>
+                </div>
+              )}
+            />
+          }
+        />
+        <ChartLegend content={<ChartLegendContent className="flex-wrap" />} />
+        {Object.keys(config).map((key) => (
+          <Bar
+            key={key}
+            dataKey={key}
+            fill={`var(--color-${key})`}
+            radius={[3, 3, 0, 0]}
+            maxBarSize={32}
+            isAnimationActive={false}
+          />
+        ))}
+      </BarChart>
     </ChartContainer>
   );
 }
@@ -224,25 +337,26 @@ export function LoginDashboard({
         <CardHeader>
           <CardTitle>Total logged in per day</CardTitle>
           <CardDescription>
-            Distinct users with a recorded portal login each day. Each person
-            counts once per day, even if they sign in more than once.
+            Compare daily users across connected systems. Portal only shows
+            users who logged into the portal without signing into another system
+            that day.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <LoginChart
-            data={dailyTrend}
-            config={dailyConfig}
-            label={`Daily logged-in users (UTC). Today: ${dailyTrend.at(-1)?.count ?? 0}.`}
-          />
+          <DailyLoginChart totals={dailyTrend} />
           {!dailyLogins.length && (
             <p className="text-sm text-gray-500">
-              No portal logins recorded yet.
+              No login activity recorded yet.
             </p>
           )}
           <p className="text-xs text-gray-500">
-            Daily totals use recorded sessions from current, non-deleted
-            accounts and UTC dates. Days with no logins show zero. Older
-            provider history has no daily totals.
+            Each person counts once per system per UTC day. Someone using
+            multiple systems appears in each system's bar; the tooltip shows the
+            day's unique user total. Portal only excludes anyone with a recorded
+            system sign-in that day. Existing portal sessions can also sign into
+            systems on later days. Counts cover current, non-deleted accounts.
+            Days without activity show zero; older provider history has no daily
+            totals.
           </p>
         </CardContent>
       </Card>

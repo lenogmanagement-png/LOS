@@ -28,3 +28,5 @@ export * from "./announcements";
 export * from "./login-tracking";
 
 export * from "./sign-in-tickets";
+
+export * from "./departments";

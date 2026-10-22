@@ -1,5 +1,7 @@
 # Account recovery: deployment readiness and operator runbook
 
+The owner requested password-reset re-enablement on 2026-10-22. The tracked `.replit` production setting now has `LOS_ACCOUNT_RECOVERY_INITIATION_ENABLED=true`; all 23 isolated recovery backend tests pass. This is a source configuration change, not confirmation of live deployment. Production still requires `LOS_ACCOUNT_RECOVERY_LEGACY_DRAINED_AT` to record the actual verified time the last legacy worker stopped, followed by at least 65 seconds. No drain timestamp was invented or configured, and the server guard remains enforced. Apply the updated hosting setting only with the verified rollout state below.
+
 Assessment date: 2026-10-15. **NO-GO for production publication.** Development implementation and rehearsals pass, but production schema, original identity mappings, backup recovery, and hosted deployment retention cannot be verified with the available workspace bindings. No production migration, publication, account reactivation, password change, or environment change has been performed. This document supersedes older release safety instructions for recovery rollback.
 
 ## Findings and priorities

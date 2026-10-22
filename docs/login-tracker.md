@@ -2,10 +2,10 @@
 
 Superadmin Portal → Login tracker shows all registered users, their last login, recorded login count, and successful sign-ins to connected systems. Search by name/email, filter by login status or system, and use View systems to inspect a user's paginated system history. Summary counts cover all users; filters narrow the user table. Times use the browser's timezone.
 
-The Dashboard tab contains only the dashboard, with two line charts:
+The Dashboard tab contains only the dashboard, with two charts:
 
-- Registration and login overview: registered accounts, accounts that have logged in, and accounts that haven't logged in, reconstructed over time from currently retained accounts and their earliest available login evidence. Imported provider history may only preserve a last-login date, so older adoption dates are approximate. Accounts with unavailable history are excluded from the haven't-logged-in count and identified separately.
-- Total logged in per day: distinct users with recorded portal sessions on each UTC day. Multiple sessions from the same person on one day count once; days without recorded logins show zero. Historical provider timestamps do not fabricate daily login events.
+- Registration and login overview: smooth lines for registered accounts, accounts that have logged in, and accounts that haven't logged in, reconstructed over time from currently retained accounts and their earliest available login evidence. Imported provider history may only preserve a last-login date, so older adoption dates are approximate. Accounts with unavailable history are excluded from the haven't-logged-in count and identified separately.
+- Total logged in per day: clustered bars for each connected system and Portal only. Each system counts distinct people with a successful recorded system sign-in on that UTC day, including sign-ins using portal sessions created on earlier days. Portal only counts people with a recorded portal login and no successful system sign-in that same day. Repeat visits count once per person per system; people using multiple systems appear in each system's bar. The tooltip's unique-user total deduplicates people across all systems and portal logins. Days without activity show zero. Historical provider timestamps do not fabricate daily events.
 
 Both charts cover current, non-deleted accounts and use UTC dates. They refresh with the tracker every 30 seconds and are independent of the user table's filters. The existing User logins and System history tabs retain their filters and history navigation. No database migration is needed for the dashboard.
 
@@ -35,4 +35,4 @@ pnpm --filter @workspace/scripts exec tsx ../artifacts/api-server/scripts/test-l
 pnpm run test:login-tracking-ui
 ```
 
-The database-backed checks use a disposable development schema. They verify superadmin guards on both routes, never/historical/current/unknown classifications, concurrent session deduplication, daily distinct-user totals and UTC boundaries, system counts, user/system filters, cursor pagination and invalid-query rejection. Browser fixtures verify both charts, tab navigation, filter preservation, empty/error states and zero-filled daily gaps without accessing live identities.
+The database-backed checks use a disposable development schema. They verify superadmin guards on both routes, never/historical/current/unknown classifications, concurrent session deduplication, daily distinct-user totals and UTC boundaries, per-system deduplication, same-day Portal only exclusion, system visits without fresh portal sessions, system counts, user/system filters, cursor pagination and invalid-query rejection. Browser fixtures verify the smooth overview lines, clustered side-by-side system and Portal only bars, tab navigation, filter preservation, empty/error states and zero-filled daily gaps without accessing live identities.

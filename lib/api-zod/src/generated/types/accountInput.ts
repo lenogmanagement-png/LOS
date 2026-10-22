@@ -17,4 +17,10 @@ export interface AccountInput {
      * @maxLength 128
      */
   password: string;
+  /**
+     * Department selected from the administrator-maintained department list; null means not assigned.
+     * @minimum 1
+     * @nullable
+     */
+  departmentId?: number | null;
 }

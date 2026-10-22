@@ -70,7 +70,6 @@ export default function ManageAnnouncements() {
       eyebrow="System Admin"
       title="Announcements"
       description="Create the slides everyone sees at the top of their home page. Each slide opens its full announcement."
-      wide
     >
       {profile => canManageAnnouncements(profile) ? <AnnouncementManager /> : <NoPermission />}
     </AccountLayout>

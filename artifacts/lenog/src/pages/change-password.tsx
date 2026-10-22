@@ -54,7 +54,7 @@ function ChangePasswordForm() {
   };
 
   return (
-    <Card className="max-w-md">
+    <Card className="w-full">
       <CardContent className="pt-6">
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">

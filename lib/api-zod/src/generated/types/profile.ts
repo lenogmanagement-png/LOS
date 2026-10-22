@@ -4,6 +4,7 @@
  * Api
  * OpenAPI spec version: 0.1.0
  */
+import type { AssignedRole } from './assignedRole';
 import type { ProfileRole } from './profileRole';
 
 export interface Profile {
@@ -13,4 +14,17 @@ export interface Profile {
   role: ProfileRole;
   /** Additional announcement-management permission; does not change the primary role. */
   announcer?: boolean;
+  /**
+     * Department selected from the administrator-maintained department list; null means not assigned.
+     * @minimum 1
+     * @nullable
+     */
+  departmentId?: number | null;
+  /**
+     * Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.
+     * @minItems 1
+     * @maxItems 4
+     * @nullable
+     */
+  roles?: AssignedRole[] | null;
 }

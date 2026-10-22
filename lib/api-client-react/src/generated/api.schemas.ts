@@ -17,6 +17,16 @@ export const ProfileRole = {
   superadmin: 'superadmin',
 } as const;
 
+export type AssignedRole = typeof AssignedRole[keyof typeof AssignedRole];
+
+
+export const AssignedRole = {
+  user: 'user',
+  sysadmin: 'sysadmin',
+  superadmin: 'superadmin',
+  announcer: 'announcer',
+} as const;
+
 export interface Profile {
   id: string;
   email: string;
@@ -24,6 +34,19 @@ export interface Profile {
   role: ProfileRole;
   /** Additional announcement-management permission; does not change the primary role. */
   announcer?: boolean;
+  /**
+     * Department selected from the administrator-maintained department list; null means not assigned.
+     * @minimum 1
+     * @nullable
+     */
+  departmentId?: number | null;
+  /**
+     * Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.
+     * @minItems 1
+     * @maxItems 4
+     * @nullable
+     */
+  roles?: AssignedRole[] | null;
 }
 
 export interface AccountInput {
@@ -38,6 +61,12 @@ export interface AccountInput {
      * @maxLength 128
      */
   password: string;
+  /**
+     * Department selected from the administrator-maintained department list; null means not assigned.
+     * @minimum 1
+     * @nullable
+     */
+  departmentId?: number | null;
 }
 
 export interface ResetInput {
@@ -271,6 +300,12 @@ export const RoleInputRole = {
 export interface RoleInput {
   role?: RoleInputRole;
   announcer?: boolean;
+  /**
+     * Complete set of selected roles. Send this field alone; role and announcer remain supported for older clients.
+     * @minItems 1
+     * @maxItems 4
+     */
+  roles?: AssignedRole[];
 }
 
 export interface PasswordSignInInput {
@@ -505,14 +540,30 @@ export interface TrackedUser {
   firstKnownLoginAt: string | null;
 }
 
-export interface DailyLoginTotal {
-  /** UTC calendar date of recorded portal sessions. */
-  date: string;
+export interface DailySystemLoginTotal {
+  systemId: string;
+  systemName: string;
   /**
-     * Distinct current, non-deleted accounts with a recorded session on this UTC day. Multiple sessions by the same account count once.
+     * Distinct accounts with a successful sign-in to this system on the UTC day. A user visiting multiple systems counts once in each system.
      * @minimum 0
      */
   count: number;
+}
+
+export interface DailyLoginTotal {
+  /** UTC calendar date of recorded login activity. */
+  date: string;
+  /**
+     * Distinct current, non-deleted accounts with a recorded portal login or successful connected-system sign-in on this UTC day.
+     * @minimum 0
+     */
+  count: number;
+  /**
+     * Distinct accounts with a portal login and no recorded connected-system sign-in on the same UTC day.
+     * @minimum 0
+     */
+  portalOnly: number;
+  systems: DailySystemLoginTotal[];
 }
 
 export interface LoginTracker {
@@ -617,6 +668,28 @@ export interface DeletedAccount {
   fullName: string;
   role: DeletedAccountRole;
   deletedAt: string;
+}
+
+export interface Department {
+  id: number;
+  name: string;
+}
+
+export interface DepartmentInput {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+}
+
+export interface UserDepartmentInput {
+  /**
+     * Department selected from the administrator-maintained department list; null means not assigned.
+     * @minimum 1
+     * @nullable
+     */
+  departmentId: number | null;
 }
 
 export type ListAuditLogParams = {

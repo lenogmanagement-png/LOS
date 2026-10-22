@@ -25,7 +25,9 @@
     "test:account-recovery-release": "pnpm run test:account-recovery && pnpm run test:account-deletion && pnpm run test:account-recovery-ui && pnpm run test:account-deletion-ui && pnpm run test:switch-system-release && pnpm run test:login-tracking && pnpm run test:account-recovery-migration && pnpm run test:account-recovery-clerk-live",
     "verify:account-recovery-build": "node artifacts/api-server/scripts/check-account-recovery-build.mjs",
     "test:announcer": "pnpm --filter @workspace/scripts exec node --experimental-test-module-mocks --import tsx ../artifacts/api-server/scripts/test-announcer.ts",
-    "test:announcer-ui": "node artifacts/api-server/scripts/test-announcer-ui.mjs"
+    "test:announcer-ui": "node artifacts/api-server/scripts/test-announcer-ui.mjs",
+    "test:departments": "pnpm --filter @workspace/scripts exec node --experimental-test-module-mocks --import tsx ../artifacts/api-server/scripts/test-departments.ts",
+    "test:departments-ui": "node artifacts/api-server/scripts/test-departments-ui.mjs"
   },
   "private": true,
   "dependencies": {

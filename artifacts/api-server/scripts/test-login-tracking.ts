@@ -116,11 +116,16 @@ try {
   const [visit1, visit2, visit3] = await db
     .insert(systemVisits)
     .values([
-      { accountId: ids[2], systemId: `${prefix}-A`, systemName: "System A" },
-      { accountId: ids[2], systemId: `${prefix}-A`, systemName: "System A" },
-      { accountId: ids[1], systemId: `${prefix}-B`, systemName: "System B" },
+      { accountId: ids[2], systemId: `${prefix}-A`, systemName: "System A", signedInAt: new Date("2026-10-01T20:00:00Z") },
+      { accountId: ids[2], systemId: `${prefix}-A`, systemName: "System A", signedInAt: new Date("2026-10-02T07:30:00+08:00") },
+      { accountId: ids[1], systemId: `${prefix}-B`, systemName: "System B", signedInAt: new Date("2026-10-02T00:00:00Z") },
     ])
     .returning();
+  const [multiSystemVisit] = await db.insert(systemVisits).values([
+    { accountId: ids[2], systemId: `${prefix}-B`, systemName: "System B", signedInAt: new Date("2026-10-01T12:00:00Z") },
+    { accountId: `${prefix}-deleted`, systemId: `${prefix}-C`, systemName: "Deleted", signedInAt: new Date("2026-10-03T00:00:00Z") },
+    { accountId: `${prefix}-daily`, systemId: `${prefix}-C`, systemName: "Future", signedInAt: new Date("2099-01-01T00:00:00Z") },
+  ]).returning();
   const tracker = (await call("/admin/login-tracker")).payload;
   GetLoginTrackerResponse.parse(tracker);
   const users = new Map(tracker.users.map((user: any) => [user.id, user]));
@@ -142,14 +147,19 @@ try {
   assert.equal((users.get(ids[2]) as any).firstKnownLoginAt.toISOString(), session.signedInAt.toISOString());
   assert.equal((users.get(ids[3]) as any).firstKnownLoginAt, null);
   assert.deepEqual(tracker.dailyLogins, [
-    { date: "2026-10-01", count: 2 },
-    { date: "2026-10-02", count: 1 },
-  ], "Daily totals count distinct people per UTC day, exclude deleted/future sessions, and never invent events from provider history");
+    { date: "2026-10-01", count: 2, portalOnly: 1, systems: [
+      { systemId: `${prefix}-A`, systemName: "System A", count: 1 },
+      { systemId: `${prefix}-B`, systemName: "System B", count: 1 },
+    ] },
+    { date: "2026-10-02", count: 2, portalOnly: 1, systems: [
+      { systemId: `${prefix}-B`, systemName: "System B", count: 1 },
+    ] },
+  ], "Daily totals deduplicate people per system and UTC day, exclude system users from portal only, include visits without fresh portal sessions, and exclude deleted/future events");
   const page1 = (
     await call("/admin/system-visits", { accountId: ids[2], limit: "1" })
   ).payload;
   ListSystemVisitsResponse.parse(page1);
-  assert.equal(page1.entries[0].id, visit2.id);
+  assert.equal(page1.entries[0].id, multiSystemVisit.id);
   const page2 = (
     await call("/admin/system-visits", {
       accountId: ids[2],
@@ -157,14 +167,16 @@ try {
       limit: "1",
     })
   ).payload;
-  assert.equal(page2.entries[0].id, visit1.id);
-  assert.equal(page2.nextCursor, undefined);
+  assert.equal(page2.entries[0].id, visit2.id);
+  const page3 = (await call("/admin/system-visits", { accountId: ids[2], before: String(page2.nextCursor), limit: "1" })).payload;
+  assert.equal(page3.entries[0].id, visit1.id);
+  assert.equal(page3.nextCursor, undefined);
   const filtered = (
     await call("/admin/system-visits", { systemId: `${prefix}-B` })
   ).payload;
   assert.deepEqual(
     filtered.entries.map((entry: any) => entry.id),
-    [visit3.id],
+    [multiSystemVisit.id, visit3.id],
   );
   assert.equal(
     (await call("/admin/system-visits", { limit: "101" })).status,

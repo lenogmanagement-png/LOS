@@ -4,13 +4,20 @@
  * Api
  * OpenAPI spec version: 0.1.0
  */
+import type { DailySystemLoginTotal } from './dailySystemLoginTotal';
 
 export interface DailyLoginTotal {
-  /** UTC calendar date of recorded portal sessions. */
+  /** UTC calendar date of recorded login activity. */
   date: Date;
   /**
-     * Distinct current, non-deleted accounts with a recorded session on this UTC day. Multiple sessions by the same account count once.
+     * Distinct current, non-deleted accounts with a recorded portal login or successful connected-system sign-in on this UTC day.
      * @minimum 0
      */
   count: number;
+  /**
+     * Distinct accounts with a portal login and no recorded connected-system sign-in on the same UTC day.
+     * @minimum 0
+     */
+  portalOnly: number;
+  systems: DailySystemLoginTotal[];
 }

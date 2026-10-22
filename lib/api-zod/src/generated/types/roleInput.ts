@@ -4,9 +4,16 @@
  * Api
  * OpenAPI spec version: 0.1.0
  */
+import type { AssignedRole } from './assignedRole';
 import type { RoleInputRole } from './roleInputRole';
 
 export interface RoleInput {
   role?: RoleInputRole;
   announcer?: boolean;
+  /**
+     * Complete set of selected roles. Send this field alone; role and announcer remain supported for older clients.
+     * @minItems 1
+     * @maxItems 4
+     */
+  roles?: AssignedRole[];
 }

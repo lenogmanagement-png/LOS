@@ -29,60 +29,92 @@ router.get(
   requireAccount,
   requireAdmin,
   async (_req, res) => {
-    const loginDay = sql<string>`to_char(${loginSessions.signedInAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD')`;
-    const [people, logins, usage, grants, dailyLogins] = await Promise.all([
-      db
-        .select({ account: accounts, lastSeenAt: presence.lastSeenAt })
-        .from(accounts)
-        .leftJoin(presence, eq(presence.accountId, accounts.id))
-        .where(isNull(accounts.deletedAt))
-        .orderBy(accounts.fullName),
-      db
-        .select({
-          accountId: loginSessions.accountId,
-          loginCount: count(),
-          firstLoginAt: min(loginSessions.signedInAt),
-          lastLoginAt: max(loginSessions.signedInAt),
-        })
-        .from(loginSessions)
-        .groupBy(loginSessions.accountId),
-      db
-        .select({
-          accountId: systemVisits.accountId,
-          systemId: systemVisits.systemId,
-          systemName: systemVisits.systemName,
-          visitCount: count(),
-          lastVisitAt: max(systemVisits.signedInAt),
-        })
-        .from(systemVisits)
-        .groupBy(
-          systemVisits.accountId,
-          systemVisits.systemId,
-          systemVisits.systemName,
-        ),
-      db
-        .select({
-          accountId: systemAccess.accountId,
-          onboardedAt: min(systemAccess.createdAt),
-        })
-        .from(systemAccess)
-        .groupBy(systemAccess.accountId),
-      db
-        .select({
-          date: loginDay,
-          count: countDistinct(loginSessions.accountId),
-        })
-        .from(loginSessions)
-        .innerJoin(accounts, eq(accounts.id, loginSessions.accountId))
-        .where(
-          and(
-            isNull(accounts.deletedAt),
-            sql`${loginSessions.signedInAt} <= now()`,
+    const visitDay = sql<string>`to_char(${systemVisits.signedInAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD')`;
+    const [people, logins, usage, grants, dailyActivity, dailySystems] =
+      await Promise.all([
+        db
+          .select({ account: accounts, lastSeenAt: presence.lastSeenAt })
+          .from(accounts)
+          .leftJoin(presence, eq(presence.accountId, accounts.id))
+          .where(isNull(accounts.deletedAt))
+          .orderBy(accounts.fullName),
+        db
+          .select({
+            accountId: loginSessions.accountId,
+            loginCount: count(),
+            firstLoginAt: min(loginSessions.signedInAt),
+            lastLoginAt: max(loginSessions.signedInAt),
+          })
+          .from(loginSessions)
+          .groupBy(loginSessions.accountId),
+        db
+          .select({
+            accountId: systemVisits.accountId,
+            systemId: systemVisits.systemId,
+            systemName: systemVisits.systemName,
+            visitCount: count(),
+            lastVisitAt: max(systemVisits.signedInAt),
+          })
+          .from(systemVisits)
+          .groupBy(
+            systemVisits.accountId,
+            systemVisits.systemId,
+            systemVisits.systemName,
           ),
+        db
+          .select({
+            accountId: systemAccess.accountId,
+            onboardedAt: min(systemAccess.createdAt),
+          })
+          .from(systemAccess)
+          .groupBy(systemAccess.accountId),
+        db.execute<{ date: string; count: number; portalOnly: number }>(sql`
+        WITH activity AS (
+          SELECT account_id, to_char(signed_in_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS date, false AS used_system
+          FROM ${loginSessions} WHERE signed_in_at <= now()
+          UNION ALL
+          SELECT account_id, to_char(signed_in_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS date, true AS used_system
+          FROM ${systemVisits} WHERE signed_in_at <= now()
+        ), user_days AS (
+          SELECT activity.account_id, activity.date, bool_or(activity.used_system) AS used_system
+          FROM activity INNER JOIN ${accounts} ON ${accounts.id} = activity.account_id
+          WHERE ${accounts.deletedAt} IS NULL
+          GROUP BY activity.account_id, activity.date
         )
-        .groupBy(loginDay)
-        .orderBy(loginDay),
-    ]);
+        SELECT date, count(*)::int AS count,
+          (count(*) FILTER (WHERE NOT used_system))::int AS "portalOnly"
+        FROM user_days GROUP BY date ORDER BY date
+      `),
+        db
+          .select({
+            date: visitDay,
+            systemId: systemVisits.systemId,
+            systemName: sql<string>`(array_agg(${systemVisits.systemName} ORDER BY ${systemVisits.signedInAt} DESC, ${systemVisits.id} DESC))[1]`,
+            count: countDistinct(systemVisits.accountId),
+          })
+          .from(systemVisits)
+          .innerJoin(accounts, eq(accounts.id, systemVisits.accountId))
+          .where(
+            and(
+              isNull(accounts.deletedAt),
+              sql`${systemVisits.signedInAt} <= now()`,
+            ),
+          )
+          .groupBy(visitDay, systemVisits.systemId)
+          .orderBy(visitDay, systemVisits.systemId),
+      ]);
+    const systemsByDay = new Map<string, typeof dailySystems>();
+    for (const { date, ...system } of dailySystems) {
+      const entries = systemsByDay.get(date) ?? [];
+      entries.push({ date, ...system });
+      systemsByDay.set(date, entries);
+    }
+    const dailyLogins = dailyActivity.rows.map((day) => ({
+      ...day,
+      systems: (systemsByDay.get(day.date) ?? []).map(
+        ({ date: _, ...system }) => system,
+      ),
+    }));
     const onboardingByAccount = new Map(
       grants.map((row) => [row.accountId, row.onboardedAt]),
     );

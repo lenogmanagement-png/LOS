@@ -46,9 +46,10 @@ const tab=name=>[...document.querySelectorAll('[role="tab"]')].find(node=>node.t
    {date:'2026-10-22',registered:4,loggedIn:2,never:1},
   ]),'Cumulative daily totals or pre-registration history incorrect');
   check(buildLoginTrend([]).length===0,'Empty trend incorrect');
-  check(JSON.stringify(buildDailyLoginTrend([{date:'2026-10-19',count:2},{date:'2026-10-21',count:1}],new Date('2026-10-22T00:00:00Z')))===JSON.stringify([
-   {date:'2026-10-19',count:2},{date:'2026-10-20',count:0},{date:'2026-10-21',count:1},{date:'2026-10-22',count:0}
-  ]),'Daily gaps must be zero, not carried forward');
+  const daily=buildDailyLoginTrend(response.dailyLogins,new Date('2026-10-22T00:00:00Z'));
+  check(daily[0].systems.length===2 && daily[0].portalOnly===1,'System and portal-only totals lost');
+  check(JSON.stringify(daily[1])===JSON.stringify({date:'2026-10-20',count:0,portalOnly:0,systems:[]}),'Daily gaps must be zero in all categories');
+  check(daily.at(-1).count===0,'Today without activity must show zero');
   check(buildDailyLoginTrend([],new Date('2026-10-22T00:00:00Z')).every(point=>point.count===0),'Empty daily trend incorrect');
   check(buildLoginTrend([{...response.users[0],createdAt:'2026-10-02T00:30:00+08:00',firstKnownLoginAt:'2026-10-02T02:00:00+08:00'}],new Date('2026-10-22T00:00:00Z'))[1].date==='2026-10-01','Dates must be normalized to UTC');
   const filter=async(label)=>{
@@ -78,11 +79,18 @@ const tab=name=>[...document.querySelectorAll('[role="tab"]')].find(node=>node.t
   check(document.querySelector('[role="tab"][data-state="active"]').textContent==='System history','User history did not select history tab');
   await wait(()=>document.body.textContent.includes('System A'));
   tab('Dashboard');
-  await wait(()=>document.querySelectorAll('.recharts-line-curve').length===4);
+  await wait(()=>document.querySelectorAll('.recharts-line-curve').length===3 && document.querySelectorAll('.recharts-bar').length===3);
   check(document.querySelector('[aria-label="Registered users: 4"]'),'Account total incorrect');
   check([...document.querySelectorAll("[aria-label]")].some(node=>node.getAttribute("aria-label") === "Haven't logged in: 1"),"Never logged-in total incorrect");
   check(document.querySelector('[aria-label="Have logged in: 2"]'),'Login total should count people, not sessions');
   check(document.querySelectorAll('[data-chart]').length===2,'Dashboard must contain both charts');
+  const bars=[...document.querySelectorAll('.recharts-bar')];
+  check(bars.length===3,'Expected separate bars for two systems and portal only');
+  const rects=bars.map(bar=>bar.querySelector('.recharts-bar-rectangle path'));
+  check(rects.every(Boolean),'Missing grouped bars');
+  const xs=rects.map(rect=>Number(rect.getAttribute('x')));
+  check(xs[0]<xs[1] && xs[1]<xs[2],'Bars must be side by side, not stacked');
+  check(document.body.textContent.includes('Portal only') && document.body.textContent.includes('System B'),'Grouped legend missing');
   check(document.body.textContent.includes('Total logged in per day'),'Daily chart missing');
   check(document.body.textContent.includes('1 account has unavailable login history'),'Unknown history must remain separate');
   check(!document.querySelector('tbody'),'Dashboard must not show tracker tables');
@@ -111,7 +119,7 @@ const server=createServer((req,res)=>{
   res.setHeader('Content-Type','application/json');
   if(url.pathname==='/api/admin/login-tracker'){
    if(scenario==='error'){res.statusCode=500;res.end('{"error":"Unavailable"}');return;}
-   res.end(JSON.stringify({users:scenario==='empty'?[]:users,dailyLogins:scenario==='empty'?[]:[{date:'2026-10-19',count:2},{date:'2026-10-21',count:1}]}));return;
+   res.end(JSON.stringify({users:scenario==='empty'?[]:users,dailyLogins:scenario==='empty'?[]:[{date:'2026-10-19',count:2,portalOnly:1,systems:[{systemId:'1',systemName:'System A',count:1},{systemId:'2',systemName:'System B',count:1}]},{date:'2026-10-21',count:1,portalOnly:0,systems:[{systemId:'2',systemName:'System B',count:1}]}]}));return;
   }
   if(url.pathname==='/api/admin/system-visits'){
    visits.push(url.searchParams.get('accountId'));

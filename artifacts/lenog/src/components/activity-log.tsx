@@ -40,6 +40,16 @@ function describe(entry: AuditEntry): Described {
   const details = entry.details as Record<string, any>;
   const target = <Strong>{entry.targetLabel}</Strong>;
   switch (entry.action) {
+    case "user.roles_changed":
+      return { text: <>changed {target}'s roles to <Strong>{Array.isArray(details.to) ? details.to.map((role: string) => role === "announcer" ? "Announcer" : roleLabel(role)).join(", ") : ""}</Strong></>, icon: ShieldCheck, tone: "amber" };
+    case "department.created":
+      return { text: <>added the department {target}</>, icon: Users, tone: "green" };
+    case "department.updated":
+      return { text: <>renamed the department <Strong>{details.previousName}</Strong> to {target}</>, icon: Pencil, tone: "brand" };
+    case "department.deleted":
+      return { text: <>removed the department {target}</>, icon: Trash2, tone: "red" };
+    case "user.department_changed":
+      return { text: <>set {target}'s department to <Strong>{details.departmentName ?? "Not assigned"}</Strong></>, icon: Users, tone: "brand" };
     case "user.created":
       return { text: <>created the account for {target}</>, icon: UserPlus, tone: "green", extra: details.email && <Chip className={tones.gray}>{details.email}</Chip> };
     case "user.reactivated":

@@ -88,16 +88,16 @@ export function buildDailyLoginTrend(
   const byDay = new Map(
     totals
       .filter((point) => point.date <= today)
-      .map((point) => [point.date, point.count]),
+      .map((point) => [point.date, point]),
   );
   const start = [...byDay.keys()].sort()[0] ?? today;
   const cursor = new Date(`${start}T00:00:00Z`);
-  // Include a zero baseline for a single day so a line is visible immediately.
-  if (start === today) cursor.setUTCDate(cursor.getUTCDate() - 1);
   const result: DailyLoginTotal[] = [];
   while (utcDay(cursor.toISOString()) <= today) {
     const date = utcDay(cursor.toISOString());
-    result.push({ date, count: byDay.get(date) ?? 0 });
+    result.push(
+      byDay.get(date) ?? { date, count: 0, portalOnly: 0, systems: [] },
+    );
     cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
   return result;

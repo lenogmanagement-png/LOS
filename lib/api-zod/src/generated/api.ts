@@ -12,13 +12,25 @@ export const HealthCheckResponse = zod.object({
 })
 
 
+
+export const getProfileResponseRolesMax = 4;
+
+
+
 export const GetProfileResponse = zod.object({
   "id": zod.string(),
   "email": zod.string(),
   "fullName": zod.string(),
   "role": zod.enum(['user', 'sysadmin', 'superadmin']),
-  "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.')
+  "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.'),
+  "departmentId": zod.number().int().min(1).nullish().describe('Department selected from the administrator-maintained department list; null means not assigned.'),
+  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer'])).min(1).max(getProfileResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
 })
+
+
+
+export const listUsersResponseRolesMax = 4;
+
 
 
 export const ListUsersResponseItem = zod.object({
@@ -26,7 +38,9 @@ export const ListUsersResponseItem = zod.object({
   "email": zod.string(),
   "fullName": zod.string(),
   "role": zod.enum(['user', 'sysadmin', 'superadmin']),
-  "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.')
+  "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.'),
+  "departmentId": zod.number().int().min(1).nullish().describe('Department selected from the administrator-maintained department list; null means not assigned.'),
+  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer'])).min(1).max(listUsersResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
 })
 export const ListUsersResponse = zod.array(ListUsersResponseItem)
 
@@ -39,18 +53,27 @@ export const createUserBodyPasswordMax = 128;
 
 
 
+
 export const CreateUserBody = zod.object({
   "email": zod.string().email(),
   "fullName": zod.string().min(createUserBodyFullNameMin).max(createUserBodyFullNameMax),
-  "password": zod.string().min(createUserBodyPasswordMin).max(createUserBodyPasswordMax)
+  "password": zod.string().min(createUserBodyPasswordMin).max(createUserBodyPasswordMax),
+  "departmentId": zod.number().int().min(1).nullish().describe('Department selected from the administrator-maintained department list; null means not assigned.')
 })
+
+
+export const createUserResponseRolesMax = 4;
+
+
 
 export const CreateUserResponse = zod.object({
   "id": zod.string(),
   "email": zod.string(),
   "fullName": zod.string(),
   "role": zod.enum(['user', 'sysadmin', 'superadmin']),
-  "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.')
+  "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.'),
+  "departmentId": zod.number().int().min(1).nullish().describe('Department selected from the administrator-maintained department list; null means not assigned.'),
+  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer'])).min(1).max(createUserResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
 })
 
 
@@ -141,17 +164,29 @@ export const SetUserRoleParams = zod.object({
   "id": zod.coerce.string()
 })
 
+export const setUserRoleBodyRolesMax = 4;
+
+
+
 export const SetUserRoleBody = zod.object({
   "role": zod.enum(['user', 'sysadmin', 'superadmin']).optional(),
-  "announcer": zod.boolean().optional()
+  "announcer": zod.boolean().optional(),
+  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer'])).min(1).max(setUserRoleBodyRolesMax).optional().describe('Complete set of selected roles. Send this field alone; role and announcer remain supported for older clients.')
 })
+
+
+export const setUserRoleResponseRolesMax = 4;
+
+
 
 export const SetUserRoleResponse = zod.object({
   "id": zod.string(),
   "email": zod.string(),
   "fullName": zod.string(),
   "role": zod.enum(['user', 'sysadmin', 'superadmin']),
-  "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.')
+  "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.'),
+  "departmentId": zod.number().int().min(1).nullish().describe('Department selected from the administrator-maintained department list; null means not assigned.'),
+  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer'])).min(1).max(setUserRoleResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
 })
 
 
@@ -728,6 +763,10 @@ export const DeleteAnnouncementResponse = zod.object({
  */
 export const getLoginTrackerResponseDailyLoginsItemCountMin = 0;
 
+export const getLoginTrackerResponseDailyLoginsItemPortalOnlyMin = 0;
+
+export const getLoginTrackerResponseDailyLoginsItemSystemsItemCountMin = 0;
+
 
 
 export const GetLoginTrackerResponse = zod.object({
@@ -752,8 +791,14 @@ export const GetLoginTrackerResponse = zod.object({
   "firstKnownLoginAt": zod.coerce.date().nullable().describe('Earliest available login evidence across recorded sessions and provider history; provider history only preserves the last historical login, not necessarily the actual first login.')
 })),
   "dailyLogins": zod.array(zod.object({
-  "date": zod.coerce.date().describe('UTC calendar date of recorded portal sessions.'),
-  "count": zod.number().int().min(getLoginTrackerResponseDailyLoginsItemCountMin).describe('Distinct current, non-deleted accounts with a recorded session on this UTC day. Multiple sessions by the same account count once.')
+  "date": zod.coerce.date().describe('UTC calendar date of recorded login activity.'),
+  "count": zod.number().int().min(getLoginTrackerResponseDailyLoginsItemCountMin).describe('Distinct current, non-deleted accounts with a recorded portal login or successful connected-system sign-in on this UTC day.'),
+  "portalOnly": zod.number().int().min(getLoginTrackerResponseDailyLoginsItemPortalOnlyMin).describe('Distinct accounts with a portal login and no recorded connected-system sign-in on the same UTC day.'),
+  "systems": zod.array(zod.object({
+  "systemId": zod.string(),
+  "systemName": zod.string(),
+  "count": zod.number().int().min(getLoginTrackerResponseDailyLoginsItemSystemsItemCountMin).describe('Distinct accounts with a successful sign-in to this system on the UTC day. A user visiting multiple systems counts once in each system.')
+}))
 }))
 })
 
@@ -919,6 +964,96 @@ export const CompleteAccountRecoveryBody = zod.object({
 
 export const CompleteAccountRecoveryResponse = zod.object({
   "message": zod.string()
+})
+
+
+/**
+ * Superadmin only.
+ */
+export const ListDepartmentsResponseItem = zod.object({
+  "id": zod.number().int(),
+  "name": zod.string()
+})
+export const ListDepartmentsResponse = zod.array(ListDepartmentsResponseItem)
+
+
+/**
+ * Superadmin only.
+ */
+export const createDepartmentBodyNameMax = 100;
+
+
+
+export const CreateDepartmentBody = zod.object({
+  "name": zod.string().min(1).max(createDepartmentBodyNameMax)
+})
+
+export const CreateDepartmentResponse = zod.object({
+  "id": zod.number().int(),
+  "name": zod.string()
+})
+
+
+/**
+ * Superadmin only.
+ */
+export const UpdateDepartmentParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const updateDepartmentBodyNameMax = 100;
+
+
+
+export const UpdateDepartmentBody = zod.object({
+  "name": zod.string().min(1).max(updateDepartmentBodyNameMax)
+})
+
+export const UpdateDepartmentResponse = zod.object({
+  "id": zod.number().int(),
+  "name": zod.string()
+})
+
+
+/**
+ * Superadmin only.
+ */
+export const DeleteDepartmentParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DeleteDepartmentResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * Superadmin only.
+ */
+export const SetUserDepartmentParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+
+
+export const SetUserDepartmentBody = zod.object({
+  "departmentId": zod.number().int().min(1).nullable().describe('Department selected from the administrator-maintained department list; null means not assigned.')
+})
+
+
+export const setUserDepartmentResponseRolesMax = 4;
+
+
+
+export const SetUserDepartmentResponse = zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "fullName": zod.string(),
+  "role": zod.enum(['user', 'sysadmin', 'superadmin']),
+  "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.'),
+  "departmentId": zod.number().int().min(1).nullish().describe('Department selected from the administrator-maintained department list; null means not assigned.'),
+  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer'])).min(1).max(setUserDepartmentResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
 })
 
 

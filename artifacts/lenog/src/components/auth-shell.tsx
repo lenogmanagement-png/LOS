@@ -31,7 +31,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.1, ease }}
-          className="relative max-w-md space-y-6"
+          className="relative w-full space-y-6"
         >
           <h2 className="text-4xl font-semibold leading-tight">One sign-in for every Lenog system.</h2>
           <p className="text-base text-white/75">
@@ -63,7 +63,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
           initial={{ opacity: 0, y: 16, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.5, ease }}
-          className="w-full max-w-md rounded-2xl border border-gray-200/70 bg-white p-8 shadow-[0_1px_2px_rgb(16_24_40/0.04),0_24px_48px_-24px_rgb(16_24_40/0.18)] sm:p-10"
+          className="w-full min-w-0 rounded-2xl border border-gray-200/70 bg-white p-8 shadow-[0_1px_2px_rgb(16_24_40/0.04),0_24px_48px_-24px_rgb(16_24_40/0.18)] sm:p-10"
         >
           <div className="mb-8 space-y-2">
             <img src="/logo.png" alt="Lenog" className="mb-6 h-10 object-contain lg:hidden" />

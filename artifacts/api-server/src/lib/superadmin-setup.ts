@@ -30,7 +30,7 @@ export async function runSuperadminSetup({ email: rawEmail, password, name }: Se
   }
 
   if (existing?.id === userId) {
-    if (existing.role !== "superadmin") await db.update(accounts).set({ role: "superadmin" }).where(eq(accounts.id, userId));
+    if (existing.role !== "superadmin") await db.update(accounts).set({ role: "superadmin", ...(existing.roles && { roles: [...new Set([...existing.roles, "superadmin" as const])] }) }).where(eq(accounts.id, userId));
     return "already-set-up" as const;
   }
   const newId = userId;
