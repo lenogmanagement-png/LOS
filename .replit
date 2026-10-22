@@ -33,3 +33,5 @@ LOS_ACCOUNT_RECOVERY_INITIATION_ENABLED = "true"
 [userenv.production]
 LOS_SWITCH_SYSTEM_ENABLED = "false"
 LOS_ACCOUNT_RECOVERY_INITIATION_ENABLED = "true"
+# Conservative cutoff recorded after the owner confirmed all older production instances stopped.
+LOS_ACCOUNT_RECOVERY_LEGACY_DRAINED_AT = "2026-10-22T03:50:30.000Z"
