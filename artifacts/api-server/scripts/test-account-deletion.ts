@@ -35,6 +35,7 @@ for (const table of tables) {
 }
 // Exercise the new schema in this isolated fixture without migrating shared data.
 await pool.query(await readFile(new URL("../../../lib/db/migrations/20261016_announcer.sql", import.meta.url), "utf8"));
+await pool.query(await readFile(new URL("../../../lib/db/migrations/20261023_system_integration.sql", import.meta.url), "utf8"));
 // LIKE copies serial defaults; replace them before any fixture insert so live sequences are untouched.
 const serials = await setup.query("SELECT table_name,column_name FROM information_schema.columns WHERE table_schema=$1 AND column_default LIKE 'nextval(%'", [namespace]);
 for (const row of serials.rows) {

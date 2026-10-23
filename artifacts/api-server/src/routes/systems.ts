@@ -21,6 +21,7 @@ const systemColumns = {
   id: systems.id, clientId: systems.clientId, name: systems.name, description: systems.description,
   details: systems.details, modules: systems.modules,
   launchUrl: systems.launchUrl, redirectUris: systems.redirectUris, createdAt: systems.createdAt,
+  integrationEnabled: systems.integrationEnabled, integrationUrl: systems.integrationUrl,
   previewUpdatedAt: systems.previewUpdatedAt,
 };
 const loadManagedSystems = async (id?: number) => {

@@ -12,6 +12,7 @@ import accessRequestsRouter from "./access-requests";
 import presenceRouter from "./presence";
 import auditRouter from "./audit";
 import announcementsRouter from "./announcements";
+import integrationRouter from "./integration";
 
 import loginTrackingRouter from "./login-tracking";
 import { createSystemNavigationRouter } from "./system-navigation";
@@ -35,5 +36,6 @@ router.use(accessRequestsRouter);
 router.use(presenceRouter);
 router.use(auditRouter);
 router.use(announcementsRouter);
+router.use(integrationRouter);
 
 export default router;

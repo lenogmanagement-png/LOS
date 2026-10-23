@@ -561,6 +561,70 @@
         }
       }
     },
+    "/admin/systems/{id}/integration": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "updateSystemIntegration",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SystemIntegrationInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemIntegration"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/systems/{id}/integration/test": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "testSystemIntegration",
+        "responses": {
+          "200": {
+            "description": "Outcome of calling the system's status endpoint",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationTestResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/import-users": {
       "post": {
         "operationId": "importUsers",
@@ -1720,7 +1784,8 @@
           "accountIds",
           "createdAt",
           "details",
-          "modules"
+          "modules",
+          "integrationEnabled"
         ],
         "properties": {
           "id": {
@@ -1765,6 +1830,17 @@
           "previewUrl": {
             "type": "string",
             "description": "Present when the system has a preview screenshot"
+          },
+          "integrationEnabled": {
+            "type": "boolean",
+            "description": "Whether the server-to-server data connection is on"
+          },
+          "integrationUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Base address of the system's API that Lenog calls"
           }
         }
       },
@@ -3052,6 +3128,64 @@
           "superadmin",
           "announcer"
         ]
+      },
+      "SystemIntegrationInput": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "SystemIntegration": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "url"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "IntegrationTestResult": {
+        "type": "object",
+        "required": [
+          "ok",
+          "message",
+          "durationMs"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "httpStatus": {
+            "type": "integer"
+          },
+          "durationMs": {
+            "type": "integer"
+          }
+        }
       }
     },
     "securitySchemes": {

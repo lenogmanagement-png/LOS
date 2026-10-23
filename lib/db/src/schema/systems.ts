@@ -1,4 +1,4 @@
-import { integer, jsonb, pgTable, primaryKey, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, integer, jsonb, pgTable, primaryKey, serial, text, timestamp } from "drizzle-orm/pg-core";
 import { accounts } from "./accounts";
 import { bytea } from "./columns";
 
@@ -21,6 +21,10 @@ export const systems = pgTable("systems", {
   launchUrl: text("launch_url").notNull(),
   // Exact-match allowlist for redirect_uri.
   redirectUris: text("redirect_uris").array().notNull().default([]),
+  // Server-to-server data connection, off until a superadmin turns it on. When on, the system can get
+  // client_credentials tokens for /api/integration/v1, and Lenog can call the system's API at integrationUrl.
+  integrationEnabled: boolean("integration_enabled").notNull().default(false),
+  integrationUrl: text("integration_url"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

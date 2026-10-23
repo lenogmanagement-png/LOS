@@ -6,8 +6,8 @@ import { db, accounts, oidcCodes, presence, systemVisits, systems, systemAccess 
 import { and, eq, isNull, lt } from "drizzle-orm";
 import { recordLoginSession } from "../lib/login-tracking";
 import { isCurrentAccountSession, writeGuard } from "../middlewares/auth";
-import { getIssuer, getOidcConfiguration, issueTokens, matchesHash, sha256, userClaims, verifyAccessToken } from "../lib/sso";
-import { supportedOidcScope } from "../lib/oidc-scopes";
+import { getIssuer, getOidcConfiguration, issueIntegrationToken, issueTokens, matchesHash, sha256, userClaims, verifyAccessToken } from "../lib/sso";
+import { INTEGRATION_SCOPE, supportedOidcScope } from "../lib/oidc-scopes";
 import { createUserinfoHandler } from "../lib/oidc-userinfo";
 import { loadNavigationSystems } from "../lib/system-navigation-store";
 
@@ -139,7 +139,17 @@ router.post("/oidc/token", tokenLimiter, async (req, res) => {
     if (credentials.basic) res.set("WWW-Authenticate", 'Basic realm="lenog"');
     tokenError(res, 401, "invalid_client"); return;
   }
-  if (param(req.body, "grant_type") !== "authorization_code") { tokenError(res, 400, "unsupported_grant_type"); return; }
+  const grantType = param(req.body, "grant_type");
+  if (grantType === "client_credentials") {
+    // Server-to-server data connection. No user is involved, so the system must have it turned on.
+    if (!system.integrationEnabled) { tokenError(res, 400, "unauthorized_client", "The data connection is not turned on for this system."); return; }
+    const scope = param(req.body, "scope");
+    if (scope !== undefined && scope !== INTEGRATION_SCOPE) { tokenError(res, 400, "invalid_scope", `Only ${INTEGRATION_SCOPE} can be requested.`); return; }
+    req.log.info({ systemId: system.id }, "Integration token issued");
+    res.json(await issueIntegrationToken(system.clientId));
+    return;
+  }
+  if (grantType !== "authorization_code") { tokenError(res, 400, "unsupported_grant_type"); return; }
   const code = param(req.body, "code"), redirectUri = param(req.body, "redirect_uri"), verifier = param(req.body, "code_verifier");
   if (!code || !redirectUri || !verifier || !/^[A-Za-z0-9._~-]{43,128}$/.test(verifier)) {
     tokenError(res, 400, "invalid_request", "code, redirect_uri and code_verifier are required."); return;

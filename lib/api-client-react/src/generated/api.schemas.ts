@@ -141,6 +141,13 @@ export interface ManagedSystem {
   modules: SystemModule[];
   /** Present when the system has a preview screenshot */
   previewUrl?: string;
+  /** Whether the server-to-server data connection is on */
+  integrationEnabled: boolean;
+  /**
+     * Base address of the system's API that Lenog calls
+     * @nullable
+     */
+  integrationUrl?: string | null;
 }
 
 export interface SystemInput {
@@ -690,6 +697,28 @@ export interface UserDepartmentInput {
      * @nullable
      */
   departmentId: number | null;
+}
+
+export interface SystemIntegrationInput {
+  enabled: boolean;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  url?: string | null;
+}
+
+export interface SystemIntegration {
+  enabled: boolean;
+  /** @nullable */
+  url: string | null;
+}
+
+export interface IntegrationTestResult {
+  ok: boolean;
+  message: string;
+  httpStatus?: number;
+  durationMs: number;
 }
 
 export type ListAuditLogParams = {

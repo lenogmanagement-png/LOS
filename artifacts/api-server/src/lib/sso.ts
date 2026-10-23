@@ -1,8 +1,8 @@
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
-import { createLocalJWKSet, exportJWK, generateKeyPair, importJWK, SignJWT, type JWK } from "jose";
+import { createLocalJWKSet, exportJWK, generateKeyPair, importJWK, jwtVerify, SignJWT, type JWK } from "jose";
 import { asc, sql } from "drizzle-orm";
 import { db, ssoKeys, type accounts } from "@workspace/db";
-import { SUPPORTED_OIDC_SCOPES } from "./oidc-scopes";
+import { INTEGRATION_SCOPE, SUPPORTED_OIDC_SCOPES } from "./oidc-scopes";
 import { verifyUserinfoAccessToken } from "./oidc-access-token";
 import { userClaims } from "./oidc-claims";
 export { userClaims } from "./oidc-claims";
@@ -31,7 +31,7 @@ export function getOidcConfiguration() {
     response_types_supported: ["code"],
     response_modes_supported: ["query"],
     authorization_response_iss_parameter_supported: true,
-    grant_types_supported: ["authorization_code"],
+    grant_types_supported: ["authorization_code", "client_credentials"],
     subject_types_supported: ["public"],
     id_token_signing_alg_values_supported: [ALG],
     token_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post"],
@@ -80,7 +80,7 @@ export async function getJwks() {
 
 type Account = typeof accounts.$inferSelect;
 
-async function sign(claims: Record<string, unknown>, typ: string, subject: string, audience: string) {
+async function sign(claims: Record<string, unknown>, typ: string, subject: string, audience: string, ttlSeconds = TOKEN_TTL_SECONDS) {
   const { kid, key } = await getSigningKey();
   return new SignJWT(claims)
     .setProtectedHeader({ alg: ALG, kid, typ })
@@ -88,7 +88,7 @@ async function sign(claims: Record<string, unknown>, typ: string, subject: strin
     .setAudience(audience)
     .setSubject(subject)
     .setIssuedAt()
-    .setExpirationTime(`${TOKEN_TTL_SECONDS}s`)
+    .setExpirationTime(`${ttlSeconds}s`)
     .sign(key);
 }
 
@@ -103,3 +103,33 @@ export async function issueTokens(account: Account, clientId: string, scope: str
 export async function verifyAccessToken(token: string) {
   return verifyUserinfoAccessToken(token, getIssuer(), createLocalJWKSet(await getJwks()));
 }
+
+// Data connection, ODOS-style system to Lenog: a client_credentials token for /api/integration/v1.
+// Its own audience keeps it from being accepted at userinfo, and userinfo tokens from being accepted here.
+const integrationAudience = () => `${getIssuer()}/integration`;
+
+export async function issueIntegrationToken(clientId: string) {
+  const accessToken = await sign({ scope: INTEGRATION_SCOPE, client_id: clientId, jti: randomUUID() }, "at+jwt", clientId, integrationAudience());
+  return { access_token: accessToken, token_type: "Bearer", expires_in: TOKEN_TTL_SECONDS, scope: INTEGRATION_SCOPE };
+}
+
+export async function verifyIntegrationToken(token: string) {
+  const { payload } = await jwtVerify(token, createLocalJWKSet(await getJwks()), {
+    issuer: getIssuer(),
+    audience: integrationAudience(),
+    algorithms: [ALG],
+    typ: "at+jwt",
+    requiredClaims: ["sub", "client_id", "scope", "iat", "exp"],
+  });
+  if (typeof payload.client_id !== "string" || payload.sub !== payload.client_id || payload.scope !== INTEGRATION_SCOPE) {
+    throw new Error("Invalid integration token claims");
+  }
+  return { clientId: payload.client_id };
+}
+
+// Lenog to the system: a short-lived bearer token the system verifies against Lenog's JWKS.
+// The typ and audience differ from ID tokens, so neither can be used as the other.
+export const INTEGRATION_REQUEST_TYP = "los-integration+jwt";
+export const integrationRequestAudience = (clientId: string) => `lenog-integration:${clientId}`;
+export const signIntegrationRequest = (clientId: string) =>
+  sign({ jti: randomUUID() }, INTEGRATION_REQUEST_TYP, "lenog", integrationRequestAudience(clientId), 60);

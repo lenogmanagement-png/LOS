@@ -45,11 +45,11 @@ assert.ok(address && typeof address === "object");
 const base = `http://127.0.0.1:${address.port}/api`;
 after(() => new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())));
 
-async function request(path: string, options: { user?: string; data?: object; form?: object; headers?: Record<string, string> } = {}) {
+async function request(path: string, options: { user?: string; data?: object; form?: object; headers?: Record<string, string>; method?: string } = {}) {
   const headers = { ...(options.user ? { "x-fixture-user": options.user } : {}), ...options.headers };
   const body = options.form ? new URLSearchParams(options.form as Record<string, string>).toString() : options.data ? JSON.stringify(options.data) : undefined;
   if (body) headers["content-type"] = options.form ? "application/x-www-form-urlencoded" : "application/json";
-  const response = await fetch(`${base}${path}`, { method: body ? "POST" : "GET", headers, body, redirect: "manual" });
+  const response = await fetch(`${base}${path}`, { method: options.method ?? (body ? "POST" : "GET"), headers, body, redirect: "manual" });
   const text = await response.text();
   return { status: response.status, headers: response.headers, body: response.headers.get("content-type")?.includes("json") ? JSON.parse(text) : text };
 }
@@ -80,7 +80,8 @@ test("Production discovery exposes the catalog scope and unchanged OIDC endpoint
   assert.equal(response.status, 200);
   assert.equal(response.body.issuer, issuer);
   assert.ok(response.body.scopes_supported.includes("los:systems"));
-  assert.deepEqual(response.body.grant_types_supported, ["authorization_code"]);
+  assert.deepEqual(response.body.grant_types_supported, ["authorization_code", "client_credentials"]);
+  assert.ok(!response.body.scopes_supported.includes("los:integration"), "The data connection scope is never requested at authorize");
   assert.deepEqual(response.body.token_endpoint_auth_methods_supported, ["client_secret_basic", "client_secret_post"]);
   assert.equal(response.body.userinfo_endpoint, `${issuer}/oidc/userinfo`);
   assert.equal(response.body.authorization_endpoint, `${issuer}/oidc/authorize`);
@@ -236,4 +237,58 @@ test("API-only pilot release advertises scope but defaults off for regular users
     assert.equal((await request("/oidc/userinfo", { headers: { authorization: `Bearer ${issued.body.access_token}` } })).body.authorized_systems, undefined);
     assert.equal(JSON.stringify({ accounts: records.accounts, systems: records.systems, grants: records.system_access }), existingRecords);
   } finally { process.env.LOS_SWITCH_SYSTEM_ENABLED = "true"; delete process.env.LOS_SWITCH_SYSTEM_PILOT_ACCOUNT_IDS; }
+});
+
+const integrationToken = (form: object = {}, clientSecret = secret) =>
+  request("/oidc/token", { form: { grant_type: "client_credentials", client_id: "sys_ticketing_fixture", client_secret: clientSecret, ...form } });
+const bearer = (token: string) => ({ headers: { authorization: `Bearer ${token}` } });
+
+test("Data connection: client_credentials needs the connection on, and its token works only at /integration/v1", async () => {
+  const ticketing = records.systems[0];
+  try {
+    assert.equal((await integrationToken()).body.error, "unauthorized_client", "Off by default");
+    ticketing.integration_enabled = true;
+    assert.equal((await integrationToken({}, "wrong-fixture-secret")).status, 401);
+    assert.equal((await integrationToken({ scope: "openid" })).body.error, "invalid_scope");
+    const issued = await integrationToken({ scope: "los:integration" });
+    assert.equal(issued.status, 200);
+    assert.equal(issued.body.scope, "los:integration");
+    assert.equal(issued.body.id_token, undefined);
+    const keySet = createLocalJWKSet({ keys: [publicJwk] });
+    const claims = (await jwtVerify(issued.body.access_token, keySet, { issuer, audience: `${issuer}/integration`, typ: "at+jwt" })).payload;
+    assert.equal(claims.sub, "sys_ticketing_fixture");
+
+    const status = await request("/integration/v1/status", bearer(issued.body.access_token));
+    assert.equal(status.status, 200);
+    assert.deepEqual(status.body.system, { id: 41, name: "Ticketing" });
+    assert.equal(status.headers.get("cache-control"), "no-store");
+    assert.equal((await request("/integration/v1/status")).status, 401);
+    assert.equal((await request("/oidc/userinfo", bearer(issued.body.access_token))).status, 401, "Integration tokens are not user tokens");
+    const userTokens = await exchange(await authorize());
+    for (const token of [userTokens.body.access_token, userTokens.body.id_token]) {
+      assert.equal((await request("/integration/v1/status", bearer(token))).status, 401, "User tokens are not integration tokens");
+    }
+
+    ticketing.integration_enabled = false;
+    assert.equal((await request("/integration/v1/status", bearer(issued.body.access_token))).status, 401, "Turning it off stops issued tokens");
+  } finally { delete ticketing.integration_enabled; }
+});
+
+test("Data connection: Lenog's outbound tokens are short-lived and can't pass as ID tokens", async () => {
+  const { signIntegrationRequest } = await import("../src/lib/sso");
+  const token = await signIntegrationRequest("sys_ticketing_fixture");
+  const keySet = createLocalJWKSet({ keys: [publicJwk] });
+  const { payload } = await jwtVerify(token, keySet, { issuer, audience: "lenog-integration:sys_ticketing_fixture", typ: "los-integration+jwt" });
+  assert.equal(payload.sub, "lenog");
+  assert.equal(Number(payload.exp) - Number(payload.iat), 60);
+  await assert.rejects(jwtVerify(token, keySet, { issuer, audience: "sys_ticketing_fixture" }));
+});
+
+test("Data connection settings are superadmin-only and accept only https addresses", async () => {
+  assert.equal((await request("/admin/systems/41/integration", { method: "PUT", user: "alice", data: { enabled: true } })).status, 403);
+  for (const url of ["http://ticketing.example.invalid/api", "not a url", "https://ticketing.example.invalid/#x"]) {
+    assert.equal((await request("/admin/systems/41/integration", { method: "PUT", user: "root", data: { enabled: true, url } })).status, 400);
+  }
+  assert.equal((await request("/admin/systems/41/integration/test", { user: "alice", data: {} })).status, 403);
+  assert.equal((await request("/admin/systems/41/integration/test", { user: "root", data: {} })).status, 400, "Nothing to call while off");
 });

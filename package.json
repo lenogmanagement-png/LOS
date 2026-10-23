@@ -27,7 +27,8 @@
     "test:announcer": "pnpm --filter @workspace/scripts exec node --experimental-test-module-mocks --import tsx ../artifacts/api-server/scripts/test-announcer.ts",
     "test:announcer-ui": "node artifacts/api-server/scripts/test-announcer-ui.mjs",
     "test:departments": "pnpm --filter @workspace/scripts exec node --experimental-test-module-mocks --import tsx ../artifacts/api-server/scripts/test-departments.ts",
-    "test:departments-ui": "node artifacts/api-server/scripts/test-departments-ui.mjs"
+    "test:departments-ui": "node artifacts/api-server/scripts/test-departments-ui.mjs",
+    "backup:development:drive": "node scripts/backup-development-to-drive.mjs"
   },
   "private": true,
   "dependencies": {

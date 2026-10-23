@@ -19,4 +19,11 @@ export interface ManagedSystem {
   modules: SystemModule[];
   /** Present when the system has a preview screenshot */
   previewUrl?: string;
+  /** Whether the server-to-server data connection is on */
+  integrationEnabled: boolean;
+  /**
+     * Base address of the system's API that Lenog calls
+     * @nullable
+     */
+  integrationUrl?: string | null;
 }

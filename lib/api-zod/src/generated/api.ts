@@ -287,7 +287,9 @@ export const ListManagedSystemsResponseItem = zod.object({
   "name": zod.string().min(1).max(listManagedSystemsResponseModulesItemNameMax),
   "description": zod.string().max(listManagedSystemsResponseModulesItemDescriptionMax)
 })),
-  "previewUrl": zod.string().optional().describe('Present when the system has a preview screenshot')
+  "previewUrl": zod.string().optional().describe('Present when the system has a preview screenshot'),
+  "integrationEnabled": zod.boolean().describe('Whether the server-to-server data connection is on'),
+  "integrationUrl": zod.string().nullish().describe('Base address of the system\'s API that Lenog calls')
 })
 export const ListManagedSystemsResponse = zod.array(ListManagedSystemsResponseItem)
 
@@ -407,7 +409,9 @@ export const UpdateSystemResponse = zod.object({
   "name": zod.string().min(1).max(updateSystemResponseModulesItemNameMax),
   "description": zod.string().max(updateSystemResponseModulesItemDescriptionMax)
 })),
-  "previewUrl": zod.string().optional().describe('Present when the system has a preview screenshot')
+  "previewUrl": zod.string().optional().describe('Present when the system has a preview screenshot'),
+  "integrationEnabled": zod.boolean().describe('Whether the server-to-server data connection is on'),
+  "integrationUrl": zod.string().nullish().describe('Base address of the system\'s API that Lenog calls')
 })
 
 
@@ -454,7 +458,9 @@ export const SetSystemAccessResponse = zod.object({
   "name": zod.string().min(1).max(setSystemAccessResponseModulesItemNameMax),
   "description": zod.string().max(setSystemAccessResponseModulesItemDescriptionMax)
 })),
-  "previewUrl": zod.string().optional().describe('Present when the system has a preview screenshot')
+  "previewUrl": zod.string().optional().describe('Present when the system has a preview screenshot'),
+  "integrationEnabled": zod.boolean().describe('Whether the server-to-server data connection is on'),
+  "integrationUrl": zod.string().nullish().describe('Base address of the system\'s API that Lenog calls')
 })
 
 
@@ -464,6 +470,37 @@ export const RotateSystemSecretParams = zod.object({
 
 export const RotateSystemSecretResponse = zod.object({
   "clientSecret": zod.string()
+})
+
+
+export const UpdateSystemIntegrationParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const updateSystemIntegrationBodyUrlMax = 500;
+
+
+
+export const UpdateSystemIntegrationBody = zod.object({
+  "enabled": zod.boolean(),
+  "url": zod.string().max(updateSystemIntegrationBodyUrlMax).nullish()
+})
+
+export const UpdateSystemIntegrationResponse = zod.object({
+  "enabled": zod.boolean(),
+  "url": zod.string().nullable()
+})
+
+
+export const TestSystemIntegrationParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const TestSystemIntegrationResponse = zod.object({
+  "ok": zod.boolean(),
+  "message": zod.string(),
+  "httpStatus": zod.number().int().optional(),
+  "durationMs": zod.number().int()
 })
 
 

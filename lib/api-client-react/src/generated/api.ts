@@ -41,6 +41,7 @@ import type {
   HealthStatus,
   ImportUsersInput,
   ImportUsersResult,
+  IntegrationTestResult,
   Jwks,
   ListAuditLogParams,
   ListSystemVisitsParams,
@@ -64,6 +65,8 @@ import type {
   SwitchSystemStatus,
   SystemAccessInput,
   SystemInput,
+  SystemIntegration,
+  SystemIntegrationInput,
   SystemLaunch,
   SystemPreview,
   SystemPreviewInput,
@@ -1778,6 +1781,157 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getRotateSystemSecretMutationOptions(options));
+    }
+
+export const getUpdateSystemIntegrationUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/systems/${id}/integration`
+}
+
+export const updateSystemIntegration = async (id: number,
+    systemIntegrationInput: SystemIntegrationInput, options?: Parameters<typeof customFetch>[1]): Promise<SystemIntegration> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SystemIntegration>(getUpdateSystemIntegrationUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(systemIntegrationInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateSystemIntegrationMutationKey = () => ['updateSystemIntegration'] as const;
+
+export const getUpdateSystemIntegrationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSystemIntegration>>, TError,UpdateSystemIntegrationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSystemIntegration>>, TError,UpdateSystemIntegrationMutationVariables, TContext> => {
+
+const mutationKey = getUpdateSystemIntegrationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSystemIntegration>>, UpdateSystemIntegrationMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateSystemIntegration(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSystemIntegrationMutationResult = NonNullable<Awaited<ReturnType<typeof updateSystemIntegration>>>
+    export type UpdateSystemIntegrationMutationBody = BodyType<SystemIntegrationInput>
+    export type UpdateSystemIntegrationMutationError = ErrorType<unknown>
+    export type UpdateSystemIntegrationMutationVariables = {id: number;data: BodyType<SystemIntegrationInput>}
+
+    export const useUpdateSystemIntegration = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSystemIntegration>>, TError,UpdateSystemIntegrationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateSystemIntegration>>,
+        TError,
+        UpdateSystemIntegrationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateSystemIntegrationMutationOptions(options));
+    }
+
+export const getTestSystemIntegrationUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/systems/${id}/integration/test`
+}
+
+export const testSystemIntegration = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<IntegrationTestResult> => {
+
+  return customFetch<IntegrationTestResult>(getTestSystemIntegrationUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getTestSystemIntegrationMutationKey = () => ['testSystemIntegration'] as const;
+
+export const getTestSystemIntegrationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof testSystemIntegration>>, TError,TestSystemIntegrationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof testSystemIntegration>>, TError,TestSystemIntegrationMutationVariables, TContext> => {
+
+const mutationKey = getTestSystemIntegrationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof testSystemIntegration>>, TestSystemIntegrationMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  testSystemIntegration(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TestSystemIntegrationMutationResult = NonNullable<Awaited<ReturnType<typeof testSystemIntegration>>>
+
+    export type TestSystemIntegrationMutationError = ErrorType<unknown>
+    export type TestSystemIntegrationMutationVariables = {id: number}
+
+    export const useTestSystemIntegration = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof testSystemIntegration>>, TError,TestSystemIntegrationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof testSystemIntegration>>,
+        TError,
+        TestSystemIntegrationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTestSystemIntegrationMutationOptions(options));
     }
 
 export const getImportUsersUrl = () => {
@@ -4068,3 +4222,4 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getSetUserDepartmentMutationOptions(options));
     }
+

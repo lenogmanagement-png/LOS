@@ -3,7 +3,7 @@ import { z } from "zod";
 import { useFieldArray, useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { Copy, ImagePlus, KeyRound, MoreHorizontal, Plus, Trash2, Users } from "lucide-react";
+import { Copy, ImagePlus, KeyRound, MoreHorizontal, Plug, Plus, Trash2, Users } from "lucide-react";
 import {
   useListManagedSystems,
   getListManagedSystemsQueryKey,
@@ -18,6 +18,9 @@ import {
   useDeleteSystemPreview,
   useDeleteSystem,
   useSetSystemAccess,
+  useUpdateSystemIntegration,
+  useTestSystemIntegration,
+  type IntegrationTestResult,
   type ManagedSystem,
   type Profile,
 } from "@workspace/api-client-react";
@@ -195,6 +198,73 @@ function PreviewEditor({ system, onChanged }: { system: ManagedSystem; onChanged
           </Button>
         )}
       </div>
+    </div>
+  );
+}
+
+// Server-to-server data connection. Saves separately from the rest of the Edit form, like the preview.
+function IntegrationEditor({ system, onChanged }: { system: ManagedSystem; onChanged: () => void }) {
+  const { toast } = useToast();
+  const [enabled, setEnabled] = useState(system.integrationEnabled);
+  const [url, setUrl] = useState(system.integrationUrl ?? "");
+  const [saved, setSaved] = useState({ enabled: system.integrationEnabled, url: system.integrationUrl ?? "" });
+  const [testResult, setTestResult] = useState<IntegrationTestResult | null>(null);
+  const update = useUpdateSystemIntegration();
+  const test = useTestSystemIntegration();
+  const urlValid = !url.trim() || isHttpsUrl(url.trim());
+  const dirty = enabled !== saved.enabled || url.trim() !== saved.url;
+
+  const onSave = () => {
+    update.mutate({ id: system.id, data: { enabled, url: url.trim() || null } }, {
+      onSuccess: result => {
+        setUrl(result.url ?? "");
+        setSaved({ enabled: result.enabled, url: result.url ?? "" });
+        setTestResult(null);
+        onChanged();
+        toast({ title: "Data connection saved" });
+      },
+      onError: (err: any) => toast({ title: "Could not save data connection", description: err.message, variant: "destructive" }),
+    });
+  };
+
+  const onTest = () => {
+    setTestResult(null);
+    test.mutate({ id: system.id }, {
+      onSuccess: setTestResult,
+      onError: (err: any) => toast({ title: "Could not test connection", description: err.message, variant: "destructive" }),
+    });
+  };
+
+  return (
+    <div className="space-y-3 rounded-md border border-gray-200 p-3">
+      <Label className="block">Data connection</Label>
+      <div className="flex items-start space-x-2">
+        <Checkbox id={`integration-${system.id}`} checked={enabled} onCheckedChange={checked => setEnabled(checked === true)} />
+        <Label htmlFor={`integration-${system.id}`} className="font-normal leading-tight">
+          Allow server-to-server connection
+          <span className="block text-xs text-muted-foreground">The system can call Lenog's data API with its client ID and secret, and Lenog can call the system's API below.</span>
+        </Label>
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor={`integration-url-${system.id}`} className="font-normal">System API address (optional)</Label>
+        <Input id={`integration-url-${system.id}`} value={url} onChange={event => setUrl(event.target.value)}
+          placeholder="https://other-system.example.com/api/lenog-integration/v1" />
+        {!urlValid && <p className="text-xs text-red-600">Enter a full address starting with https://</p>}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" size="sm" onClick={onSave} disabled={!dirty || !urlValid || update.isPending} className="bg-[#0D7259] text-white hover:bg-[#0A5C48]">
+          {update.isPending ? "Saving..." : "Save connection"}
+        </Button>
+        <Button type="button" size="sm" variant="outline" onClick={onTest} disabled={dirty || !saved.enabled || !saved.url || test.isPending}>
+          <Plug className="h-4 w-4" />
+          {test.isPending ? "Testing..." : "Test connection"}
+        </Button>
+      </div>
+      {testResult && (
+        <p role="status" className={`text-sm ${testResult.ok ? "text-[#0D7259]" : "text-red-600"}`}>
+          {testResult.message} <span className="text-xs text-muted-foreground">({testResult.durationMs} ms)</span>
+        </p>
+      )}
     </div>
   );
 }
@@ -385,6 +455,7 @@ export function SystemsAdmin({ users }: { users: Profile[] }) {
                   <TableRow key={system.id}>
                     <TableCell>
                       <div className="font-medium">{system.name}</div>
+                      {system.integrationEnabled && <div className="text-xs font-medium text-[#0D7259]">Data connection on</div>}
                       <div className="max-w-[14rem] truncate text-xs text-muted-foreground" title={system.launchUrl}>Start: {system.launchUrl}</div>
                       {system.redirectUris.map(uri => (
                         <div key={uri} className="max-w-[14rem] truncate text-xs text-muted-foreground" title={uri}>Redirect: {uri}</div>
@@ -459,6 +530,7 @@ export function SystemsAdmin({ users }: { users: Profile[] }) {
             <DialogTitle>Edit {editFor?.name}</DialogTitle>
           </DialogHeader>
           {editFor && <PreviewEditor key={editFor.id} system={editFor} onChanged={refresh} />}
+          {editFor && <IntegrationEditor key={`integration-${editFor.id}`} system={editFor} onChanged={refresh} />}
           <Form {...editForm}>
             <form onSubmit={editForm.handleSubmit(onEdit)} className="space-y-4">
               <SystemFields form={editForm} />
