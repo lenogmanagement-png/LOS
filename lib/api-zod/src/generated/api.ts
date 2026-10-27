@@ -1094,3 +1094,34 @@ export const SetUserDepartmentResponse = zod.object({
 })
 
 
+export const GetHomepagePreferencesResponse = zod.object({
+  "tab": zod.enum(['all', 'pinned']),
+  "pinnedSystemIds": zod.array(zod.number().int())
+})
+
+
+export const SetHomepageTabBody = zod.object({
+  "tab": zod.enum(['all', 'pinned'])
+})
+
+export const SetHomepageTabResponse = zod.object({
+  "message": zod.string()
+})
+
+
+
+
+
+export const SetSystemPinParams = zod.object({
+  "id": zod.coerce.number().int().min(1)
+})
+
+export const SetSystemPinBody = zod.object({
+  "pinned": zod.boolean()
+})
+
+export const SetSystemPinResponse = zod.object({
+  "message": zod.string()
+})
+
+

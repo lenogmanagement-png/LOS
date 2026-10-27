@@ -1570,6 +1570,86 @@
           }
         ]
       }
+    },
+    "/account/homepage-preferences": {
+      "get": {
+        "operationId": "getHomepagePreferences",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomepagePreferences"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setHomepageTab",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HomepageTabInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/account/system-pins/{id}": {
+      "put": {
+        "operationId": "setSystemPin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SystemPinInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3184,6 +3264,56 @@
           },
           "durationMs": {
             "type": "integer"
+          }
+        }
+      },
+      "HomepagePreferences": {
+        "type": "object",
+        "required": [
+          "tab",
+          "pinnedSystemIds"
+        ],
+        "properties": {
+          "tab": {
+            "type": "string",
+            "enum": [
+              "all",
+              "pinned"
+            ]
+          },
+          "pinnedSystemIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "HomepageTabInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tab"
+        ],
+        "properties": {
+          "tab": {
+            "type": "string",
+            "enum": [
+              "all",
+              "pinned"
+            ]
+          }
+        }
+      },
+      "SystemPinInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pinned"
+        ],
+        "properties": {
+          "pinned": {
+            "type": "boolean"
           }
         }
       }

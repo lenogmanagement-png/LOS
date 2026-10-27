@@ -17,6 +17,8 @@ import { TopBar, TopBarLink } from "@/components/top-bar";
 import { RequestAccessDialog } from "@/components/request-access-dialog";
 import { OnlinePanel } from "@/components/online-panel";
 import { AnnouncementCarousel } from "@/components/announcement-carousel";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { useHomepagePreferences } from "@/hooks/use-homepage-preferences";
 import { SystemCard } from "@/components/system-card";
 import { canManageAnnouncements } from "@/lib/roles";
 import { ease } from "@/lib/motion";
@@ -31,7 +33,7 @@ function greeting() {
 
 export default function App() {
   const { signOut } = useClerk();
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, userId } = useAuth();
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -55,8 +57,11 @@ export default function App() {
   const { data: systems = [], isLoading: systemsLoading } = useListAccountSystems({
     query: { queryKey: getListAccountSystemsQueryKey(), enabled: !!profile }
   });
-  // Systems the user can open first; the API already sorts by name, and sort is stable.
-  const ordered = [...systems].sort((a, b) => Number(b.hasAccess) - Number(a.hasAccess));
+  const preferences = useHomepagePreferences(userId ?? undefined, !!isSignedIn && !!profile);
+  const isPinned = (system: AccountSystem) => system.hasAccess && preferences.pinnedIds.has(system.id);
+  // Preserve the API's name order within each group, including the existing access-first order.
+  const ordered = [...systems].filter(system => preferences.tab === "all" || isPinned(system))
+    .sort((a, b) => Number(isPinned(b)) - Number(isPinned(a)) || Number(b.hasAccess) - Number(a.hasAccess));
   const openable = systems.filter(system => system.hasAccess).length;
   const { data: announcements = [], isLoading: announcementsLoading } = useListAnnouncements({
     query: { queryKey: getListAnnouncementsQueryKey(), enabled: !!profile, refetchInterval: 15_000, refetchOnWindowFocus: "always" }
@@ -158,37 +163,61 @@ export default function App() {
           )}
         </motion.div>
 
-        {systemsLoading ? (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 2xl:grid-cols-3">
-            {[0, 1, 2].map(index => (
-              <div key={index} className={`overflow-hidden rounded-2xl border border-gray-200/70 bg-white ${cardShadow}`}>
-                <div className="aspect-[16/10] animate-pulse bg-gray-100" />
-                <div className="space-y-2 p-4">
-                  <div className="h-4 w-1/2 animate-pulse rounded bg-gray-100" />
-                  <div className="h-3 w-3/4 animate-pulse rounded bg-gray-100" />
+        <Tabs value={preferences.tab} onValueChange={tab => preferences.change({ tab: tab as "all" | "pinned" })}>
+          <TabsList aria-label="System views" className="mb-4 max-w-full">
+            <TabsTrigger value="all" disabled={!preferences.isSuccess || preferences.busy} className="data-[state=active]:text-[#0D7259]">All Systems</TabsTrigger>
+            <TabsTrigger value="pinned" disabled={!preferences.isSuccess || preferences.busy} className="data-[state=active]:text-[#0D7259]">My Pinned Systems</TabsTrigger>
+          </TabsList>
+          <div role="status" aria-live="polite" className="mb-3 text-sm text-gray-500">
+            {preferences.isPending ? "Loading your preferences…" : preferences.busy ? "Saving preferences…" : preferences.saved && !preferences.saveError ? "Preferences saved." : ""}
+          </div>
+          {preferences.isError && <div role="alert" className="mb-4 text-sm text-red-700">Unable to load your preferences. You can still open your systems. <Button variant="outline" size="sm" onClick={() => void preferences.refetch()}>Try again</Button></div>}
+          {preferences.saveError && <p role="alert" className="mb-4 text-sm text-red-700">Unable to save your change. Your saved preferences have been restored. Please try again.</p>}
+          {/* Both views reuse the existing cards and actions. */}
+          {["all", "pinned"].map(tab => <TabsContent key={tab} value={tab} forceMount hidden={preferences.tab !== tab}>
+            {preferences.tab === tab && <>
+              {systemsLoading ? (
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 2xl:grid-cols-3">
+                  {[0, 1, 2].map(index => (
+                    <div key={index} className={`overflow-hidden rounded-2xl border border-gray-200/70 bg-white ${cardShadow}`}>
+                      <div className="aspect-[16/10] animate-pulse bg-gray-100" />
+                      <div className="space-y-2 p-4">
+                        <div className="h-4 w-1/2 animate-pulse rounded bg-gray-100" />
+                        <div className="h-3 w-3/4 animate-pulse rounded bg-gray-100" />
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              </div>
-            ))}
-          </div>
-        ) : ordered.length === 0 ? (
-          <div className={`rounded-2xl border border-dashed border-gray-300 bg-white/70 p-12 text-center ${cardShadow}`}>
-            <AppWindow className="mx-auto h-8 w-8 text-gray-300" />
-            <p className="mt-3 text-sm text-gray-500">No systems are connected to Lenog yet.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 2xl:grid-cols-3">
-            {ordered.map((system, index) => (
-              <SystemCard
-                key={system.id}
-                index={index}
-                system={system}
-                expanded={expandedId === system.id}
-                onToggle={() => setExpandedId(current => current === system.id ? null : system.id)}
-                onRequestAccess={() => setRequestFor(system)}
-              />
-            ))}
-          </div>
-        )}
+              ) : preferences.tab === "pinned" && ordered.length === 0 ? (
+                <div className={`rounded-2xl border border-dashed border-gray-300 bg-white/70 p-8 text-center ${cardShadow}`}>
+                  <p className="text-sm text-gray-500">No pinned systems yet. Visit All Systems to pin your frequently used systems.</p>
+                  <Button variant="outline" className="mt-4" disabled={preferences.busy} onClick={() => preferences.change({ tab: "all" })}>All Systems</Button>
+                </div>
+              ) : ordered.length === 0 ? (
+                <div className={`rounded-2xl border border-dashed border-gray-300 bg-white/70 p-12 text-center ${cardShadow}`}>
+                  <AppWindow className="mx-auto h-8 w-8 text-gray-300" />
+                  <p className="mt-3 text-sm text-gray-500">No systems are connected to Lenog yet.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 2xl:grid-cols-3">
+                  {ordered.map((system, index) => (
+                    <SystemCard
+                      key={system.id}
+                      index={index}
+                      system={system}
+                      expanded={expandedId === system.id}
+                      onToggle={() => setExpandedId(current => current === system.id ? null : system.id)}
+                      onRequestAccess={() => setRequestFor(system)}
+                      pinned={isPinned(system)}
+                      pinDisabled={!preferences.isSuccess || preferences.busy}
+                      onPin={() => preferences.change({ systemId: system.id, pinned: !isPinned(system) })}
+                    />
+                  ))}
+                </div>
+              )}
+            </>}
+          </TabsContent>)}
+        </Tabs>
         </div>
         <motion.div
           initial={{ opacity: 0, x: 12 }}

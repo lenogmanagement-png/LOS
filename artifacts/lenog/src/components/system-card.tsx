@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { AppWindow, ArrowRight, ChevronDown, Clock, Layers, Lock } from "lucide-react";
+import { AppWindow, ArrowRight, ChevronDown, Clock, Layers, Lock, Pin } from "lucide-react";
 import type { AccountSystem } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { initials } from "@/lib/initials";
 import { ease, spring } from "@/lib/motion";
 
@@ -46,12 +47,15 @@ function SystemPreview({ system, pending, fill }: { system: AccountSystem; pendi
 
 // Expansion shows details and modules; the action is always visible outside the toggle.
 // Open the configured login-start URL so the system initiates the existing LOS OIDC flow.
-export function SystemCard({ system, index, expanded, onToggle, onRequestAccess }: {
+export function SystemCard({ system, index, expanded, onToggle, onRequestAccess, pinned = false, pinDisabled = false, onPin }: {
   system: AccountSystem;
   index: number;
   expanded: boolean;
   onToggle: () => void;
   onRequestAccess: () => void;
+  pinned?: boolean;
+  pinDisabled?: boolean;
+  onPin?: () => void;
 }) {
   const panelId = `system-${system.id}-details`;
   const pending = !system.hasAccess && system.requestStatus === "pending";
@@ -73,10 +77,30 @@ export function SystemCard({ system, index, expanded, onToggle, onRequestAccess 
       whileHover={expanded ? undefined : { y: -4 }}
       transition={{ duration: 0.45, delay: index * 0.06, ease, layout: spring, y: { type: "spring", stiffness: 400, damping: 30 } }}
       style={{ borderRadius: 16 }}
-      className={`overflow-hidden border bg-white transition-[box-shadow,border-color] duration-300 ${expanded
+      className={`relative overflow-hidden border bg-white transition-[box-shadow,border-color] duration-300 ${expanded
         ? "sm:col-span-2 2xl:col-span-3 border-[#0D7259]/30 shadow-[0_24px_60px_-24px_rgb(13_114_89/0.35)] md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
         : `border-gray-200/70 ${cardShadow} hover:border-gray-300/80 hover:shadow-[0_20px_40px_-20px_rgb(16_24_40/0.25)]`}`}
     >
+      {onPin && (
+        <TooltipProvider delayDuration={250}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                aria-label={`${pinned ? "Unpin System" : "Pin System"}: ${system.name}`}
+                aria-pressed={pinned}
+                disabled={pinDisabled || !system.hasAccess}
+                title={!system.hasAccess ? "Access is required to pin this system" : pinned ? "Unpin System" : "Pin System"}
+                onClick={event => { event.stopPropagation(); onPin(); }}
+                className={`absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border bg-white/95 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D7259] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${pinned ? "border-[#0D7259]/30 text-[#0D7259]" : "border-gray-200 text-gray-500 hover:text-[#0D7259]"}`}
+              >
+                <Pin aria-hidden="true" className={`h-4 w-4 ${pinned ? "fill-current" : ""}`} />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>{pinned ? "Unpin System" : "Pin System"}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )}
       <div className="flex min-w-0 flex-col">
         <motion.button
           layout

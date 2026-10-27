@@ -721,6 +721,35 @@ export interface IntegrationTestResult {
   durationMs: number;
 }
 
+export type HomepagePreferencesTab = typeof HomepagePreferencesTab[keyof typeof HomepagePreferencesTab];
+
+
+export const HomepagePreferencesTab = {
+  all: 'all',
+  pinned: 'pinned',
+} as const;
+
+export interface HomepagePreferences {
+  tab: HomepagePreferencesTab;
+  pinnedSystemIds: number[];
+}
+
+export type HomepageTabInputTab = typeof HomepageTabInputTab[keyof typeof HomepageTabInputTab];
+
+
+export const HomepageTabInputTab = {
+  all: 'all',
+  pinned: 'pinned',
+} as const;
+
+export interface HomepageTabInput {
+  tab: HomepageTabInputTab;
+}
+
+export interface SystemPinInput {
+  pinned: boolean;
+}
+
 export type ListAuditLogParams = {
 /**
  * @minimum 1
