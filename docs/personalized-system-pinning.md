@@ -26,7 +26,7 @@ The migration creates only `homepage_preferences` and `system_pins`. No existing
 
 Every endpoint uses the existing account/session middleware. Writes also use the existing cross-site write guard. Request bodies cannot select a different account, the tab is constrained in the database, writes are idempotent, and responses use `Cache-Control: no-store`. Preference read failures fall back to All Systems without disabling the existing system launch links.
 
-The migration has been rehearsed twice in an isolated temporary test schema. It has **not** been applied to the application's main database. Apply it through the normal release process before releasing the new API/frontend. No production deployment or publication was performed.
+The migration was rehearsed twice in an isolated temporary test schema and then applied to the positively identified development/Preview Helium database in Step 1. Both tables and their constraints are present there. Production database identity and schema remain unverified; Preview migration is not evidence of production migration. No production migration, deployment or publication was performed.
 
 ## Verification
 
@@ -48,3 +48,11 @@ The database tests use real PostgreSQL in an isolated schema and mock only Clerk
 Browser tests load the real homepage, card, tab, header and Switch System components with fixture accounts and HTTP responses, plus the built stylesheet. They cover pin/unpin for six cards, stable ordering, both tabs, the empty-state return button, independent users, restoring preferences after remount/login and a fresh browser load, tab keyboard navigation, pin focusability, expansion/collapse, original launch URLs, unauthorized controls, loading failures/retry, save failures/rollback, and desktop/mobile layout. Pinning must cause no launch navigation. Existing navigation/OIDC tests separately exercise launches, denied/expired sessions, switcher states, and permission enforcement.
 
 Live Clerk logout/login and the internal screens of the external integrated systems require environment-specific acceptance testing. Those systems and authentication code were not changed.
+
+## Final correction and release assessment
+
+The final review reproduced a frontend cache isolation race: a failed preference save completing after an identity change could roll the previous account's preferences into the current account's cache. Saves now have an account-specific mutation key, and rollback/refetch operations retain the originating query key. The new fixture browser regression covers both pending pin and tab saves. It does not claim interactive Clerk verification.
+
+The release regression run also corrected one stale account-deletion test assertion: the existing active login tracker excludes deleted accounts, while history remains retained in SQL. No deletion, tracker, authentication or role behavior was changed.
+
+See [the final release checklist](personalized-system-pinning-release.md) for current integration classifications, migration sequencing, evidence and remaining production gates.

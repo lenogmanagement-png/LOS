@@ -30,7 +30,8 @@
     "test:departments-ui": "node artifacts/api-server/scripts/test-departments-ui.mjs",
     "backup:development:drive": "node scripts/backup-development-to-drive.mjs",
     "test:homepage-preferences": "pnpm --filter @workspace/scripts exec node --experimental-test-module-mocks --import tsx ../artifacts/api-server/scripts/test-homepage-preferences.ts",
-    "test:homepage-preferences-ui": "node artifacts/api-server/scripts/test-homepage-preferences-ui.mjs"
+    "test:homepage-preferences-ui": "node artifacts/api-server/scripts/test-homepage-preferences-ui.mjs && node artifacts/api-server/scripts/test-homepage-preferences-race-ui.mjs",
+    "prepare:pinning-release": "node scripts/prepare-pinning-release.mjs"
   },
   "private": true,
   "dependencies": {

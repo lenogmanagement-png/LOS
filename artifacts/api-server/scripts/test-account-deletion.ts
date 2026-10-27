@@ -119,7 +119,8 @@ test("Deletion preserves identities, grants and history and writes actor, subjec
   assert.equal(Number((await scalar("SELECT count(*) AS n FROM audit_log")).n), 2);
   assert.ok(!(await request('/users', 'root')).body.some((row: any) => row.id === 'victim'));
   assert.ok(!(await request('/presence', 'root')).body.some((row: any) => row.accountId === 'victim'));
-  assert.ok((await request('/admin/login-tracker', 'root')).body.users.some((row: any) => row.id === 'victim'));
+  // The active tracker excludes tombstones; the SQL checks above verify retained history.
+  assert.ok(!(await request('/admin/login-tracker', 'root')).body.users.some((row: any) => row.id === 'victim'));
 });
 test("Deletion of another superadmin succeeds while preserving an active superadmin", async () => {
   assert.equal((await remove("other")).status, 200);

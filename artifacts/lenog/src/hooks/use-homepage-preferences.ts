@@ -19,6 +19,7 @@ export function useHomepagePreferences(userId: string | undefined, enabled: bool
     refetchInterval: 15_000,
   });
   const mutation = useMutation({
+    mutationKey: [...queryKey, "save"],
     mutationFn: (change: Change) => "tab" in change
       ? setHomepageTab({ tab: change.tab })
       : setSystemPin(change.systemId, { pinned: change.pinned }),
@@ -30,13 +31,16 @@ export function useHomepagePreferences(userId: string | undefined, enabled: bool
         : { ...previous, pinnedSystemIds: change.pinned
           ? [...new Set([...previous.pinnedSystemIds, change.systemId])]
           : previous.pinnedSystemIds.filter(id => id !== change.systemId) });
-      return { previous };
+      return { previous, queryKey, userId };
     },
     onError: (_error, _change, context) => {
-      if (context?.previous) client.setQueryData(queryKey, context.previous);
-      void client.invalidateQueries({ queryKey: getListAccountSystemsQueryKey() });
+      // A save may finish after an account switch. Restore only its original account's cache.
+      if (context?.previous) client.setQueryData(context.queryKey, context.previous);
+      if (context?.userId === userId) void client.invalidateQueries({ queryKey: getListAccountSystemsQueryKey() });
     },
-    onSettled: () => client.invalidateQueries({ queryKey }),
+    onSettled: (_data, _error, _change, context) => context
+      ? client.invalidateQueries({ queryKey: context.queryKey })
+      : undefined,
   });
   return {
     ...query,
