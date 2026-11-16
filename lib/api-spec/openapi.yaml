@@ -136,6 +136,45 @@
         }
       }
     },
+    "/account/systems/{id}/launch": {
+      "get": {
+        "operationId": "launchAccountSystem",
+        "description": "Recheck the signed-in account's current grant and return the registry login-start URL. Never accepts a redirect URL. /oidc/authorize checks the grant again.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validated registered login-start address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemLaunch"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid system ID"
+          },
+          "401": {
+            "description": "Sign-in required"
+          },
+          "403": {
+            "description": "No access to this system"
+          }
+        }
+      }
+    },
     "/access-requests": {
       "post": {
         "operationId": "requestSystemAccess",
@@ -2166,6 +2205,10 @@
             "items": {
               "$ref": "#/components/schemas/SystemModule"
             }
+          },
+          "directLaunch": {
+            "type": "boolean",
+            "description": "Clicking the card opens the system directly (after a server-side access check) instead of expanding its details"
           },
           "launchUrl": {
             "type": "string",

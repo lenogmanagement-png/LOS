@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { AppWindow, ArrowRight, ChevronDown, Clock, Layers, Lock, Pin } from "lucide-react";
+import { AppWindow, ArrowRight, ChevronDown, Clock, Layers, Loader2, Lock, Pin } from "lucide-react";
 import type { AccountSystem } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -47,12 +47,16 @@ function SystemPreview({ system, pending, fill }: { system: AccountSystem; pendi
 
 // Expansion shows details and modules; the action is always visible outside the toggle.
 // Open the configured login-start URL so the system initiates the existing LOS OIDC flow.
-export function SystemCard({ system, index, expanded, onToggle, onRequestAccess, pinned = false, pinDisabled = false, onPin }: {
+// Direct-launch systems the user can open skip the details: one click asks the server to recheck
+// access (onLaunch) and then leaves for the system. Without access they keep the normal card.
+export function SystemCard({ system, index, expanded, onToggle, onRequestAccess, onLaunch, launching = false, pinned = false, pinDisabled = false, onPin }: {
   system: AccountSystem;
   index: number;
   expanded: boolean;
   onToggle: () => void;
   onRequestAccess: () => void;
+  onLaunch?: () => void;
+  launching?: boolean;
   pinned?: boolean;
   pinDisabled?: boolean;
   onPin?: () => void;
@@ -60,6 +64,7 @@ export function SystemCard({ system, index, expanded, onToggle, onRequestAccess,
   const panelId = `system-${system.id}-details`;
   const pending = !system.hasAccess && system.requestStatus === "pending";
   const cardRef = useRef<HTMLDivElement>(null);
+  const directLaunch = !!(system.directLaunch && system.hasAccess && system.launchUrl && onLaunch);
 
   // Once the card has grown, bring it fully into view.
   useEffect(() => {
@@ -105,9 +110,12 @@ export function SystemCard({ system, index, expanded, onToggle, onRequestAccess,
         <motion.button
           layout
           type="button"
-          onClick={onToggle}
-          aria-expanded={expanded}
-          aria-controls={panelId}
+          onClick={directLaunch ? onLaunch : onToggle}
+          disabled={directLaunch && launching}
+          aria-busy={directLaunch && launching ? true : undefined}
+          aria-label={directLaunch ? `Open System: ${system.name}` : undefined}
+          aria-expanded={directLaunch ? undefined : expanded}
+          aria-controls={directLaunch ? undefined : panelId}
           className="group block h-full w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0D7259]"
         >
           {/* When expanded, the preview stretches to fill the left column beside the details. */}
@@ -123,9 +131,14 @@ export function SystemCard({ system, index, expanded, onToggle, onRequestAccess,
               <div className="min-w-0 flex-1">
                 <div className="truncate font-semibold text-gray-900">{system.name}</div>
                 <p className="mt-0.5 line-clamp-1 text-sm text-gray-500">
-                  {system.description || (system.hasAccess ? "Click to see details" : "Request access to use this system")}
+                  {system.description || (directLaunch ? "Click to open" : system.hasAccess ? "Click to see details" : "Request access to use this system")}
                 </p>
               </div>
+              {directLaunch ? (
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition-colors group-hover:bg-[#0D7259]/10 group-hover:text-[#0D7259]">
+                  {launching ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
+                </span>
+              ) : (
               <motion.span
                 animate={{ rotate: expanded ? 180 : 0 }}
                 transition={spring}
@@ -135,13 +148,24 @@ export function SystemCard({ system, index, expanded, onToggle, onRequestAccess,
               >
                 <ChevronDown className="h-4 w-4" />
               </motion.span>
+              )}
             </div>
           </div>
         </motion.button>
 
         <div className="mt-auto border-t border-gray-100 p-4">
           {system.hasAccess ? (
-            system.launchUrl ? (
+            directLaunch ? (
+              <Button
+                onClick={onLaunch}
+                disabled={launching}
+                aria-label={`Open System: ${system.name}`}
+                className="group/open h-11 w-full rounded-xl bg-[#0D7259] px-5 text-white hover:bg-[#0A5C48]"
+              >
+                {launching ? "Opening…" : "Open System"}
+                {launching ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4 transition-transform group-hover/open:translate-x-1" />}
+              </Button>
+            ) : system.launchUrl ? (
               <Button asChild className="group/open h-11 w-full rounded-xl bg-[#0D7259] px-5 text-white hover:bg-[#0A5C48]">
                 <a href={system.launchUrl} aria-label={`Open System: ${system.name}`}>
                   Open System
@@ -168,7 +192,7 @@ export function SystemCard({ system, index, expanded, onToggle, onRequestAccess,
         </div>
       </div>
 
-      {expanded && (
+      {expanded && !directLaunch && (
         <motion.div
           layout
           id={panelId}

@@ -112,10 +112,30 @@ export const ListAccountSystemsResponseItem = zod.object({
   "name": zod.string().min(1).max(listAccountSystemsResponseModulesItemNameMax),
   "description": zod.string().max(listAccountSystemsResponseModulesItemDescriptionMax)
 })),
+  "directLaunch": zod.boolean().optional().describe('Clicking the card opens the system directly (after a server-side access check) instead of expanding its details'),
   "launchUrl": zod.string().optional().describe('Only present when the user has access'),
   "previewUrl": zod.string().optional().describe('Present when the system has a preview screenshot')
 })
 export const ListAccountSystemsResponse = zod.array(ListAccountSystemsResponseItem)
+
+
+/**
+ * Recheck the signed-in account's current grant and return the registry login-start URL. Never accepts a redirect URL. /oidc/authorize checks the grant again.
+ */
+export const launchAccountSystemPathIdMax = 2147483647;
+
+
+
+export const LaunchAccountSystemParams = zod.object({
+  "id": zod.coerce.number().int().min(1).max(launchAccountSystemPathIdMax)
+})
+
+export const launchAccountSystemResponseRedirectToRegExp = new RegExp('^https:/');
+
+
+export const LaunchAccountSystemResponse = zod.object({
+  "redirectTo": zod.string().url().regex(launchAccountSystemResponseRedirectToRegExp)
+})
 
 
 export const requestSystemAccessBodyReasonMax = 500;

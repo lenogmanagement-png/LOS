@@ -249,6 +249,8 @@ export interface AccountSystem {
   requestedAt?: string;
   details: string;
   modules: SystemModule[];
+  /** Clicking the card opens the system directly (after a server-side access check) instead of expanding its details */
+  directLaunch?: boolean;
   /** Only present when the user has access */
   launchUrl?: string;
   /** Present when the system has a preview screenshot */

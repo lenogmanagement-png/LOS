@@ -5,6 +5,9 @@ import { RequestSystemAccessBody, ResolveAccessRequestBody } from "@workspace/ap
 import { requireAccount, requireAdmin, writeGuard } from "../middlewares/auth";
 import { previewUrl } from "../lib/system-preview";
 import { audit } from "../lib/audit";
+import { isDirectLaunchSystem } from "../lib/direct-launch";
+import { safeNavigationSystems } from "../lib/system-navigation";
+import { loadNavigationSystems } from "../lib/system-navigation-store";
 
 const router = Router();
 
@@ -30,10 +33,26 @@ router.get("/account/systems", requireAccount, async (_req, res) => {
       ...system,
       previewUrl: previewUrl(system.id, previewUpdatedAt),
       hasAccess,
+      directLaunch: isDirectLaunchSystem(system.name),
       ...(hasAccess && { launchUrl }),
       ...(latest && { requestStatus: latest.status, requestedAt: latest.createdAt }),
     };
   }));
+});
+
+// Checks the user's grant at click time, then returns the registry's login-start address.
+// Never accepts a URL from the caller. The system's OIDC request is still checked again at /oidc/authorize.
+router.get("/account/systems/:id/launch", requireAccount, async (req, res) => {
+  res.set({ "Cache-Control": "no-store", Pragma: "no-cache" });
+  const rawId = req.params.id;
+  const id = typeof rawId === "string" && /^[1-9]\d{0,9}$/.test(rawId) ? Number(rawId) : NaN;
+  if (!Number.isSafeInteger(id) || id > 2_147_483_647) { res.status(400).json({ error: "Choose a valid system." }); return; }
+  const [system] = safeNavigationSystems(await loadNavigationSystems(res.locals.account.id, id));
+  if (!system) {
+    res.status(403).json({ error: "You don't have access to this system. Request access from the home page.", code: "no_access" });
+    return;
+  }
+  res.json({ redirectTo: system.launchUrl });
 });
 
 router.post("/access-requests", writeGuard, requireAccount, async (req, res) => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth, useClerk } from "@clerk/react";
 import { Link, useLocation } from "wouter";
 import { motion } from "framer-motion";
@@ -10,6 +10,7 @@ import {
   getListAccountSystemsQueryKey,
   useListAnnouncements,
   getListAnnouncementsQueryKey,
+  launchAccountSystem,
   type AccountSystem,
 } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,8 @@ import { SystemCard } from "@/components/system-card";
 import { canManageAnnouncements } from "@/lib/roles";
 import { ease } from "@/lib/motion";
 import { useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import { navigateTo } from "@/lib/navigate";
 
 const cardShadow = "shadow-[0_1px_2px_rgb(16_24_40/0.04),0_8px_24px_-12px_rgb(16_24_40/0.12)]";
 
@@ -38,6 +41,35 @@ export default function App() {
   const queryClient = useQueryClient();
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [requestFor, setRequestFor] = useState<AccountSystem | null>(null);
+  const [launchingId, setLaunchingId] = useState<number | null>(null);
+  // A ref, not state, so a fast double-click can't start two launches before React re-renders.
+  const launchingRef = useRef(false);
+  const { toast } = useToast();
+
+  // Coming back with the browser's Back button can restore this page from memory, so clear "Opening…".
+  useEffect(() => {
+    const reset = (event: PageTransitionEvent) => { if (event.persisted) { launchingRef.current = false; setLaunchingId(null); } };
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
+
+  // Direct-launch systems: the server rechecks the grant now, then the whole tab goes to the system's
+  // registered login-start address (never an iframe). /oidc/authorize checks the grant once more.
+  const launch = async (system: AccountSystem) => {
+    if (launchingRef.current) return;
+    launchingRef.current = true;
+    setLaunchingId(system.id);
+    try {
+      const { redirectTo } = await launchAccountSystem(system.id);
+      if (!/^https:\/\//.test(redirectTo)) throw new Error("This system's login-start address is unavailable. Contact your administrator.");
+      navigateTo(redirectTo);
+    } catch (err) {
+      launchingRef.current = false;
+      setLaunchingId(null);
+      toast({ title: `Couldn't open ${system.name}`, description: err instanceof Error ? err.message : "Please try again.", variant: "destructive" });
+      void queryClient.invalidateQueries({ queryKey: getListAccountSystemsQueryKey() });
+    }
+  };
 
   // Signed-out visitors (e.g. a bookmark or another system's Home button) sign in first instead of seeing Access Denied.
   useEffect(() => {
@@ -208,6 +240,8 @@ export default function App() {
                       expanded={expandedId === system.id}
                       onToggle={() => setExpandedId(current => current === system.id ? null : system.id)}
                       onRequestAccess={() => setRequestFor(system)}
+                      onLaunch={() => void launch(system)}
+                      launching={launchingId === system.id}
                       pinned={isPinned(system)}
                       pinDisabled={!preferences.isSuccess || preferences.busy}
                       onPin={() => preferences.change({ systemId: system.id, pinned: !isPinned(system) })}

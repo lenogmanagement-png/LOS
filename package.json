@@ -6,6 +6,8 @@
     "preinstall": "sh -c 'rm -f package-lock.json yarn.lock; case \"$npm_config_user_agent\" in pnpm/*) ;; *) echo \"Use pnpm instead\" >&2; exit 1 ;; esac'",
     "build": "pnpm run typecheck && pnpm -r --if-present run build",
     "typecheck:libs": "tsc --build",
+    "test:direct-launch": "pnpm --filter @workspace/scripts exec node --experimental-test-module-mocks --import tsx ../artifacts/api-server/scripts/test-direct-launch.ts",
+    "test:direct-launch-ui": "node artifacts/api-server/scripts/test-direct-launch-ui.mjs",
     "test:system-navigation": "pnpm --filter @workspace/scripts exec tsx ../artifacts/api-server/scripts/test-system-navigation.ts",
     "test:system-navigation-ui": "node artifacts/api-server/scripts/test-system-navigation-ui.mjs",
     "test:oidc-release": "pnpm --filter @workspace/scripts exec node --experimental-test-module-mocks --import tsx ../artifacts/api-server/scripts/test-oidc-release.ts",

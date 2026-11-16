@@ -553,6 +553,80 @@ export function useListAccountSystems<TData = Awaited<ReturnType<typeof listAcco
 
 
 
+export const getLaunchAccountSystemUrl = (id: number,) => {
+
+
+
+
+  return `/api/account/systems/${id}/launch`
+}
+
+/**
+ * Recheck the signed-in account's current grant and return the registry login-start URL. Never accepts a redirect URL. /oidc/authorize checks the grant again.
+ */
+export const launchAccountSystem = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<SystemLaunch> => {
+
+  return customFetch<SystemLaunch>(getLaunchAccountSystemUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getLaunchAccountSystemQueryKey = (id: number,) => {
+    return [
+    `/api/account/systems/${id}/launch`
+    ] as const;
+    }
+
+
+export const getLaunchAccountSystemQueryOptions = <TData = Awaited<ReturnType<typeof launchAccountSystem>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof launchAccountSystem>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLaunchAccountSystemQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof launchAccountSystem>>> = ({ signal }) => launchAccountSystem(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof launchAccountSystem>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type LaunchAccountSystemQueryResult = NonNullable<Awaited<ReturnType<typeof launchAccountSystem>>>
+export type LaunchAccountSystemQueryError = ErrorType<void>
+
+
+
+export function useLaunchAccountSystem<TData = Awaited<ReturnType<typeof launchAccountSystem>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof launchAccountSystem>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getLaunchAccountSystemQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getRequestSystemAccessUrl = () => {
 
 
