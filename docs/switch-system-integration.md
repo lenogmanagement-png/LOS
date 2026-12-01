@@ -198,6 +198,23 @@ Removing LOS access does not terminate already-open module sessions. Immediate
 local-session revocation requires additional module enforcement; this Portal
 feature makes no change to the existing revocation contract or global logout.
 
+### Homepage shortcuts
+
+Superadmins can set the button label, registered system, and optional page path
+for each of the four slots in **Superadmin Portal → Homepage shortcuts**. A
+blank path opens the system through its usual login-start address.
+
+For a page such as `/reports?view=weekly`, the Portal checks the signed-in user's
+current system grant and adds the page as the `returnTo` query parameter on
+the registered login-start URL. The destination's login-start handler validates
+the decoded value as an allowed local path, binds it to the OIDC transaction,
+and redirects there after sign-in. The destination page applies its normal access
+checks. Systems without `returnTo` support use their standard landing page.
+
+Choose **External link** and enter a full HTTP or HTTPS address to send users
+directly to that website. The shortcut is available to signed-in Portal users
+and opens in the same tab. The external site handles any sign-in it requires.
+
 ## Required changes in each Replit project
 
 Actual filenames and implementations cannot be verified from this Portal

@@ -32,7 +32,7 @@ export function OnlinePanel({ currentUserId }: { currentUserId?: string }) {
   return (
     <section
       aria-labelledby="online-heading"
-      className="rounded-2xl border border-gray-200/70 bg-white p-5 shadow-[0_1px_2px_rgb(16_24_40/0.04),0_8px_24px_-12px_rgb(16_24_40/0.12)]"
+      className="portal-surface p-4"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 id="online-heading" className="flex items-center gap-2 text-sm font-semibold text-gray-900">
@@ -65,10 +65,6 @@ export function OnlinePanel({ currentUserId }: { currentUserId?: string }) {
           {recent.length > 0 && <PeopleGroup title="Recently in a system" people={recent} currentUserId={currentUserId} />}
         </>
       )}
-
-      <p className="mt-5 border-t border-gray-100 pt-3 text-xs leading-relaxed text-gray-400">
-        Online means active in Lenog PORTAL in the last 2 minutes. Systems show when they were opened from here.
-      </p>
     </section>
   );
 }

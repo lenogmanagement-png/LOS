@@ -11,7 +11,7 @@ export const accounts = pgTable("accounts", {
   // sysadmin ("System Admin") manages home page announcements; superadmin manages everything.
   role: text("role", { enum: ["user", "sysadmin", "superadmin"] }).notNull().default("user"),
   // Explicit multi-role selections; null preserves legacy role/Announcer assignments.
-  roles: text("roles", { enum: ["user", "sysadmin", "superadmin", "announcer"] }).array(),
+  roles: text("roles", { enum: ["user", "sysadmin", "superadmin", "announcer", "general_info_admin"] }).array(),
   // Additive privilege: never replaces primary role or connected-system grants.
   announcer: boolean("announcer").notNull().default(false),
   historicalLastLoginAt: timestamp("historical_last_login_at", { withTimezone: true }),
@@ -32,8 +32,8 @@ export const accounts = pgTable("accounts", {
 }, table => [
   index("accounts_department_idx").on(table.departmentId),
   check("accounts_roles_valid", sql`${table.roles} IS NULL OR (
-    cardinality(${table.roles}) BETWEEN 1 AND 4
-    AND ${table.roles} <@ ARRAY['user','sysadmin','superadmin','announcer']::text[]
+    cardinality(${table.roles}) BETWEEN 1 AND 5
+    AND ${table.roles} <@ ARRAY['user','sysadmin','superadmin','announcer','general_info_admin']::text[]
     AND array_position(${table.roles}, NULL) IS NULL
     AND ${table.role} = CASE WHEN 'superadmin' = ANY(${table.roles}) THEN 'superadmin' WHEN 'sysadmin' = ANY(${table.roles}) THEN 'sysadmin' ELSE 'user' END
     AND ${table.announcer} = ('announcer' = ANY(${table.roles}))

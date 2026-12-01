@@ -804,6 +804,58 @@
         }
       }
     },
+    "/admin/systems/{id}/icon": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "uploadSystemIcon",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SystemPreviewInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemIcon"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteSystemIcon",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemIcon"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/presence/heartbeat": {
       "post": {
         "operationId": "sendPresenceHeartbeat",
@@ -868,6 +920,123 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/calendar/reminders": {
+      "get": {
+        "operationId": "listCalendarReminders",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reminders overlapping the requested month",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CalendarReminder"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/manage/calendar/reminders": {
+      "post": {
+        "operationId": "createCalendarReminder",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarReminderInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created reminder",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarReminder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/manage/calendar/reminders/{id}": {
+      "put": {
+        "operationId": "updateCalendarReminder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarReminderInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated reminder",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarReminder"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteCalendarReminder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Reminder removed"
           }
         }
       }
@@ -1610,6 +1779,118 @@
         ]
       }
     },
+    "/account/homepage-shortcuts": {
+      "get": {
+        "operationId": "listHomepageShortcuts",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HomepageShortcut"
+                  },
+                  "minItems": 4,
+                  "maxItems": 4
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/account/homepage-shortcuts/{slot}/launch": {
+      "get": {
+        "operationId": "launchHomepageShortcut",
+        "parameters": [
+          {
+            "name": "slot",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemLaunch"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/homepage-shortcuts": {
+      "get": {
+        "operationId": "listManagedHomepageShortcuts",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManagedHomepageShortcut"
+                  },
+                  "minItems": 4,
+                  "maxItems": 4
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/homepage-shortcuts/{slot}": {
+      "put": {
+        "operationId": "updateHomepageShortcut",
+        "parameters": [
+          {
+            "name": "slot",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HomepageShortcutInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedHomepageShortcut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/account/homepage-preferences": {
       "get": {
         "operationId": "getHomepagePreferences",
@@ -1634,6 +1915,33 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/HomepageTabInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/account/homepage-preferences/systems-view": {
+      "put": {
+        "operationId": "setHomepageSystemsView",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HomepageSystemsViewInput"
               }
             }
           }
@@ -1686,6 +1994,422 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/notices": {
+      "get": {
+        "operationId": "listNotices",
+        "responses": {
+          "200": {
+            "description": "Notices, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Notice"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/manage/notices": {
+      "post": {
+        "operationId": "createNotice",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoticeInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created notice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notice"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/manage/notices/{id}": {
+      "put": {
+        "operationId": "updateNotice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoticeInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated notice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notice"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteNotice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Notice removed"
+          }
+        }
+      }
+    },
+    "/general-info": {
+      "get": {
+        "operationId": "getGeneralInfo",
+        "responses": {
+          "200": {
+            "description": "Document box title and file metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/general-info/files/{id}/content": {
+      "get": {
+        "operationId": "getGeneralInfoFileContent",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File bytes",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/manage/general-info": {
+      "put": {
+        "operationId": "renameGeneralInfo",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeneralInfoTitle"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved title",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralInfoTitle"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/manage/general-info/files": {
+      "post": {
+        "operationId": "uploadGeneralInfoFile",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Uploaded file metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralInfoFile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/manage/general-info/files/{id}": {
+      "put": {
+        "operationId": "replaceGeneralInfoFile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated file metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralInfoFile"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteGeneralInfoFile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "File removed"
+          }
+        }
+      }
+    },
+    "/messages": {
+      "get": {
+        "operationId": "listPortalMessages",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Messages newest first with a cursor for older messages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalMessagesPage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "sendPortalMessage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalMessageInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Previously sent message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalMessage"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Sent message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/manage/messages/{id}": {
+      "delete": {
+        "operationId": "removePortalMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Message removed"
           }
         }
       }
@@ -1748,7 +2472,7 @@
               "null"
             ],
             "minItems": 1,
-            "maxItems": 4,
+            "maxItems": 5,
             "uniqueItems": true,
             "items": {
               "$ref": "#/components/schemas/AssignedRole"
@@ -1960,6 +2684,13 @@
               "null"
             ],
             "description": "Base address of the system's API that Lenog calls"
+          },
+          "simpleViewName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "iconUrl": {
+            "type": "string"
           }
         }
       },
@@ -2005,6 +2736,10 @@
             "items": {
               "$ref": "#/components/schemas/SystemModule"
             }
+          },
+          "simpleViewName": {
+            "type": "string",
+            "maxLength": 100
           }
         }
       },
@@ -2069,6 +2804,13 @@
           "previewUrl": {
             "type": "string",
             "description": "Present when the system has a preview screenshot"
+          },
+          "simpleViewName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "iconUrl": {
+            "type": "string"
           }
         }
       },
@@ -2217,6 +2959,13 @@
           "previewUrl": {
             "type": "string",
             "description": "Present when the system has a preview screenshot"
+          },
+          "simpleViewName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "iconUrl": {
+            "type": "string"
           }
         }
       },
@@ -2319,7 +3068,7 @@
           "roles": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 4,
+            "maxItems": 5,
             "uniqueItems": true,
             "items": {
               "$ref": "#/components/schemas/AssignedRole"
@@ -2481,6 +3230,14 @@
         "type": "object",
         "properties": {
           "previewUrl": {
+            "type": "string"
+          }
+        }
+      },
+      "SystemIcon": {
+        "type": "object",
+        "properties": {
+          "iconUrl": {
             "type": "string"
           }
         }
@@ -2690,6 +3447,66 @@
               "ended",
               "hidden"
             ]
+          }
+        }
+      },
+      "CalendarReminder": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "details",
+          "startDate",
+          "endDate"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "details": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "startDate": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "endDate": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          }
+        }
+      },
+      "CalendarReminderInput": {
+        "type": "object",
+        "required": [
+          "title",
+          "details",
+          "startDate",
+          "endDate"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "details": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "startDate": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "endDate": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
           }
         }
       },
@@ -3249,7 +4066,8 @@
           "user",
           "sysadmin",
           "superadmin",
-          "announcer"
+          "announcer",
+          "general_info_admin"
         ]
       },
       "SystemIntegrationInput": {
@@ -3310,11 +4128,106 @@
           }
         }
       },
+      "HomepageShortcut": {
+        "type": "object",
+        "required": [
+          "slot",
+          "label",
+          "status"
+        ],
+        "properties": {
+          "slot": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "unconfigured",
+              "unavailable"
+            ]
+          }
+        }
+      },
+      "ManagedHomepageShortcut": {
+        "type": "object",
+        "required": [
+          "slot",
+          "label",
+          "systemId",
+          "pagePath",
+          "externalUrl"
+        ],
+        "properties": {
+          "slot": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "systemId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "nullable": true
+          },
+          "pagePath": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "externalUrl": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        }
+      },
+      "HomepageShortcutInput": {
+        "type": "object",
+        "required": [
+          "label",
+          "systemId",
+          "pagePath"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "systemId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "nullable": true
+          },
+          "pagePath": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "externalUrl": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        },
+        "additionalProperties": false
+      },
       "HomepagePreferences": {
         "type": "object",
         "required": [
           "tab",
-          "pinnedSystemIds"
+          "pinnedSystemIds",
+          "systemsView"
         ],
         "properties": {
           "tab": {
@@ -3329,6 +4242,13 @@
             "items": {
               "type": "integer"
             }
+          },
+          "systemsView": {
+            "type": "string",
+            "enum": [
+              "detailed",
+              "simple"
+            ]
           }
         }
       },
@@ -3348,6 +4268,22 @@
           }
         }
       },
+      "HomepageSystemsViewInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "systemsView"
+        ],
+        "properties": {
+          "systemsView": {
+            "type": "string",
+            "enum": [
+              "detailed",
+              "simple"
+            ]
+          }
+        }
+      },
       "SystemPinInput": {
         "type": "object",
         "additionalProperties": false,
@@ -3357,6 +4293,176 @@
         "properties": {
           "pinned": {
             "type": "boolean"
+          }
+        }
+      },
+      "Notice": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "content"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        }
+      },
+      "NoticeInput": {
+        "type": "object",
+        "required": [
+          "title",
+          "content"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        }
+      },
+      "GeneralInfo": {
+        "type": "object",
+        "required": [
+          "title",
+          "files"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GeneralInfoFile"
+            }
+          }
+        }
+      },
+      "GeneralInfoTitle": {
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        }
+      },
+      "GeneralInfoFile": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "contentType",
+          "size",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        }
+      },
+      "PortalMessage": {
+        "type": "object",
+        "required": [
+          "id",
+          "senderId",
+          "senderName",
+          "body",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "senderId": {
+            "type": "string"
+          },
+          "senderName": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        }
+      },
+      "PortalMessageInput": {
+        "type": "object",
+        "required": [
+          "body",
+          "clientMessageId"
+        ],
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "clientMessageId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "PortalMessagesPage": {
+        "type": "object",
+        "required": [
+          "messages"
+        ],
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalMessage"
+            }
+          },
+          "nextBefore": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
           }
         }
       }

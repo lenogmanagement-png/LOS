@@ -37,17 +37,19 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { SystemsAdmin } from "@/components/systems-admin";
+import { HomepageShortcutsAdmin } from "@/components/homepage-shortcuts-admin";
 import { ImportUsers } from "@/components/import-users";
 import { AccessRequestsAdmin } from "@/components/access-requests-admin";
 import { DepartmentsAdmin, DepartmentSelect, UserDepartmentCell } from "@/components/departments-admin";
 import { LoginTracker } from "@/components/login-tracker";
 import { AdminRecoveryDialog, DeletedAccounts, TemporaryPasswordDialog, type RecoveryTarget } from "@/components/account-recovery";
 import { ActivityLog } from "@/components/activity-log";
-import { House, Megaphone, Trash2, KeyRound } from "lucide-react";
+import { Megaphone, Trash2, KeyRound } from "lucide-react";
 import { UserRoleBadges, UserRolesDropdown } from "@/components/user-roles-dropdown";
 import { AnimatePresence, motion } from "framer-motion";
 import { ease, spring } from "@/lib/motion";
-import { TopBar, TopBarIconLink } from "@/components/top-bar";
+import { TopBarIconLink } from "@/components/top-bar";
+import { PortalLayout } from "@/components/portal-layout";
 
 const createUserSchema = z.object({
   email: z.string().email("Valid email required"),
@@ -60,7 +62,7 @@ export default function Admin() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<"users" | "resets" | "access" | "systems" | "import" | "activity" | "logins" | "departments">("users");
+  const [activeTab, setActiveTab] = useState<"users" | "resets" | "access" | "systems" | "shortcuts" | "import" | "activity" | "logins" | "departments">("users");
   
   // Dialog state
   const [resolveDialogState, setResolveDialogState] = useState<{ 
@@ -175,25 +177,22 @@ export default function Admin() {
   if (denied) return null;
 
   return (
-    <div className="min-h-screen bg-dots">
-      <TopBar profile={profile}>
-        <TopBarIconLink href="/manage/announcements" label="Manage announcements" icon={Megaphone} />
-        <TopBarIconLink href="/app" label="Back to home" icon={House} />
-      </TopBar>
-      <div className="w-full min-w-0 space-y-8 px-4 py-8 sm:px-6 sm:py-10">
+    <PortalLayout profile={profile} actions={<TopBarIconLink href="/manage/announcements" label="Manage announcements" icon={Megaphone} />}>
+      <main className="w-full min-w-0 space-y-5 p-4 sm:px-6 sm:py-5">
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease }}>
-          <p className="text-sm font-medium text-[#0D7259]">Administration</p>
-          <h1 className="mt-1 text-3xl font-semibold text-gray-900">Superadmin Portal</h1>
-          <p className="mt-1.5 text-sm text-gray-500">Manage people, access requests and connected systems.</p>
+          <p className="text-xs font-semibold text-primary">Administration</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">Superadmin Portal</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Manage people, access requests and connected systems.</p>
         </motion.div>
 
         {/* Segmented tabs with a sliding highlight. */}
-        <div className="flex flex-wrap gap-1 rounded-2xl border border-gray-200/70 bg-white p-1.5 shadow-[0_1px_2px_rgb(16_24_40/0.04),0_8px_24px_-12px_rgb(16_24_40/0.10)] sm:w-fit">
+        <div className="portal-surface flex flex-wrap gap-1 p-1 sm:w-fit">
           {([
             { id: "users", label: "Users", count: 0 },
             { id: "departments", label: "Departments", count: 0 },
             { id: "resets", label: "Reset Requests", count: resets.filter(r => r.status === "pending").length },
             { id: "systems", label: "Systems", count: 0 },
+            { id: "shortcuts", label: "Homepage shortcuts", count: 0 },
             { id: "access", label: "Access Requests", count: pendingAccess },
             { id: "import", label: "Import users", count: 0 },
             { id: "logins", label: "Login tracker", count: 0 },
@@ -206,10 +205,10 @@ export default function Admin() {
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 aria-pressed={active}
-                className={`relative rounded-xl px-4 py-2 text-sm font-medium transition-[color,transform] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D7259] ${active ? "text-white" : "text-gray-600 hover:text-gray-900"}`}
+                className={`relative rounded-md px-3 py-1.5 text-xs font-semibold transition-[color,transform] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
               >
                 {active && (
-                  <motion.span layoutId="admin-tab" transition={spring} className="absolute inset-0 rounded-xl bg-[#0D7259] shadow-sm" />
+                  <motion.span layoutId="admin-tab" transition={spring} className="absolute inset-0 rounded-md bg-primary shadow-sm" />
                 )}
                 <span className="relative flex items-center gap-2">
                   {tab.label}
@@ -234,6 +233,7 @@ export default function Admin() {
         >
         {activeTab === "departments" && <DepartmentsAdmin />}
         {activeTab === "systems" && <SystemsAdmin users={users} />}
+        {activeTab === "shortcuts" && <HomepageShortcutsAdmin />}
         {activeTab === "import" && <ImportUsers />}
         {activeTab === "access" && <AccessRequestsAdmin requests={accessRequests} />}
         {activeTab === "logins" && <LoginTracker />}
@@ -413,7 +413,7 @@ export default function Admin() {
         )}
         </motion.div>
         </AnimatePresence>
-      </div>
+      </main>
 
       <Dialog open={resolveDialogState.isOpen} onOpenChange={(open) => !open && setResolveDialogState({ isOpen: false, id: null, status: null })}>
         <DialogContent>
@@ -483,6 +483,6 @@ export default function Admin() {
       </Dialog>
 
 
-    </div>
+    </PortalLayout>
   );
 }

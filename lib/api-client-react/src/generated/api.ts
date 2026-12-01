@@ -31,6 +31,8 @@ import type {
   AuditLogPage,
   AuthorizationRequest,
   AuthorizationResult,
+  CalendarReminder,
+  CalendarReminderInput,
   ChangePasswordInput,
   ClientSecret,
   CompleteAccountRecoveryInput,
@@ -38,27 +40,43 @@ import type {
   DeletedAccount,
   Department,
   DepartmentInput,
+  GeneralInfo,
+  GeneralInfoFile,
+  GeneralInfoTitle,
+  GetGeneralInfoFileContentParams,
   HealthStatus,
   HomepagePreferences,
+  HomepageShortcut,
+  HomepageShortcutInput,
+  HomepageSystemsViewInput,
   HomepageTabInput,
   ImportUsersInput,
   ImportUsersResult,
   IntegrationTestResult,
   Jwks,
   ListAuditLogParams,
+  ListCalendarRemindersParams,
+  ListPortalMessagesParams,
   ListSystemVisitsParams,
   LoginTracker,
   ManagedAnnouncement,
+  ManagedHomepageShortcut,
   ManagedSystem,
   Message,
   NavigationError,
   NavigationSystem,
+  Notice,
+  NoticeInput,
   OidcConfiguration,
   OidcUserinfo,
   PasswordResetChallenge,
   PasswordSignInInput,
+  PortalMessage,
+  PortalMessageInput,
+  PortalMessagesPage,
   PresenceEntry,
   Profile,
+  ReplaceGeneralInfoFileParams,
   ResetInput,
   ResetRequest,
   ResetResolution,
@@ -66,6 +84,7 @@ import type {
   SignInTicket,
   SwitchSystemStatus,
   SystemAccessInput,
+  SystemIcon,
   SystemInput,
   SystemIntegration,
   SystemIntegrationInput,
@@ -75,6 +94,7 @@ import type {
   SystemPreviewInput,
   SystemTile,
   SystemVisitPage,
+  UploadGeneralInfoFileParams,
   UserDepartmentInput
 } from './api.schemas';
 
@@ -2398,6 +2418,157 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getDeleteSystemPreviewMutationOptions(options));
     }
 
+export const getUploadSystemIconUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/systems/${id}/icon`
+}
+
+export const uploadSystemIcon = async (id: number,
+    systemPreviewInput: SystemPreviewInput, options?: Parameters<typeof customFetch>[1]): Promise<SystemIcon> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SystemIcon>(getUploadSystemIconUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(systemPreviewInput)
+  }
+);}
+
+
+
+
+
+export const getUploadSystemIconMutationKey = () => ['uploadSystemIcon'] as const;
+
+export const getUploadSystemIconMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadSystemIcon>>, TError,UploadSystemIconMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadSystemIcon>>, TError,UploadSystemIconMutationVariables, TContext> => {
+
+const mutationKey = getUploadSystemIconMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadSystemIcon>>, UploadSystemIconMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  uploadSystemIcon(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadSystemIconMutationResult = NonNullable<Awaited<ReturnType<typeof uploadSystemIcon>>>
+    export type UploadSystemIconMutationBody = BodyType<SystemPreviewInput>
+    export type UploadSystemIconMutationError = ErrorType<unknown>
+    export type UploadSystemIconMutationVariables = {id: number;data: BodyType<SystemPreviewInput>}
+
+    export const useUploadSystemIcon = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadSystemIcon>>, TError,UploadSystemIconMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof uploadSystemIcon>>,
+        TError,
+        UploadSystemIconMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUploadSystemIconMutationOptions(options));
+    }
+
+export const getDeleteSystemIconUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/systems/${id}/icon`
+}
+
+export const deleteSystemIcon = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<SystemIcon> => {
+
+  return customFetch<SystemIcon>(getDeleteSystemIconUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteSystemIconMutationKey = () => ['deleteSystemIcon'] as const;
+
+export const getDeleteSystemIconMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSystemIcon>>, TError,DeleteSystemIconMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteSystemIcon>>, TError,DeleteSystemIconMutationVariables, TContext> => {
+
+const mutationKey = getDeleteSystemIconMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteSystemIcon>>, DeleteSystemIconMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteSystemIcon(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteSystemIconMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSystemIcon>>>
+
+    export type DeleteSystemIconMutationError = ErrorType<unknown>
+    export type DeleteSystemIconMutationVariables = {id: number}
+
+    export const useDeleteSystemIcon = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSystemIcon>>, TError,DeleteSystemIconMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteSystemIcon>>,
+        TError,
+        DeleteSystemIconMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteSystemIconMutationOptions(options));
+    }
+
 export const getSendPresenceHeartbeatUrl = () => {
 
 
@@ -2614,6 +2785,317 @@ export function useListAuditLog<TData = Awaited<ReturnType<typeof listAuditLog>>
 
 
 
+
+export const getListCalendarRemindersUrl = (params: ListCalendarRemindersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/calendar/reminders?${stringifiedParams}` : `/api/calendar/reminders`
+}
+
+export const listCalendarReminders = async (params: ListCalendarRemindersParams, options?: Parameters<typeof customFetch>[1]): Promise<CalendarReminder[]> => {
+
+  return customFetch<CalendarReminder[]>(getListCalendarRemindersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCalendarRemindersQueryKey = (params?: ListCalendarRemindersParams,) => {
+    return [
+    `/api/calendar/reminders`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListCalendarRemindersQueryOptions = <TData = Awaited<ReturnType<typeof listCalendarReminders>>, TError = ErrorType<unknown>>(params: ListCalendarRemindersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCalendarReminders>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCalendarRemindersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCalendarReminders>>> = ({ signal }) => listCalendarReminders(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCalendarReminders>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCalendarRemindersQueryResult = NonNullable<Awaited<ReturnType<typeof listCalendarReminders>>>
+export type ListCalendarRemindersQueryError = ErrorType<unknown>
+
+
+
+export function useListCalendarReminders<TData = Awaited<ReturnType<typeof listCalendarReminders>>, TError = ErrorType<unknown>>(
+ params: ListCalendarRemindersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCalendarReminders>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCalendarRemindersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateCalendarReminderUrl = () => {
+
+
+
+
+  return `/api/manage/calendar/reminders`
+}
+
+export const createCalendarReminder = async (calendarReminderInput: CalendarReminderInput, options?: Parameters<typeof customFetch>[1]): Promise<CalendarReminder> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CalendarReminder>(getCreateCalendarReminderUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(calendarReminderInput)
+  }
+);}
+
+
+
+
+
+export const getCreateCalendarReminderMutationKey = () => ['createCalendarReminder'] as const;
+
+export const getCreateCalendarReminderMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCalendarReminder>>, TError,CreateCalendarReminderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCalendarReminder>>, TError,CreateCalendarReminderMutationVariables, TContext> => {
+
+const mutationKey = getCreateCalendarReminderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCalendarReminder>>, CreateCalendarReminderMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createCalendarReminder(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCalendarReminderMutationResult = NonNullable<Awaited<ReturnType<typeof createCalendarReminder>>>
+    export type CreateCalendarReminderMutationBody = BodyType<CalendarReminderInput>
+    export type CreateCalendarReminderMutationError = ErrorType<unknown>
+    export type CreateCalendarReminderMutationVariables = {data: BodyType<CalendarReminderInput>}
+
+    export const useCreateCalendarReminder = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCalendarReminder>>, TError,CreateCalendarReminderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createCalendarReminder>>,
+        TError,
+        CreateCalendarReminderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateCalendarReminderMutationOptions(options));
+    }
+
+export const getUpdateCalendarReminderUrl = (id: number,) => {
+
+
+
+
+  return `/api/manage/calendar/reminders/${id}`
+}
+
+export const updateCalendarReminder = async (id: number,
+    calendarReminderInput: CalendarReminderInput, options?: Parameters<typeof customFetch>[1]): Promise<CalendarReminder> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CalendarReminder>(getUpdateCalendarReminderUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(calendarReminderInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateCalendarReminderMutationKey = () => ['updateCalendarReminder'] as const;
+
+export const getUpdateCalendarReminderMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCalendarReminder>>, TError,UpdateCalendarReminderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateCalendarReminder>>, TError,UpdateCalendarReminderMutationVariables, TContext> => {
+
+const mutationKey = getUpdateCalendarReminderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCalendarReminder>>, UpdateCalendarReminderMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateCalendarReminder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateCalendarReminderMutationResult = NonNullable<Awaited<ReturnType<typeof updateCalendarReminder>>>
+    export type UpdateCalendarReminderMutationBody = BodyType<CalendarReminderInput>
+    export type UpdateCalendarReminderMutationError = ErrorType<unknown>
+    export type UpdateCalendarReminderMutationVariables = {id: number;data: BodyType<CalendarReminderInput>}
+
+    export const useUpdateCalendarReminder = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCalendarReminder>>, TError,UpdateCalendarReminderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateCalendarReminder>>,
+        TError,
+        UpdateCalendarReminderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateCalendarReminderMutationOptions(options));
+    }
+
+export const getDeleteCalendarReminderUrl = (id: number,) => {
+
+
+
+
+  return `/api/manage/calendar/reminders/${id}`
+}
+
+export const deleteCalendarReminder = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteCalendarReminderUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteCalendarReminderMutationKey = () => ['deleteCalendarReminder'] as const;
+
+export const getDeleteCalendarReminderMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCalendarReminder>>, TError,DeleteCalendarReminderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteCalendarReminder>>, TError,DeleteCalendarReminderMutationVariables, TContext> => {
+
+const mutationKey = getDeleteCalendarReminderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCalendarReminder>>, DeleteCalendarReminderMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteCalendarReminder(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteCalendarReminderMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCalendarReminder>>>
+
+    export type DeleteCalendarReminderMutationError = ErrorType<unknown>
+    export type DeleteCalendarReminderMutationVariables = {id: number}
+
+    export const useDeleteCalendarReminder = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCalendarReminder>>, TError,DeleteCalendarReminderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteCalendarReminder>>,
+        TError,
+        DeleteCalendarReminderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteCalendarReminderMutationOptions(options));
+    }
 
 export const getListAnnouncementsUrl = () => {
 
@@ -4300,6 +4782,302 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getSetUserDepartmentMutationOptions(options));
     }
 
+export const getListHomepageShortcutsUrl = () => {
+
+
+
+
+  return `/api/account/homepage-shortcuts`
+}
+
+export const listHomepageShortcuts = async ( options?: Parameters<typeof customFetch>[1]): Promise<HomepageShortcut[]> => {
+
+  return customFetch<HomepageShortcut[]>(getListHomepageShortcutsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListHomepageShortcutsQueryKey = () => {
+    return [
+    `/api/account/homepage-shortcuts`
+    ] as const;
+    }
+
+
+export const getListHomepageShortcutsQueryOptions = <TData = Awaited<ReturnType<typeof listHomepageShortcuts>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listHomepageShortcuts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListHomepageShortcutsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listHomepageShortcuts>>> = ({ signal }) => listHomepageShortcuts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listHomepageShortcuts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListHomepageShortcutsQueryResult = NonNullable<Awaited<ReturnType<typeof listHomepageShortcuts>>>
+export type ListHomepageShortcutsQueryError = ErrorType<unknown>
+
+
+
+export function useListHomepageShortcuts<TData = Awaited<ReturnType<typeof listHomepageShortcuts>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listHomepageShortcuts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListHomepageShortcutsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getLaunchHomepageShortcutUrl = (slot: number,) => {
+
+
+
+
+  return `/api/account/homepage-shortcuts/${slot}/launch`
+}
+
+export const launchHomepageShortcut = async (slot: number, options?: Parameters<typeof customFetch>[1]): Promise<SystemLaunch> => {
+
+  return customFetch<SystemLaunch>(getLaunchHomepageShortcutUrl(slot),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getLaunchHomepageShortcutQueryKey = (slot: number,) => {
+    return [
+    `/api/account/homepage-shortcuts/${slot}/launch`
+    ] as const;
+    }
+
+
+export const getLaunchHomepageShortcutQueryOptions = <TData = Awaited<ReturnType<typeof launchHomepageShortcut>>, TError = ErrorType<unknown>>(slot: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof launchHomepageShortcut>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLaunchHomepageShortcutQueryKey(slot);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof launchHomepageShortcut>>> = ({ signal }) => launchHomepageShortcut(slot, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: slot !== null && slot !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof launchHomepageShortcut>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type LaunchHomepageShortcutQueryResult = NonNullable<Awaited<ReturnType<typeof launchHomepageShortcut>>>
+export type LaunchHomepageShortcutQueryError = ErrorType<unknown>
+
+
+
+export function useLaunchHomepageShortcut<TData = Awaited<ReturnType<typeof launchHomepageShortcut>>, TError = ErrorType<unknown>>(
+ slot: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof launchHomepageShortcut>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getLaunchHomepageShortcutQueryOptions(slot,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListManagedHomepageShortcutsUrl = () => {
+
+
+
+
+  return `/api/admin/homepage-shortcuts`
+}
+
+export const listManagedHomepageShortcuts = async ( options?: Parameters<typeof customFetch>[1]): Promise<ManagedHomepageShortcut[]> => {
+
+  return customFetch<ManagedHomepageShortcut[]>(getListManagedHomepageShortcutsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListManagedHomepageShortcutsQueryKey = () => {
+    return [
+    `/api/admin/homepage-shortcuts`
+    ] as const;
+    }
+
+
+export const getListManagedHomepageShortcutsQueryOptions = <TData = Awaited<ReturnType<typeof listManagedHomepageShortcuts>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listManagedHomepageShortcuts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListManagedHomepageShortcutsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listManagedHomepageShortcuts>>> = ({ signal }) => listManagedHomepageShortcuts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listManagedHomepageShortcuts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListManagedHomepageShortcutsQueryResult = NonNullable<Awaited<ReturnType<typeof listManagedHomepageShortcuts>>>
+export type ListManagedHomepageShortcutsQueryError = ErrorType<unknown>
+
+
+
+export function useListManagedHomepageShortcuts<TData = Awaited<ReturnType<typeof listManagedHomepageShortcuts>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listManagedHomepageShortcuts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListManagedHomepageShortcutsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateHomepageShortcutUrl = (slot: number,) => {
+
+
+
+
+  return `/api/admin/homepage-shortcuts/${slot}`
+}
+
+export const updateHomepageShortcut = async (slot: number,
+    homepageShortcutInput: HomepageShortcutInput, options?: Parameters<typeof customFetch>[1]): Promise<ManagedHomepageShortcut> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ManagedHomepageShortcut>(getUpdateHomepageShortcutUrl(slot),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(homepageShortcutInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateHomepageShortcutMutationKey = () => ['updateHomepageShortcut'] as const;
+
+export const getUpdateHomepageShortcutMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateHomepageShortcut>>, TError,UpdateHomepageShortcutMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateHomepageShortcut>>, TError,UpdateHomepageShortcutMutationVariables, TContext> => {
+
+const mutationKey = getUpdateHomepageShortcutMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateHomepageShortcut>>, UpdateHomepageShortcutMutationVariables> = (props) => {
+          const {slot,data} = props ?? {};
+
+          return  updateHomepageShortcut(slot,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateHomepageShortcutMutationResult = NonNullable<Awaited<ReturnType<typeof updateHomepageShortcut>>>
+    export type UpdateHomepageShortcutMutationBody = BodyType<HomepageShortcutInput>
+    export type UpdateHomepageShortcutMutationError = ErrorType<unknown>
+    export type UpdateHomepageShortcutMutationVariables = {slot: number;data: BodyType<HomepageShortcutInput>}
+
+    export const useUpdateHomepageShortcut = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateHomepageShortcut>>, TError,UpdateHomepageShortcutMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateHomepageShortcut>>,
+        TError,
+        UpdateHomepageShortcutMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateHomepageShortcutMutationOptions(options));
+    }
+
 export const getGetHomepagePreferencesUrl = () => {
 
 
@@ -4453,6 +5231,88 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getSetHomepageTabMutationOptions(options));
     }
 
+export const getSetHomepageSystemsViewUrl = () => {
+
+
+
+
+  return `/api/account/homepage-preferences/systems-view`
+}
+
+export const setHomepageSystemsView = async (homepageSystemsViewInput: HomepageSystemsViewInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Message>(getSetHomepageSystemsViewUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(homepageSystemsViewInput)
+  }
+);}
+
+
+
+
+
+export const getSetHomepageSystemsViewMutationKey = () => ['setHomepageSystemsView'] as const;
+
+export const getSetHomepageSystemsViewMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setHomepageSystemsView>>, TError,SetHomepageSystemsViewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setHomepageSystemsView>>, TError,SetHomepageSystemsViewMutationVariables, TContext> => {
+
+const mutationKey = getSetHomepageSystemsViewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setHomepageSystemsView>>, SetHomepageSystemsViewMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setHomepageSystemsView(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetHomepageSystemsViewMutationResult = NonNullable<Awaited<ReturnType<typeof setHomepageSystemsView>>>
+    export type SetHomepageSystemsViewMutationBody = BodyType<HomepageSystemsViewInput>
+    export type SetHomepageSystemsViewMutationError = ErrorType<unknown>
+    export type SetHomepageSystemsViewMutationVariables = {data: BodyType<HomepageSystemsViewInput>}
+
+    export const useSetHomepageSystemsView = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setHomepageSystemsView>>, TError,SetHomepageSystemsViewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setHomepageSystemsView>>,
+        TError,
+        SetHomepageSystemsViewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetHomepageSystemsViewMutationOptions(options));
+    }
+
 export const getSetSystemPinUrl = (id: number,) => {
 
 
@@ -4534,5 +5394,1023 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getSetSystemPinMutationOptions(options));
+    }
+
+export const getListNoticesUrl = () => {
+
+
+
+
+  return `/api/notices`
+}
+
+export const listNotices = async ( options?: Parameters<typeof customFetch>[1]): Promise<Notice[]> => {
+
+  return customFetch<Notice[]>(getListNoticesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListNoticesQueryKey = () => {
+    return [
+    `/api/notices`
+    ] as const;
+    }
+
+
+export const getListNoticesQueryOptions = <TData = Awaited<ReturnType<typeof listNotices>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listNotices>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListNoticesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listNotices>>> = ({ signal }) => listNotices({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listNotices>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListNoticesQueryResult = NonNullable<Awaited<ReturnType<typeof listNotices>>>
+export type ListNoticesQueryError = ErrorType<unknown>
+
+
+
+export function useListNotices<TData = Awaited<ReturnType<typeof listNotices>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listNotices>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListNoticesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateNoticeUrl = () => {
+
+
+
+
+  return `/api/manage/notices`
+}
+
+export const createNotice = async (noticeInput: NoticeInput, options?: Parameters<typeof customFetch>[1]): Promise<Notice> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Notice>(getCreateNoticeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(noticeInput)
+  }
+);}
+
+
+
+
+
+export const getCreateNoticeMutationKey = () => ['createNotice'] as const;
+
+export const getCreateNoticeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createNotice>>, TError,CreateNoticeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createNotice>>, TError,CreateNoticeMutationVariables, TContext> => {
+
+const mutationKey = getCreateNoticeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createNotice>>, CreateNoticeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createNotice(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateNoticeMutationResult = NonNullable<Awaited<ReturnType<typeof createNotice>>>
+    export type CreateNoticeMutationBody = BodyType<NoticeInput>
+    export type CreateNoticeMutationError = ErrorType<unknown>
+    export type CreateNoticeMutationVariables = {data: BodyType<NoticeInput>}
+
+    export const useCreateNotice = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createNotice>>, TError,CreateNoticeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createNotice>>,
+        TError,
+        CreateNoticeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateNoticeMutationOptions(options));
+    }
+
+export const getUpdateNoticeUrl = (id: number,) => {
+
+
+
+
+  return `/api/manage/notices/${id}`
+}
+
+export const updateNotice = async (id: number,
+    noticeInput: NoticeInput, options?: Parameters<typeof customFetch>[1]): Promise<Notice> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Notice>(getUpdateNoticeUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(noticeInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateNoticeMutationKey = () => ['updateNotice'] as const;
+
+export const getUpdateNoticeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateNotice>>, TError,UpdateNoticeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateNotice>>, TError,UpdateNoticeMutationVariables, TContext> => {
+
+const mutationKey = getUpdateNoticeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateNotice>>, UpdateNoticeMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateNotice(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateNoticeMutationResult = NonNullable<Awaited<ReturnType<typeof updateNotice>>>
+    export type UpdateNoticeMutationBody = BodyType<NoticeInput>
+    export type UpdateNoticeMutationError = ErrorType<unknown>
+    export type UpdateNoticeMutationVariables = {id: number;data: BodyType<NoticeInput>}
+
+    export const useUpdateNotice = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateNotice>>, TError,UpdateNoticeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateNotice>>,
+        TError,
+        UpdateNoticeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateNoticeMutationOptions(options));
+    }
+
+export const getDeleteNoticeUrl = (id: number,) => {
+
+
+
+
+  return `/api/manage/notices/${id}`
+}
+
+export const deleteNotice = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteNoticeUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteNoticeMutationKey = () => ['deleteNotice'] as const;
+
+export const getDeleteNoticeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteNotice>>, TError,DeleteNoticeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteNotice>>, TError,DeleteNoticeMutationVariables, TContext> => {
+
+const mutationKey = getDeleteNoticeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteNotice>>, DeleteNoticeMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteNotice(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteNoticeMutationResult = NonNullable<Awaited<ReturnType<typeof deleteNotice>>>
+
+    export type DeleteNoticeMutationError = ErrorType<unknown>
+    export type DeleteNoticeMutationVariables = {id: number}
+
+    export const useDeleteNotice = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteNotice>>, TError,DeleteNoticeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteNotice>>,
+        TError,
+        DeleteNoticeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteNoticeMutationOptions(options));
+    }
+
+export const getGetGeneralInfoUrl = () => {
+
+
+
+
+  return `/api/general-info`
+}
+
+export const getGeneralInfo = async ( options?: Parameters<typeof customFetch>[1]): Promise<GeneralInfo> => {
+
+  return customFetch<GeneralInfo>(getGetGeneralInfoUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetGeneralInfoQueryKey = () => {
+    return [
+    `/api/general-info`
+    ] as const;
+    }
+
+
+export const getGetGeneralInfoQueryOptions = <TData = Awaited<ReturnType<typeof getGeneralInfo>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGeneralInfo>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetGeneralInfoQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getGeneralInfo>>> = ({ signal }) => getGeneralInfo({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGeneralInfo>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetGeneralInfoQueryResult = NonNullable<Awaited<ReturnType<typeof getGeneralInfo>>>
+export type GetGeneralInfoQueryError = ErrorType<unknown>
+
+
+
+export function useGetGeneralInfo<TData = Awaited<ReturnType<typeof getGeneralInfo>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGeneralInfo>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetGeneralInfoQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetGeneralInfoFileContentUrl = (id: number,
+    params?: GetGeneralInfoFileContentParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/general-info/files/${id}/content?${stringifiedParams}` : `/api/general-info/files/${id}/content`
+}
+
+export const getGeneralInfoFileContent = async (id: number,
+    params?: GetGeneralInfoFileContentParams, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetGeneralInfoFileContentUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetGeneralInfoFileContentQueryKey = (id: number,
+    params?: GetGeneralInfoFileContentParams,) => {
+    return [
+    `/api/general-info/files/${id}/content`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetGeneralInfoFileContentQueryOptions = <TData = Awaited<ReturnType<typeof getGeneralInfoFileContent>>, TError = ErrorType<unknown>>(id: number,
+    params?: GetGeneralInfoFileContentParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGeneralInfoFileContent>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetGeneralInfoFileContentQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getGeneralInfoFileContent>>> = ({ signal }) => getGeneralInfoFileContent(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGeneralInfoFileContent>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetGeneralInfoFileContentQueryResult = NonNullable<Awaited<ReturnType<typeof getGeneralInfoFileContent>>>
+export type GetGeneralInfoFileContentQueryError = ErrorType<unknown>
+
+
+
+export function useGetGeneralInfoFileContent<TData = Awaited<ReturnType<typeof getGeneralInfoFileContent>>, TError = ErrorType<unknown>>(
+ id: number,
+    params?: GetGeneralInfoFileContentParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGeneralInfoFileContent>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetGeneralInfoFileContentQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRenameGeneralInfoUrl = () => {
+
+
+
+
+  return `/api/manage/general-info`
+}
+
+export const renameGeneralInfo = async (generalInfoTitle: GeneralInfoTitle, options?: Parameters<typeof customFetch>[1]): Promise<GeneralInfoTitle> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<GeneralInfoTitle>(getRenameGeneralInfoUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(generalInfoTitle)
+  }
+);}
+
+
+
+
+
+export const getRenameGeneralInfoMutationKey = () => ['renameGeneralInfo'] as const;
+
+export const getRenameGeneralInfoMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof renameGeneralInfo>>, TError,RenameGeneralInfoMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof renameGeneralInfo>>, TError,RenameGeneralInfoMutationVariables, TContext> => {
+
+const mutationKey = getRenameGeneralInfoMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof renameGeneralInfo>>, RenameGeneralInfoMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  renameGeneralInfo(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RenameGeneralInfoMutationResult = NonNullable<Awaited<ReturnType<typeof renameGeneralInfo>>>
+    export type RenameGeneralInfoMutationBody = BodyType<GeneralInfoTitle>
+    export type RenameGeneralInfoMutationError = ErrorType<unknown>
+    export type RenameGeneralInfoMutationVariables = {data: BodyType<GeneralInfoTitle>}
+
+    export const useRenameGeneralInfo = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof renameGeneralInfo>>, TError,RenameGeneralInfoMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof renameGeneralInfo>>,
+        TError,
+        RenameGeneralInfoMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRenameGeneralInfoMutationOptions(options));
+    }
+
+export const getUploadGeneralInfoFileUrl = (params: UploadGeneralInfoFileParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/manage/general-info/files?${stringifiedParams}` : `/api/manage/general-info/files`
+}
+
+export const uploadGeneralInfoFile = async (uploadGeneralInfoFileBody: Blob,
+    params: UploadGeneralInfoFileParams, options?: Parameters<typeof customFetch>[1]): Promise<GeneralInfoFile> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<GeneralInfoFile>(getUploadGeneralInfoFileUrl(params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream', ...getHeaders(options?.headers) },
+    body: uploadGeneralInfoFileBody
+  }
+);}
+
+
+
+
+
+export const getUploadGeneralInfoFileMutationKey = () => ['uploadGeneralInfoFile'] as const;
+
+export const getUploadGeneralInfoFileMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadGeneralInfoFile>>, TError,UploadGeneralInfoFileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadGeneralInfoFile>>, TError,UploadGeneralInfoFileMutationVariables, TContext> => {
+
+const mutationKey = getUploadGeneralInfoFileMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadGeneralInfoFile>>, UploadGeneralInfoFileMutationVariables> = (props) => {
+          const {data,params} = props ?? {};
+
+          return  uploadGeneralInfoFile(data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadGeneralInfoFileMutationResult = NonNullable<Awaited<ReturnType<typeof uploadGeneralInfoFile>>>
+    export type UploadGeneralInfoFileMutationBody = BodyType<Blob>
+    export type UploadGeneralInfoFileMutationError = ErrorType<unknown>
+    export type UploadGeneralInfoFileMutationVariables = {data: BodyType<Blob>;params: UploadGeneralInfoFileParams}
+
+    export const useUploadGeneralInfoFile = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadGeneralInfoFile>>, TError,UploadGeneralInfoFileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof uploadGeneralInfoFile>>,
+        TError,
+        UploadGeneralInfoFileMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUploadGeneralInfoFileMutationOptions(options));
+    }
+
+export const getReplaceGeneralInfoFileUrl = (id: number,
+    params: ReplaceGeneralInfoFileParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/manage/general-info/files/${id}?${stringifiedParams}` : `/api/manage/general-info/files/${id}`
+}
+
+export const replaceGeneralInfoFile = async (id: number,
+    replaceGeneralInfoFileBody: Blob,
+    params: ReplaceGeneralInfoFileParams, options?: Parameters<typeof customFetch>[1]): Promise<GeneralInfoFile> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<GeneralInfoFile>(getReplaceGeneralInfoFileUrl(id,params),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/octet-stream', ...getHeaders(options?.headers) },
+    body: replaceGeneralInfoFileBody
+  }
+);}
+
+
+
+
+
+export const getReplaceGeneralInfoFileMutationKey = () => ['replaceGeneralInfoFile'] as const;
+
+export const getReplaceGeneralInfoFileMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replaceGeneralInfoFile>>, TError,ReplaceGeneralInfoFileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof replaceGeneralInfoFile>>, TError,ReplaceGeneralInfoFileMutationVariables, TContext> => {
+
+const mutationKey = getReplaceGeneralInfoFileMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof replaceGeneralInfoFile>>, ReplaceGeneralInfoFileMutationVariables> = (props) => {
+          const {id,data,params} = props ?? {};
+
+          return  replaceGeneralInfoFile(id,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReplaceGeneralInfoFileMutationResult = NonNullable<Awaited<ReturnType<typeof replaceGeneralInfoFile>>>
+    export type ReplaceGeneralInfoFileMutationBody = BodyType<Blob>
+    export type ReplaceGeneralInfoFileMutationError = ErrorType<unknown>
+    export type ReplaceGeneralInfoFileMutationVariables = {id: number;data: BodyType<Blob>;params: ReplaceGeneralInfoFileParams}
+
+    export const useReplaceGeneralInfoFile = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replaceGeneralInfoFile>>, TError,ReplaceGeneralInfoFileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof replaceGeneralInfoFile>>,
+        TError,
+        ReplaceGeneralInfoFileMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReplaceGeneralInfoFileMutationOptions(options));
+    }
+
+export const getDeleteGeneralInfoFileUrl = (id: number,) => {
+
+
+
+
+  return `/api/manage/general-info/files/${id}`
+}
+
+export const deleteGeneralInfoFile = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteGeneralInfoFileUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteGeneralInfoFileMutationKey = () => ['deleteGeneralInfoFile'] as const;
+
+export const getDeleteGeneralInfoFileMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteGeneralInfoFile>>, TError,DeleteGeneralInfoFileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteGeneralInfoFile>>, TError,DeleteGeneralInfoFileMutationVariables, TContext> => {
+
+const mutationKey = getDeleteGeneralInfoFileMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteGeneralInfoFile>>, DeleteGeneralInfoFileMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteGeneralInfoFile(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteGeneralInfoFileMutationResult = NonNullable<Awaited<ReturnType<typeof deleteGeneralInfoFile>>>
+
+    export type DeleteGeneralInfoFileMutationError = ErrorType<unknown>
+    export type DeleteGeneralInfoFileMutationVariables = {id: number}
+
+    export const useDeleteGeneralInfoFile = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteGeneralInfoFile>>, TError,DeleteGeneralInfoFileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteGeneralInfoFile>>,
+        TError,
+        DeleteGeneralInfoFileMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteGeneralInfoFileMutationOptions(options));
+    }
+
+export const getListPortalMessagesUrl = (params?: ListPortalMessagesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/messages?${stringifiedParams}` : `/api/messages`
+}
+
+export const listPortalMessages = async (params?: ListPortalMessagesParams, options?: Parameters<typeof customFetch>[1]): Promise<PortalMessagesPage> => {
+
+  return customFetch<PortalMessagesPage>(getListPortalMessagesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPortalMessagesQueryKey = (params?: ListPortalMessagesParams,) => {
+    return [
+    `/api/messages`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListPortalMessagesQueryOptions = <TData = Awaited<ReturnType<typeof listPortalMessages>>, TError = ErrorType<unknown>>(params?: ListPortalMessagesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPortalMessages>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPortalMessagesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPortalMessages>>> = ({ signal }) => listPortalMessages(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPortalMessages>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListPortalMessagesQueryResult = NonNullable<Awaited<ReturnType<typeof listPortalMessages>>>
+export type ListPortalMessagesQueryError = ErrorType<unknown>
+
+
+
+export function useListPortalMessages<TData = Awaited<ReturnType<typeof listPortalMessages>>, TError = ErrorType<unknown>>(
+ params?: ListPortalMessagesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPortalMessages>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListPortalMessagesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSendPortalMessageUrl = () => {
+
+
+
+
+  return `/api/messages`
+}
+
+export const sendPortalMessage = async (portalMessageInput: PortalMessageInput, options?: Parameters<typeof customFetch>[1]): Promise<PortalMessage> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PortalMessage>(getSendPortalMessageUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(portalMessageInput)
+  }
+);}
+
+
+
+
+
+export const getSendPortalMessageMutationKey = () => ['sendPortalMessage'] as const;
+
+export const getSendPortalMessageMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendPortalMessage>>, TError,SendPortalMessageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendPortalMessage>>, TError,SendPortalMessageMutationVariables, TContext> => {
+
+const mutationKey = getSendPortalMessageMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendPortalMessage>>, SendPortalMessageMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  sendPortalMessage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendPortalMessageMutationResult = NonNullable<Awaited<ReturnType<typeof sendPortalMessage>>>
+    export type SendPortalMessageMutationBody = BodyType<PortalMessageInput>
+    export type SendPortalMessageMutationError = ErrorType<unknown>
+    export type SendPortalMessageMutationVariables = {data: BodyType<PortalMessageInput>}
+
+    export const useSendPortalMessage = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendPortalMessage>>, TError,SendPortalMessageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sendPortalMessage>>,
+        TError,
+        SendPortalMessageMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSendPortalMessageMutationOptions(options));
+    }
+
+export const getRemovePortalMessageUrl = (id: number,) => {
+
+
+
+
+  return `/api/manage/messages/${id}`
+}
+
+export const removePortalMessage = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getRemovePortalMessageUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemovePortalMessageMutationKey = () => ['removePortalMessage'] as const;
+
+export const getRemovePortalMessageMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removePortalMessage>>, TError,RemovePortalMessageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removePortalMessage>>, TError,RemovePortalMessageMutationVariables, TContext> => {
+
+const mutationKey = getRemovePortalMessageMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removePortalMessage>>, RemovePortalMessageMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  removePortalMessage(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemovePortalMessageMutationResult = NonNullable<Awaited<ReturnType<typeof removePortalMessage>>>
+
+    export type RemovePortalMessageMutationError = ErrorType<unknown>
+    export type RemovePortalMessageMutationVariables = {id: number}
+
+    export const useRemovePortalMessage = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removePortalMessage>>, TError,RemovePortalMessageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof removePortalMessage>>,
+        TError,
+        RemovePortalMessageMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemovePortalMessageMutationOptions(options));
     }
 

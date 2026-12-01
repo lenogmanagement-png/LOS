@@ -16,17 +16,24 @@ const cssFile = (await readdir(assets)).find(name => name.endsWith(".css"));
 assert.ok(cssFile, "Build the frontend before running browser tests.");
 const css = await readFile(path.join(assets, cssFile));
 const SOP_URL = "https://sop.example.invalid/api/auth/lenog/login";
+const SHORTCUT_URL = SOP_URL + "?returnTo=%2Freports%3Fview%3Dweekly";
+const EXTERNAL_URL = "http://staff.example.invalid/handbook?section=leave#policy";
 const harness = `
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "@/pages/app";
+import { HomepageShortcutsAdmin } from "@/components/homepage-shortcuts-admin";
 import { Toaster } from "@/components/ui/toaster";
 const scenario = document.body.dataset.scenario;
 window.testUser = scenario === "unauthorized" ? "bob" : "alice";
 const realFetch = window.fetch;
 window.fetch = (url, options = {}) => realFetch(url, {...options, headers: {...options.headers, "x-test-user": window.testUser, "x-scenario": scenario}});
-createRoot(document.getElementById("root")).render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false,refetchOnWindowFocus:false}}})}><App/><Toaster/></QueryClientProvider>);
+const root = createRoot(document.getElementById("root"));
+const client = new QueryClient({defaultOptions:{queries:{retry:false,refetchOnWindowFocus:false}}});
+const render = Page => root.render(<QueryClientProvider client={client}><Page/><Toaster/></QueryClientProvider>);
+const externalShortcut = scenario === "external-shortcut";
+render(scenario === "shortcut" || externalShortcut ? HomepageShortcutsAdmin : App);
 const wait = async (predicate) => {
   for (let n=0;n<250;n++) { if(predicate()) return; await new Promise(r=>setTimeout(r,20)); }
   throw new Error("Timed out: " + document.body.textContent);
@@ -38,6 +45,37 @@ const fail = error => {document.body.dataset.result = "FAIL: " + error.message;}
 window.addEventListener("error", event=>fail(event.error || new Error(event.message)));
 window.addEventListener("unhandledrejection", event=>fail(event.reason));
 (async()=>{
+  if(scenario === "shortcut" || externalShortcut) {
+    await wait(()=>document.querySelector("#shortcut-label-1"));
+    check(document.querySelectorAll("fieldset").length === 4,"Expected four editable slots");
+    const label = document.querySelector("#shortcut-label-1");
+    const system = document.querySelector("#shortcut-system-1");
+    const changeInput = (input, value) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    const buttonLabel = externalShortcut ? "Staff handbook" : "Weekly reports";
+    changeInput(label, buttonLabel);
+    system.value = externalShortcut ? "external" : "1";
+    system.dispatchEvent(new Event("change", { bubbles: true }));
+    const field = externalShortcut ? "#shortcut-url-1" : "#shortcut-page-1";
+    await wait(()=>document.querySelector(field));
+    changeInput(document.querySelector(field), externalShortcut ? "${EXTERNAL_URL}" : "/reports?view=weekly");
+    label.closest("form").querySelector("button").click();
+    await wait(()=>document.body.textContent.includes("Shortcut 1 saved"));
+    render(App);
+    const row = () => document.querySelector('[aria-label="Homepage shortcuts"]');
+    await wait(()=>row()?.querySelectorAll("button").length === 4);
+    check(row().previousElementSibling.textContent.endsWith(", alice"),"Shortcuts did not appear directly under the greeting");
+    const [ready, ...unconfigured] = row().querySelectorAll("button");
+    check(ready.textContent === buttonLabel && !ready.disabled,"Saved label or access missing");
+    check(unconfigured.every(button=>button.disabled),"Unconfigured shortcuts were enabled");
+    ready.click(); ready.click();
+    await wait(()=>window.navigatedTo);
+    const target = externalShortcut ? "${EXTERNAL_URL}" : "${SHORTCUT_URL}";
+    check(window.navigatedTo.length === 1 && window.navigatedTo[0] === target,"Shortcut did not use the checked launch URL");
+    document.body.dataset.result="PASS"; return;
+  }
   await wait(()=>card("SOP Creation & Development") && card("Other System"));
   const other = card("Other System");
   check(other.getAttribute("aria-expanded")==="false","Other system lost its details toggle");
@@ -92,6 +130,8 @@ const bundle = await build({
 });
 let launchRequests = 0;
 let navigations = 0;
+const defaultShortcuts = () => [1, 2, 3, 4].map(slot => ({ slot, label: "Shortcut " + slot, systemId: null, pagePath: "", externalUrl: "" }));
+let shortcuts = defaultShortcuts();
 const server = createServer(async (req,res) => {
   const url = new URL(req.url,"http://localhost");
   if(url.pathname==='/harness.js') {res.setHeader('Content-Type','application/javascript');res.end(bundle.outputFiles[0].text);return;}
@@ -116,6 +156,28 @@ const server = createServer(async (req,res) => {
     else if(url.pathname==='/api/navigation/status') result={enabled:false};
     else if(url.pathname==='/api/announcements') result=[];
     else if(url.pathname==='/api/account/homepage-preferences') result={tab:'all',pinnedSystemIds:[]};
+    else if(url.pathname==='/api/account/homepage-shortcuts') result=shortcuts.map(({ slot, label, systemId, externalUrl })=>({
+      slot, label, status: externalUrl ? "ready" : systemId === null ? "unconfigured" : sopAccess ? "ready" : "unavailable",
+    }));
+    else if(url.pathname==='/api/admin/homepage-shortcuts') result=shortcuts;
+    else if(url.pathname==='/api/admin/systems') result=[{ id: 1, name: "SOP Creation & Development" }];
+    else if(url.pathname==='/api/admin/homepage-shortcuts/1' && req.method==='PUT') {
+      let data = "";
+      for await (const chunk of req) data += chunk;
+      const settings = JSON.parse(data);
+      const expected = scenario === "external-shortcut" ? { label: "Staff handbook", systemId: null, pagePath: "", externalUrl: EXTERNAL_URL } :
+        { label: "Weekly reports", systemId: 1, pagePath: "/reports?view=weekly", externalUrl: "" };
+      if (Object.keys(expected).every(key => settings[key] === expected[key])) {
+        result = shortcuts[0] = { slot: 1, ...settings };
+      } else {
+        res.statusCode = 400;
+        result = { error: "Unexpected shortcut settings" };
+      }
+    }
+    else if(url.pathname==='/api/account/homepage-shortcuts/1/launch') {
+      launchRequests++;
+      result={redirectTo:shortcuts[0].externalUrl || SHORTCUT_URL};
+    }
     else {res.statusCode=404;result={error:'Unknown fixture endpoint '+url.pathname};}
     res.end(JSON.stringify(result));return;
   }
@@ -125,8 +187,8 @@ const server = createServer(async (req,res) => {
 let scenario = "";
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 try {
-  for(const [name,expectedLaunches] of [['authorized',1],['unauthorized',0],['revoked',1]]) {
-    scenario=name; launchRequests=0; navigations=0;
+  for(const [name,expectedLaunches] of [['authorized',1],['unauthorized',0],['revoked',1],['shortcut',1],['external-shortcut',1]]) {
+    scenario=name; launchRequests=0; navigations=0; shortcuts=defaultShortcuts();
     const profile=await mkdtemp(path.join(tmpdir(),'los-direct-launch-'));
     try {
       const {stdout,stderr}=await promisify(execFile)(process.env.CHROMIUM_PATH||'/repl/tools/bin/chromium',[

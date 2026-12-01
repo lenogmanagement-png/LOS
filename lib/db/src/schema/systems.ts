@@ -9,6 +9,7 @@ export const systems = pgTable("systems", {
   // SHA-256 of the client secret. The secret itself is shown to the superadmin once and never stored.
   clientSecretHash: text("client_secret_hash").notNull(),
   name: text("name").notNull(),
+  simpleViewName: text("simple_view_name").notNull().default(""),
   description: text("description").notNull().default(""),
   // Shown when a user expands the system on their home page. Entered by the superadmin.
   details: text("details").notNull().default(""),
@@ -17,6 +18,9 @@ export const systems = pgTable("systems", {
   previewImage: bytea("preview_image"),
   previewType: text("preview_type"),
   previewUpdatedAt: timestamp("preview_updated_at", { withTimezone: true }),
+  iconImage: bytea("icon_image"),
+  iconType: text("icon_type"),
+  iconUpdatedAt: timestamp("icon_updated_at", { withTimezone: true }),
   // The system's login-start page. The home page tile opens it, and it redirects back to Lenog's authorize endpoint.
   launchUrl: text("launch_url").notNull(),
   // Exact-match allowlist for redirect_uri.

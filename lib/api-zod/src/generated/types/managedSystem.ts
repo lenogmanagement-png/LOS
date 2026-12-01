@@ -26,4 +26,7 @@ export interface ManagedSystem {
      * @nullable
      */
   integrationUrl?: string | null;
+  /** @maxLength 100 */
+  simpleViewName?: string;
+  iconUrl?: string;
 }

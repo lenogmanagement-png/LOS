@@ -4,9 +4,11 @@
  * Api
  * OpenAPI spec version: 0.1.0
  */
+import type { HomepagePreferencesSystemsView } from './homepagePreferencesSystemsView';
 import type { HomepagePreferencesTab } from './homepagePreferencesTab';
 
 export interface HomepagePreferences {
   tab: HomepagePreferencesTab;
   pinnedSystemIds: number[];
+  systemsView: HomepagePreferencesSystemsView;
 }

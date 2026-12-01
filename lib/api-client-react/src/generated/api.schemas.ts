@@ -25,6 +25,7 @@ export const AssignedRole = {
   sysadmin: 'sysadmin',
   superadmin: 'superadmin',
   announcer: 'announcer',
+  general_info_admin: 'general_info_admin',
 } as const;
 
 export interface Profile {
@@ -43,7 +44,7 @@ export interface Profile {
   /**
      * Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.
      * @minItems 1
-     * @maxItems 4
+     * @maxItems 5
      * @nullable
      */
   roles?: AssignedRole[] | null;
@@ -148,6 +149,9 @@ export interface ManagedSystem {
      * @nullable
      */
   integrationUrl?: string | null;
+  /** @maxLength 100 */
+  simpleViewName?: string;
+  iconUrl?: string;
 }
 
 export interface SystemInput {
@@ -170,6 +174,8 @@ export interface SystemInput {
   details?: string;
   /** @maxItems 50 */
   modules?: SystemModule[];
+  /** @maxLength 100 */
+  simpleViewName?: string;
 }
 
 export interface CreatedSystem {
@@ -186,6 +192,9 @@ export interface CreatedSystem {
   modules: SystemModule[];
   /** Present when the system has a preview screenshot */
   previewUrl?: string;
+  /** @maxLength 100 */
+  simpleViewName?: string;
+  iconUrl?: string;
 }
 
 export interface ClientSecret {
@@ -255,6 +264,9 @@ export interface AccountSystem {
   launchUrl?: string;
   /** Present when the system has a preview screenshot */
   previewUrl?: string;
+  /** @maxLength 100 */
+  simpleViewName?: string;
+  iconUrl?: string;
 }
 
 export interface AccessRequestInput {
@@ -312,7 +324,7 @@ export interface RoleInput {
   /**
      * Complete set of selected roles. Send this field alone; role and announcer remain supported for older clients.
      * @minItems 1
-     * @maxItems 4
+     * @maxItems 5
      */
   roles?: AssignedRole[];
 }
@@ -386,6 +398,10 @@ export interface SystemPreviewInput {
 
 export interface SystemPreview {
   previewUrl?: string;
+}
+
+export interface SystemIcon {
+  iconUrl?: string;
 }
 
 export interface PresenceEntry {
@@ -462,6 +478,35 @@ export interface ManagedAnnouncement {
   visible: boolean;
   sortOrder: number;
   status: ManagedAnnouncementStatus;
+}
+
+export interface CalendarReminder {
+  id: number;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  /** @maxLength 1000 */
+  details: string;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  startDate: string;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  endDate: string;
+}
+
+export interface CalendarReminderInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  /** @maxLength 1000 */
+  details: string;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  startDate: string;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  endDate: string;
 }
 
 export interface AnnouncementInput {
@@ -723,6 +768,68 @@ export interface IntegrationTestResult {
   durationMs: number;
 }
 
+export type HomepageShortcutStatus = typeof HomepageShortcutStatus[keyof typeof HomepageShortcutStatus];
+
+
+export const HomepageShortcutStatus = {
+  ready: 'ready',
+  unconfigured: 'unconfigured',
+  unavailable: 'unavailable',
+} as const;
+
+export interface HomepageShortcut {
+  /**
+     * @minimum 1
+     * @maximum 4
+     */
+  slot: number;
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  label: string;
+  status: HomepageShortcutStatus;
+}
+
+export interface ManagedHomepageShortcut {
+  /**
+     * @minimum 1
+     * @maximum 4
+     */
+  slot: number;
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  label: string;
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+  systemId: number | null;
+  /** @maxLength 1024 */
+  pagePath: string;
+  /** @maxLength 2048 */
+  externalUrl: string;
+}
+
+export interface HomepageShortcutInput {
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  label: string;
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+  systemId: number | null;
+  /** @maxLength 1024 */
+  pagePath: string;
+  /** @maxLength 2048 */
+  externalUrl?: string;
+}
+
 export type HomepagePreferencesTab = typeof HomepagePreferencesTab[keyof typeof HomepagePreferencesTab];
 
 
@@ -731,9 +838,18 @@ export const HomepagePreferencesTab = {
   pinned: 'pinned',
 } as const;
 
+export type HomepagePreferencesSystemsView = typeof HomepagePreferencesSystemsView[keyof typeof HomepagePreferencesSystemsView];
+
+
+export const HomepagePreferencesSystemsView = {
+  detailed: 'detailed',
+  simple: 'simple',
+} as const;
+
 export interface HomepagePreferences {
   tab: HomepagePreferencesTab;
   pinnedSystemIds: number[];
+  systemsView: HomepagePreferencesSystemsView;
 }
 
 export type HomepageTabInputTab = typeof HomepageTabInputTab[keyof typeof HomepageTabInputTab];
@@ -748,8 +864,106 @@ export interface HomepageTabInput {
   tab: HomepageTabInputTab;
 }
 
+export type HomepageSystemsViewInputSystemsView = typeof HomepageSystemsViewInputSystemsView[keyof typeof HomepageSystemsViewInputSystemsView];
+
+
+export const HomepageSystemsViewInputSystemsView = {
+  detailed: 'detailed',
+  simple: 'simple',
+} as const;
+
+export interface HomepageSystemsViewInput {
+  systemsView: HomepageSystemsViewInputSystemsView;
+}
+
 export interface SystemPinInput {
   pinned: boolean;
+}
+
+export interface Notice {
+  id: number;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  content: string;
+}
+
+export interface NoticeInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  content: string;
+}
+
+export interface GeneralInfoFile {
+  id: number;
+  name: string;
+  contentType: string;
+  size: number;
+  updatedAt: string;
+}
+
+export interface GeneralInfo {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  files: GeneralInfoFile[];
+}
+
+export interface GeneralInfoTitle {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+}
+
+export interface PortalMessage {
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+  id: number;
+  senderId: string;
+  senderName: string;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  body: string;
+  createdAt: string;
+}
+
+export interface PortalMessageInput {
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  body: string;
+  clientMessageId: string;
+}
+
+export interface PortalMessagesPage {
+  messages: PortalMessage[];
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+  nextBefore?: number;
 }
 
 export type ListAuditLogParams = {
@@ -762,6 +976,13 @@ limit?: number;
  * @minimum 1
  */
 before?: number;
+};
+
+export type ListCalendarRemindersParams = {
+/**
+ * @pattern ^[0-9]{4}-(0[1-9]|1[0-2])$
+ */
+month: string;
 };
 
 export type ListSystemVisitsParams = {
@@ -784,5 +1005,40 @@ accountId?: string;
  * @maxLength 200
  */
 systemId?: string;
+};
+
+export type GetGeneralInfoFileContentParams = {
+download?: GetGeneralInfoFileContentDownload;
+};
+
+export type GetGeneralInfoFileContentDownload = typeof GetGeneralInfoFileContentDownload[keyof typeof GetGeneralInfoFileContentDownload];
+
+
+export const GetGeneralInfoFileContentDownload = {
+  NUMBER_1: '1',
+} as const;
+
+export type UploadGeneralInfoFileParams = {
+/**
+ * @minLength 1
+ * @maxLength 180
+ */
+name: string;
+};
+
+export type ReplaceGeneralInfoFileParams = {
+/**
+ * @minLength 1
+ * @maxLength 180
+ */
+name: string;
+};
+
+export type ListPortalMessagesParams = {
+/**
+ * @minimum 1
+ * @maximum 2147483647
+ */
+before?: number;
 };
 

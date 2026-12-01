@@ -26,4 +26,6 @@ export interface SystemInput {
   details?: string;
   /** @maxItems 50 */
   modules?: SystemModule[];
+  /** @maxLength 100 */
+  simpleViewName?: string;
 }

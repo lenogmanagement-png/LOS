@@ -4,15 +4,14 @@ import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useGetProfile, getGetProfileQueryKey, type Profile } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
-import { House } from "lucide-react";
 import { motion } from "framer-motion";
 import { ease } from "@/lib/motion";
-import { TopBar, TopBarIconLink } from "@/components/top-bar";
+import { PortalLayout } from "@/components/portal-layout";
 
 // Frame for the signed-in account pages. Signed-out visitors sign in first and come back here.
 export function AccountLayout({ title, description, children, eyebrow = "Your account" }: {
-  title: string;
-  description: string;
+  title?: string;
+  description?: string;
   children: (profile: Profile) => ReactNode;
   eyebrow?: string;
 }) {
@@ -57,21 +56,22 @@ export function AccountLayout({ title, description, children, eyebrow = "Your ac
   }
 
   return (
-    <div className="min-h-screen bg-dots">
-      <TopBar profile={profile}>
-        <TopBarIconLink href="/app" label="Back to home" icon={House} />
-      </TopBar>
+    <PortalLayout profile={profile}>
       <motion.main
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease }}
-        className="w-full min-w-0 px-4 py-8 sm:px-6 sm:py-10"
+        className="w-full min-w-0 p-4 sm:px-6 sm:py-5"
       >
-        <p className="text-sm font-medium text-[#0D7259]">{eyebrow}</p>
-        <h1 className="mt-1 text-3xl font-semibold text-gray-900">{title}</h1>
-        <p className="mt-1.5 mb-8 text-sm text-gray-500">{description}</p>
+        {title && (
+          <div className="mb-5">
+            <p className="text-xs font-semibold text-primary">{eyebrow}</p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">{title}</h1>
+            {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+          </div>
+        )}
         {children(profile)}
       </motion.main>
-    </div>
+    </PortalLayout>
   );
 }

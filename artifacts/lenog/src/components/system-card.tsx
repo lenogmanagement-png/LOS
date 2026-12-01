@@ -7,7 +7,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { initials } from "@/lib/initials";
 import { ease, spring } from "@/lib/motion";
 
-const cardShadow = "shadow-[0_1px_2px_rgb(16_24_40/0.04),0_8px_24px_-12px_rgb(16_24_40/0.12)]";
 
 // Large preview on top, like a project card. Uses the superadmin's screenshot, or a coloured placeholder.
 function SystemPreview({ system, pending, fill }: { system: AccountSystem; pending: boolean; fill: boolean }) {
@@ -49,7 +48,7 @@ function SystemPreview({ system, pending, fill }: { system: AccountSystem; pendi
 // Open the configured login-start URL so the system initiates the existing LOS OIDC flow.
 // Direct-launch systems the user can open skip the details: one click asks the server to recheck
 // access (onLaunch) and then leaves for the system. Without access they keep the normal card.
-export function SystemCard({ system, index, expanded, onToggle, onRequestAccess, onLaunch, launching = false, pinned = false, pinDisabled = false, onPin }: {
+export function SystemCard({ system, index, expanded, onToggle, onRequestAccess, onLaunch, launching = false, simple = false, pinned = false, pinDisabled = false, onPin }: {
   system: AccountSystem;
   index: number;
   expanded: boolean;
@@ -57,6 +56,7 @@ export function SystemCard({ system, index, expanded, onToggle, onRequestAccess,
   onRequestAccess: () => void;
   onLaunch?: () => void;
   launching?: boolean;
+  simple?: boolean;
   pinned?: boolean;
   pinDisabled?: boolean;
   onPin?: () => void;
@@ -64,14 +64,68 @@ export function SystemCard({ system, index, expanded, onToggle, onRequestAccess,
   const panelId = `system-${system.id}-details`;
   const pending = !system.hasAccess && system.requestStatus === "pending";
   const cardRef = useRef<HTMLDivElement>(null);
-  const directLaunch = !!(system.directLaunch && system.hasAccess && system.launchUrl && onLaunch);
+  const name = (simple && system.simpleViewName) || system.name;
+  const checkedLaunch = !!((simple || system.directLaunch) && system.hasAccess && system.launchUrl && onLaunch);
+  const directLaunch = !simple && checkedLaunch;
 
   // Once the card has grown, bring it fully into view.
   useEffect(() => {
-    if (!expanded) return;
+    if (!expanded || simple) return;
     const timer = window.setTimeout(() => cardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 350);
     return () => window.clearTimeout(timer);
-  }, [expanded]);
+  }, [expanded, simple]);
+
+  const action = system.hasAccess ? (
+    checkedLaunch ? (
+      <Button
+        onClick={onLaunch}
+        disabled={launching}
+        aria-label={`Open System: ${name}`}
+        className="group/open h-11 w-full rounded-xl bg-[#0D7259] px-5 text-white hover:bg-[#0A5C48]"
+      >
+        {launching ? "Opening…" : "Open System"}
+        {launching ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4 transition-transform group-hover/open:translate-x-1" />}
+      </Button>
+    ) : system.launchUrl ? (
+      <Button asChild className="group/open h-11 w-full rounded-xl bg-[#0D7259] px-5 text-white hover:bg-[#0A5C48]">
+        <a href={system.launchUrl} aria-label={`Open System: ${name}`}>
+          Open System
+          <ArrowRight className="h-4 w-4 transition-transform group-hover/open:translate-x-1" />
+        </a>
+      </Button>
+    ) : (
+      <Button disabled className="h-11 w-full rounded-xl" title="The system's login-start address is unavailable. Contact your administrator.">
+        Open System
+      </Button>
+    )
+  ) : (
+    <Button
+      onClick={onRequestAccess}
+      disabled={pending}
+      aria-label={`Request Access: ${name}${pending ? " (request pending)" : ""}`}
+      variant="outline"
+      className="h-11 w-full rounded-xl border-[#0D7259]/40 px-5 text-[#0D7259] hover:border-[#0D7259] hover:bg-[#0D7259]/5 hover:text-[#0A5C48]"
+    >
+      {pending ? <Clock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+      {simple && pending ? "Request pending" : "Request Access"}
+    </Button>
+  );
+
+  if (simple) {
+    return (
+      <div className="portal-surface flex min-w-0 flex-col gap-3 p-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#0D7259]/10 text-[#0D7259]">
+            {system.iconUrl
+              ? <img src={system.iconUrl} alt="" loading="lazy" className="size-full object-contain p-1.5" />
+              : <AppWindow aria-hidden className="size-5" />}
+          </div>
+          <h3 className="min-w-0 break-words font-semibold text-gray-900">{name}</h3>
+        </div>
+        {action}
+      </div>
+    );
+  }
 
   return (
     <motion.div
@@ -81,10 +135,9 @@ export function SystemCard({ system, index, expanded, onToggle, onRequestAccess,
       animate={{ opacity: 1, y: 0 }}
       whileHover={expanded ? undefined : { y: -4 }}
       transition={{ duration: 0.45, delay: index * 0.06, ease, layout: spring, y: { type: "spring", stiffness: 400, damping: 30 } }}
-      style={{ borderRadius: 16 }}
-      className={`relative overflow-hidden border bg-white transition-[box-shadow,border-color] duration-300 ${expanded
-        ? "sm:col-span-2 2xl:col-span-3 border-[#0D7259]/30 shadow-[0_24px_60px_-24px_rgb(13_114_89/0.35)] md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
-        : `border-gray-200/70 ${cardShadow} hover:border-gray-300/80 hover:shadow-[0_20px_40px_-20px_rgb(16_24_40/0.25)]`}`}
+      className={`portal-surface relative overflow-hidden transition-[box-shadow,border-color] duration-300 ${expanded
+        ? "border-primary/30 shadow-md sm:col-span-2 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] 2xl:col-span-3"
+        : "hover:border-primary/25 hover:shadow-md"}`}
     >
       {onPin && (
         <TooltipProvider delayDuration={250}>
@@ -154,41 +207,7 @@ export function SystemCard({ system, index, expanded, onToggle, onRequestAccess,
         </motion.button>
 
         <div className="mt-auto border-t border-gray-100 p-4">
-          {system.hasAccess ? (
-            directLaunch ? (
-              <Button
-                onClick={onLaunch}
-                disabled={launching}
-                aria-label={`Open System: ${system.name}`}
-                className="group/open h-11 w-full rounded-xl bg-[#0D7259] px-5 text-white hover:bg-[#0A5C48]"
-              >
-                {launching ? "Opening…" : "Open System"}
-                {launching ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4 transition-transform group-hover/open:translate-x-1" />}
-              </Button>
-            ) : system.launchUrl ? (
-              <Button asChild className="group/open h-11 w-full rounded-xl bg-[#0D7259] px-5 text-white hover:bg-[#0A5C48]">
-                <a href={system.launchUrl} aria-label={`Open System: ${system.name}`}>
-                  Open System
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover/open:translate-x-1" />
-                </a>
-              </Button>
-            ) : (
-              <Button disabled className="h-11 w-full rounded-xl" title="The system's login-start address is unavailable. Contact your administrator.">
-                Open System
-              </Button>
-            )
-          ) : (
-            <Button
-              onClick={onRequestAccess}
-              disabled={pending}
-              aria-label={`Request Access: ${system.name}${pending ? " (request pending)" : ""}`}
-              variant="outline"
-              className="h-11 w-full rounded-xl border-[#0D7259]/40 px-5 text-[#0D7259] hover:border-[#0D7259] hover:bg-[#0D7259]/5 hover:text-[#0A5C48]"
-            >
-              {pending ? <Clock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
-              Request Access
-            </Button>
-          )}
+          {action}
         </div>
       </div>
 

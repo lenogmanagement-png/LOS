@@ -8,15 +8,21 @@ const signatures: Record<string, (bytes: Buffer) => boolean> = {
   "image/webp": bytes => bytes.subarray(0, 4).toString("latin1") === "RIFF" && bytes.subarray(8, 12).toString("latin1") === "WEBP",
 };
 
+export const matchesRasterSignature = (type: string, bytes: Buffer) =>
+  Object.hasOwn(signatures, type) && signatures[type](bytes);
+
 export function parsePreviewDataUrl(dataUrl: string) {
   const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl);
   if (!match) return undefined;
   const [, type, base64] = match;
   const bytes = Buffer.from(base64, "base64");
-  if (!bytes.length || bytes.length > MAX_PREVIEW_BYTES || !signatures[type](bytes)) return undefined;
+  if (!bytes.length || bytes.length > MAX_PREVIEW_BYTES || !matchesRasterSignature(type, bytes)) return undefined;
   return { type, bytes };
 }
 
 // Versioned by upload time, so browsers can cache each image indefinitely and still pick up replacements.
-export const previewUrl = (systemId: number, updatedAt: Date | null) =>
-  updatedAt ? `/api/systems/${systemId}/preview?v=${updatedAt.getTime()}` : undefined;
+export const systemImageUrl = (systemId: number, updatedAt: Date | null, kind: "preview" | "icon") =>
+  updatedAt ? `/api/systems/${systemId}/${kind}?v=${updatedAt.getTime()}` : undefined;
+
+export const previewUrl = (systemId: number, updatedAt: Date | null) => systemImageUrl(systemId, updatedAt, "preview");
+export const iconUrl = (systemId: number, updatedAt: Date | null) => systemImageUrl(systemId, updatedAt, "icon");

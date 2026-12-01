@@ -20,4 +20,7 @@ export interface CreatedSystem {
   modules: SystemModule[];
   /** Present when the system has a preview screenshot */
   previewUrl?: string;
+  /** @maxLength 100 */
+  simpleViewName?: string;
+  iconUrl?: string;
 }

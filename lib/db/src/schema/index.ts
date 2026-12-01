@@ -25,6 +25,10 @@ export * from "./access-requests";
 export * from "./presence";
 export * from "./audit-log";
 export * from "./announcements";
+export * from "./calendar-reminders";
+export * from "./notices";
+export * from "./general-info";
+export * from "./portal-messages";
 export * from "./login-tracking";
 
 export * from "./sign-in-tickets";
@@ -32,3 +36,4 @@ export * from "./sign-in-tickets";
 export * from "./departments";
 
 export * from "./homepage-preferences";
+export * from "./homepage-shortcuts";

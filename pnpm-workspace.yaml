@@ -163,3 +163,6 @@ overrides:
 
   # CVE-2026-90711: prevent IP spoofing in Express's proxy address resolution.
   proxy-addr: '2.0.8'
+
+  # GHSA-ghv9-86vm-4v8m (critical): orval > execa pulls cross-spawn 7.0.6; fixed in 7.1.0.
+  cross-spawn: '^7.1.0'

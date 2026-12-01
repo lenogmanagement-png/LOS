@@ -24,7 +24,7 @@ const exitVariants = {
 
 // Steam-style announcement carousel: a large centre slide with faded neighbours peeking in on both sides.
 // It loops endlessly, advances on its own, and each slide opens its full announcement.
-export function AnnouncementCarousel({ items, empty }: { items: Announcement[]; empty?: ReactNode }) {
+export function AnnouncementCarousel({ items, empty, compact = false }: { items: Announcement[]; empty?: ReactNode; compact?: boolean }) {
   // `position` only ever counts up or down; the slide shown is `position` wrapped to the list, which makes the loop seamless.
   const [position, setPosition] = useState(0);
   const [direction, setDirection] = useState(1);
@@ -93,7 +93,7 @@ export function AnnouncementCarousel({ items, empty }: { items: Announcement[]; 
         <div className="overflow-hidden py-3 [mask-image:linear-gradient(to_right,transparent,black_9%,black_91%,transparent)]">
           <motion.div
             onPanEnd={onPanEnd}
-            className="relative mx-auto aspect-[16/10] w-[84%] touch-pan-y sm:aspect-[21/9] sm:w-[72%]"
+            className={`relative mx-auto aspect-[16/10] touch-pan-y sm:aspect-[21/9] ${compact ? "w-4/5 sm:w-[68%]" : "w-[84%] sm:w-[72%]"}`}
           >
             <AnimatePresence initial={false} custom={direction}>
               {offsets.map(offset => {

@@ -5,7 +5,7 @@ import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { CreateSystemBody, SetSystemAccessBody, UploadSystemPreviewBody } from "@workspace/api-zod";
 import { requireAccount, requireAdmin, writeGuard } from "../middlewares/auth";
 import { getJwks, sha256 } from "../lib/sso";
-import { parsePreviewDataUrl, previewUrl } from "../lib/system-preview";
+import { iconUrl, parsePreviewDataUrl, previewUrl, systemImageUrl } from "../lib/system-preview";
 import { audit } from "../lib/audit";
 import { isHttpsUrl } from "../lib/urls";
 
@@ -22,16 +22,18 @@ const systemColumns = {
   details: systems.details, modules: systems.modules,
   launchUrl: systems.launchUrl, redirectUris: systems.redirectUris, createdAt: systems.createdAt,
   integrationEnabled: systems.integrationEnabled, integrationUrl: systems.integrationUrl,
-  previewUpdatedAt: systems.previewUpdatedAt,
+  previewUpdatedAt: systems.previewUpdatedAt, iconUpdatedAt: systems.iconUpdatedAt,
+  simpleViewName: systems.simpleViewName,
 };
 const loadManagedSystems = async (id?: number) => {
   const rows = await db.select(systemColumns).from(systems).where(id === undefined ? undefined : eq(systems.id, id)).orderBy(asc(systems.name));
   const grants = rows.length ? await db.select({ accountId: systemAccess.accountId, systemId: systemAccess.systemId }).from(systemAccess)
     .innerJoin(accounts, eq(accounts.id, systemAccess.accountId))
     .where(and(inArray(systemAccess.systemId, rows.map(row => row.id)), isNull(accounts.deletedAt))) : [];
-  return rows.map(({ previewUpdatedAt, ...system }) => ({
+  return rows.map(({ previewUpdatedAt, iconUpdatedAt, ...system }) => ({
     ...system,
     previewUrl: previewUrl(system.id, previewUpdatedAt),
+    iconUrl: iconUrl(system.id, iconUpdatedAt),
     accountIds: grants.filter(grant => grant.systemId === system.id).map(grant => grant.accountId),
   }));
 };
@@ -45,6 +47,7 @@ const parseSystem = (body: unknown) => {
   if (!isHttpsUrl(launchUrl) || !redirectUris.length || !redirectUris.every(isHttpsUrl)) return undefined;
   return {
     name: parsed.data.name.trim(),
+    ...(parsed.data.simpleViewName !== undefined && { simpleViewName: parsed.data.simpleViewName.trim() }),
     description: parsed.data.description?.trim() ?? "",
     details: parsed.data.details?.trim() ?? "",
     modules: (parsed.data.modules ?? [])
@@ -68,19 +71,6 @@ router.get("/systems", requireAccount, async (_req, res) => {
     .where(eq(systemAccess.accountId, res.locals.account.id)).orderBy(asc(systems.name));
   res.json(rows.map(({ previewUpdatedAt, ...system }) => ({ ...system, previewUrl: previewUrl(system.id, previewUpdatedAt) })));
 });
-// Every signed-in user can see previews, because every system is listed on the home page.
-router.get("/systems/:id/preview", requireAccount, async (req, res) => {
-  const id = parseId(req.params.id);
-  const [row] = id === undefined ? [] : await db.select({ image: systems.previewImage, type: systems.previewType })
-    .from(systems).where(eq(systems.id, id));
-  if (!row?.image || !row.type) { res.status(404).json({ error: "This system has no preview." }); return; }
-  res.set({
-    "Content-Type": row.type,
-    "Cache-Control": "private, max-age=31536000, immutable",
-    "X-Content-Type-Options": "nosniff",
-    "Content-Security-Policy": "default-src 'none'; sandbox",
-  }).send(row.image);
-});
 router.get("/admin/systems", requireAccount, requireAdmin, async (_req, res) => {
   res.json(await loadManagedSystems());
 });
@@ -88,20 +78,21 @@ router.post("/admin/systems", writeGuard, requireAccount, requireAdmin, async (r
   const values = parseSystem(req.body);
   if (!values) { res.status(400).json({ error: INVALID_SYSTEM }); return; }
   const clientSecret = newSecret();
-  const [{ previewUpdatedAt, ...system }] = await db.insert(systems).values({
+  const [{ previewUpdatedAt, iconUpdatedAt, ...system }] = await db.insert(systems).values({
     ...values,
     clientId: `sys_${randomBytes(12).toString("base64url")}`,
     clientSecretHash: sha256(clientSecret),
   }).returning(systemColumns);
   await audit(res, "system.created", { type: "system", id: system.id, label: system.name }, { launchUrl: system.launchUrl, redirectUris: system.redirectUris });
-  res.json({ ...system, previewUrl: previewUrl(system.id, previewUpdatedAt), accountIds: [], clientSecret });
+  res.json({ ...system, previewUrl: previewUrl(system.id, previewUpdatedAt), iconUrl: iconUrl(system.id, iconUpdatedAt), accountIds: [], clientSecret });
 });
 router.put("/admin/systems/:id", writeGuard, requireAccount, requireAdmin, async (req, res) => {
   const id = parseId(req.params.id);
   const values = parseSystem(req.body);
   if (id === undefined || !values) { res.status(400).json({ error: INVALID_SYSTEM }); return; }
   const [before] = await db.select({
-    name: systems.name, description: systems.description, details: systems.details, modules: systems.modules,
+    name: systems.name, simpleViewName: systems.simpleViewName,
+    description: systems.description, details: systems.details, modules: systems.modules,
     launchUrl: systems.launchUrl, redirectUris: systems.redirectUris,
   }).from(systems).where(eq(systems.id, id));
   if (!before) { res.status(404).json({ error: "System not found." }); return; }
@@ -172,26 +163,47 @@ router.put("/admin/systems/:id/access", writeGuard, requireAccount, requireAdmin
   const [system] = await loadManagedSystems(id);
   res.json(system);
 });
-// The browser resizes screenshots before upload; the server re-checks format and size.
-router.put("/admin/systems/:id/preview", writeGuard, requireAccount, requireAdmin, async (req, res) => {
-  const id = parseId(req.params.id);
-  const parsed = UploadSystemPreviewBody.safeParse(req.body);
-  const image = parsed.success ? parsePreviewDataUrl(parsed.data.image) : undefined;
-  if (id === undefined || !image) { res.status(400).json({ error: "Upload a PNG, JPEG or WebP image of up to 600 KB." }); return; }
-  const updatedAt = new Date();
-  const updated = await db.update(systems).set({ previewImage: image.bytes, previewType: image.type, previewUpdatedAt: updatedAt })
-    .where(eq(systems.id, id)).returning({ id: systems.id, name: systems.name });
-  if (!updated.length) { res.status(404).json({ error: "System not found." }); return; }
-  req.log.info({ systemId: id, bytes: image.bytes.length }, "System preview updated");
-  await audit(res, "system.preview_updated", { type: "system", id, label: updated[0].name });
-  res.json({ previewUrl: previewUrl(id, updatedAt) });
-});
-router.delete("/admin/systems/:id/preview", writeGuard, requireAccount, requireAdmin, async (req, res) => {
-  const id = parseId(req.params.id);
-  const updated = id === undefined ? [] : await db.update(systems).set({ previewImage: null, previewType: null, previewUpdatedAt: null })
-    .where(eq(systems.id, id)).returning({ id: systems.id, name: systems.name });
-  if (!updated.length) { res.status(404).json({ error: "System not found." }); return; }
-  await audit(res, "system.preview_removed", { type: "system", id: updated[0].id, label: updated[0].name });
-  res.json({});
-});
+for (const kind of ["preview", "icon"] as const) {
+  const imageColumns = kind === "icon"
+    ? { image: systems.iconImage, type: systems.iconType }
+    : { image: systems.previewImage, type: systems.previewType };
+  const imageValues = (image: Buffer | null, type: string | null, updatedAt: Date | null) => kind === "icon"
+    ? { iconImage: image, iconType: type, iconUpdatedAt: updatedAt }
+    : { previewImage: image, previewType: type, previewUpdatedAt: updatedAt };
+
+  router.get(`/systems/:id/${kind}`, requireAccount, async (req, res) => {
+    const id = parseId(req.params.id);
+    const [row] = id === undefined ? [] : await db.select(imageColumns).from(systems).where(eq(systems.id, id));
+    if (!row?.image || !row.type) { res.status(404).json({ error: `This system has no ${kind}.` }); return; }
+    res.set({
+      "Content-Type": row.type,
+      "Cache-Control": "private, max-age=31536000, immutable",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
+    }).send(row.image);
+  });
+
+  // Recheck image type and size on the server after browser resizing.
+  router.put(`/admin/systems/:id/${kind}`, writeGuard, requireAccount, requireAdmin, async (req, res) => {
+    const id = parseId(req.params.id);
+    const parsed = UploadSystemPreviewBody.safeParse(req.body);
+    const image = parsed.success ? parsePreviewDataUrl(parsed.data.image) : undefined;
+    if (id === undefined || !image) { res.status(400).json({ error: "Upload a PNG, JPEG or WebP image of up to 600 KB." }); return; }
+    const updatedAt = new Date();
+    const [updated] = await db.update(systems).set(imageValues(image.bytes, image.type, updatedAt))
+      .where(eq(systems.id, id)).returning({ name: systems.name });
+    if (!updated) { res.status(404).json({ error: "System not found." }); return; }
+    req.log.info({ systemId: id, bytes: image.bytes.length }, `System ${kind} updated`);
+    await audit(res, `system.${kind}_updated`, { type: "system", id, label: updated.name });
+    res.json({ [`${kind}Url`]: systemImageUrl(id, updatedAt, kind) });
+  });
+  router.delete(`/admin/systems/:id/${kind}`, writeGuard, requireAccount, requireAdmin, async (req, res) => {
+    const id = parseId(req.params.id);
+    const [updated] = id === undefined ? [] : await db.update(systems).set(imageValues(null, null, null))
+      .where(eq(systems.id, id)).returning({ id: systems.id, name: systems.name });
+    if (!updated) { res.status(404).json({ error: "System not found." }); return; }
+    await audit(res, `system.${kind}_removed`, { type: "system", id: updated.id, label: updated.name });
+    res.json({});
+  });
+}
 export default router;

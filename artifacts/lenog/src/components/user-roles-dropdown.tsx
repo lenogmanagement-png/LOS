@@ -36,12 +36,14 @@ const hints: Record<AssignedRole, string> = {
   sysadmin: "Manage home page announcements",
   superadmin: "Full access to the Superadmin Portal",
   announcer: "Manage announcements",
+  general_info_admin: "Rename the General info box and manage its files",
 };
 const badgeColors: Record<AssignedRole, string> = {
   user: "bg-gray-100 text-gray-700",
   sysadmin: "bg-sky-50 text-sky-700",
   superadmin: "bg-[#0D7259]/10 text-[#0D7259]",
   announcer: "bg-violet-50 text-violet-700",
+  general_info_admin: "bg-teal-50 text-teal-800",
 };
 export function UserRoleBadges({ user }: { user: Profile }) {
   return (

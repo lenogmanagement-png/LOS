@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { AppWindow } from "lucide-react";
 import { useListMySystems, getListMySystemsQueryKey, type Profile } from "@workspace/api-client-react";
 import { AccountLayout } from "@/components/account-layout";
-import { roleLabel } from "@/lib/roles";
+import { assignedRoles, roleLabel } from "@/lib/roles";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function AccountProfile() {
@@ -30,8 +30,8 @@ function ProfileDetails({ profile }: { profile: Profile }) {
             <dd className="mb-2 text-gray-900 sm:mb-0">{profile.fullName}</dd>
             <dt className="text-gray-500">Work email</dt>
             <dd className="mb-2 break-all text-gray-900 sm:mb-0">{profile.email}</dd>
-            <dt className="text-gray-500">Role</dt>
-            <dd className="text-gray-900">{roleLabel(profile.role)}</dd>
+            <dt className="text-gray-500">Roles</dt>
+            <dd className="text-gray-900">{assignedRoles(profile).map(roleLabel).join(", ")}</dd>
           </dl>
         </CardContent>
       </Card>

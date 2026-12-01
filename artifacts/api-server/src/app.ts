@@ -34,9 +34,9 @@ app.use(
 );
 app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
 app.use(cors({ origin: false }));
-// User import files and preview screenshots are larger than normal requests; parsed here first, the general parser skips them.
+// User import files and images are larger than normal requests and use their own limits.
 app.use("/api/admin/import-users", express.json({ limit: "2mb" }));
-app.use("/api/admin/systems/:id/preview", express.json({ limit: "1mb" }));
+app.use(["/api/admin/systems/:id/preview", "/api/admin/systems/:id/icon"], express.json({ limit: "1mb" }));
 app.use("/api/manage/announcements", express.json({ limit: "1mb" }));
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: true }));

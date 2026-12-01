@@ -13,7 +13,7 @@ export const HealthCheckResponse = zod.object({
 
 
 
-export const getProfileResponseRolesMax = 4;
+export const getProfileResponseRolesMax = 5;
 
 
 
@@ -24,12 +24,12 @@ export const GetProfileResponse = zod.object({
   "role": zod.enum(['user', 'sysadmin', 'superadmin']),
   "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.'),
   "departmentId": zod.number().int().min(1).nullish().describe('Department selected from the administrator-maintained department list; null means not assigned.'),
-  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer'])).min(1).max(getProfileResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
+  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer', 'general_info_admin'])).min(1).max(getProfileResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
 })
 
 
 
-export const listUsersResponseRolesMax = 4;
+export const listUsersResponseRolesMax = 5;
 
 
 
@@ -40,7 +40,7 @@ export const ListUsersResponseItem = zod.object({
   "role": zod.enum(['user', 'sysadmin', 'superadmin']),
   "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.'),
   "departmentId": zod.number().int().min(1).nullish().describe('Department selected from the administrator-maintained department list; null means not assigned.'),
-  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer'])).min(1).max(listUsersResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
+  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer', 'general_info_admin'])).min(1).max(listUsersResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
 })
 export const ListUsersResponse = zod.array(ListUsersResponseItem)
 
@@ -62,7 +62,7 @@ export const CreateUserBody = zod.object({
 })
 
 
-export const createUserResponseRolesMax = 4;
+export const createUserResponseRolesMax = 5;
 
 
 
@@ -73,7 +73,7 @@ export const CreateUserResponse = zod.object({
   "role": zod.enum(['user', 'sysadmin', 'superadmin']),
   "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.'),
   "departmentId": zod.number().int().min(1).nullish().describe('Department selected from the administrator-maintained department list; null means not assigned.'),
-  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer'])).min(1).max(createUserResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
+  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer', 'general_info_admin'])).min(1).max(createUserResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
 })
 
 
@@ -98,6 +98,8 @@ export const listAccountSystemsResponseModulesItemNameMax = 100;
 
 export const listAccountSystemsResponseModulesItemDescriptionMax = 500;
 
+export const listAccountSystemsResponseSimpleViewNameMax = 100;
+
 
 
 export const ListAccountSystemsResponseItem = zod.object({
@@ -114,7 +116,9 @@ export const ListAccountSystemsResponseItem = zod.object({
 })),
   "directLaunch": zod.boolean().optional().describe('Clicking the card opens the system directly (after a server-side access check) instead of expanding its details'),
   "launchUrl": zod.string().optional().describe('Only present when the user has access'),
-  "previewUrl": zod.string().optional().describe('Present when the system has a preview screenshot')
+  "previewUrl": zod.string().optional().describe('Present when the system has a preview screenshot'),
+  "simpleViewName": zod.string().max(listAccountSystemsResponseSimpleViewNameMax).optional(),
+  "iconUrl": zod.string().optional()
 })
 export const ListAccountSystemsResponse = zod.array(ListAccountSystemsResponseItem)
 
@@ -184,18 +188,18 @@ export const SetUserRoleParams = zod.object({
   "id": zod.coerce.string()
 })
 
-export const setUserRoleBodyRolesMax = 4;
+export const setUserRoleBodyRolesMax = 5;
 
 
 
 export const SetUserRoleBody = zod.object({
   "role": zod.enum(['user', 'sysadmin', 'superadmin']).optional(),
   "announcer": zod.boolean().optional(),
-  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer'])).min(1).max(setUserRoleBodyRolesMax).optional().describe('Complete set of selected roles. Send this field alone; role and announcer remain supported for older clients.')
+  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer', 'general_info_admin'])).min(1).max(setUserRoleBodyRolesMax).optional().describe('Complete set of selected roles. Send this field alone; role and announcer remain supported for older clients.')
 })
 
 
-export const setUserRoleResponseRolesMax = 4;
+export const setUserRoleResponseRolesMax = 5;
 
 
 
@@ -206,7 +210,7 @@ export const SetUserRoleResponse = zod.object({
   "role": zod.enum(['user', 'sysadmin', 'superadmin']),
   "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.'),
   "departmentId": zod.number().int().min(1).nullish().describe('Department selected from the administrator-maintained department list; null means not assigned.'),
-  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer'])).min(1).max(setUserRoleResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
+  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer', 'general_info_admin'])).min(1).max(setUserRoleResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
 })
 
 
@@ -291,6 +295,8 @@ export const listManagedSystemsResponseModulesItemNameMax = 100;
 
 export const listManagedSystemsResponseModulesItemDescriptionMax = 500;
 
+export const listManagedSystemsResponseSimpleViewNameMax = 100;
+
 
 
 export const ListManagedSystemsResponseItem = zod.object({
@@ -309,7 +315,9 @@ export const ListManagedSystemsResponseItem = zod.object({
 })),
   "previewUrl": zod.string().optional().describe('Present when the system has a preview screenshot'),
   "integrationEnabled": zod.boolean().describe('Whether the server-to-server data connection is on'),
-  "integrationUrl": zod.string().nullish().describe('Base address of the system\'s API that Lenog calls')
+  "integrationUrl": zod.string().nullish().describe('Base address of the system\'s API that Lenog calls'),
+  "simpleViewName": zod.string().max(listManagedSystemsResponseSimpleViewNameMax).optional(),
+  "iconUrl": zod.string().optional()
 })
 export const ListManagedSystemsResponse = zod.array(ListManagedSystemsResponseItem)
 
@@ -333,6 +341,8 @@ export const createSystemBodyModulesItemDescriptionMax = 500;
 
 export const createSystemBodyModulesMax = 50;
 
+export const createSystemBodySimpleViewNameMax = 100;
+
 
 
 export const CreateSystemBody = zod.object({
@@ -344,12 +354,15 @@ export const CreateSystemBody = zod.object({
   "modules": zod.array(zod.object({
   "name": zod.string().min(1).max(createSystemBodyModulesItemNameMax),
   "description": zod.string().max(createSystemBodyModulesItemDescriptionMax)
-})).max(createSystemBodyModulesMax).optional()
+})).max(createSystemBodyModulesMax).optional(),
+  "simpleViewName": zod.string().max(createSystemBodySimpleViewNameMax).optional()
 })
 
 export const createSystemResponseModulesItemNameMax = 100;
 
 export const createSystemResponseModulesItemDescriptionMax = 500;
+
+export const createSystemResponseSimpleViewNameMax = 100;
 
 
 
@@ -368,7 +381,9 @@ export const CreateSystemResponse = zod.object({
   "name": zod.string().min(1).max(createSystemResponseModulesItemNameMax),
   "description": zod.string().max(createSystemResponseModulesItemDescriptionMax)
 })),
-  "previewUrl": zod.string().optional().describe('Present when the system has a preview screenshot')
+  "previewUrl": zod.string().optional().describe('Present when the system has a preview screenshot'),
+  "simpleViewName": zod.string().max(createSystemResponseSimpleViewNameMax).optional(),
+  "iconUrl": zod.string().optional()
 })
 
 
@@ -395,6 +410,8 @@ export const updateSystemBodyModulesItemDescriptionMax = 500;
 
 export const updateSystemBodyModulesMax = 50;
 
+export const updateSystemBodySimpleViewNameMax = 100;
+
 
 
 export const UpdateSystemBody = zod.object({
@@ -406,12 +423,15 @@ export const UpdateSystemBody = zod.object({
   "modules": zod.array(zod.object({
   "name": zod.string().min(1).max(updateSystemBodyModulesItemNameMax),
   "description": zod.string().max(updateSystemBodyModulesItemDescriptionMax)
-})).max(updateSystemBodyModulesMax).optional()
+})).max(updateSystemBodyModulesMax).optional(),
+  "simpleViewName": zod.string().max(updateSystemBodySimpleViewNameMax).optional()
 })
 
 export const updateSystemResponseModulesItemNameMax = 100;
 
 export const updateSystemResponseModulesItemDescriptionMax = 500;
+
+export const updateSystemResponseSimpleViewNameMax = 100;
 
 
 
@@ -431,7 +451,9 @@ export const UpdateSystemResponse = zod.object({
 })),
   "previewUrl": zod.string().optional().describe('Present when the system has a preview screenshot'),
   "integrationEnabled": zod.boolean().describe('Whether the server-to-server data connection is on'),
-  "integrationUrl": zod.string().nullish().describe('Base address of the system\'s API that Lenog calls')
+  "integrationUrl": zod.string().nullish().describe('Base address of the system\'s API that Lenog calls'),
+  "simpleViewName": zod.string().max(updateSystemResponseSimpleViewNameMax).optional(),
+  "iconUrl": zod.string().optional()
 })
 
 
@@ -462,6 +484,8 @@ export const setSystemAccessResponseModulesItemNameMax = 100;
 
 export const setSystemAccessResponseModulesItemDescriptionMax = 500;
 
+export const setSystemAccessResponseSimpleViewNameMax = 100;
+
 
 
 export const SetSystemAccessResponse = zod.object({
@@ -480,7 +504,9 @@ export const SetSystemAccessResponse = zod.object({
 })),
   "previewUrl": zod.string().optional().describe('Present when the system has a preview screenshot'),
   "integrationEnabled": zod.boolean().describe('Whether the server-to-server data connection is on'),
-  "integrationUrl": zod.string().nullish().describe('Base address of the system\'s API that Lenog calls')
+  "integrationUrl": zod.string().nullish().describe('Base address of the system\'s API that Lenog calls'),
+  "simpleViewName": zod.string().max(setSystemAccessResponseSimpleViewNameMax).optional(),
+  "iconUrl": zod.string().optional()
 })
 
 
@@ -606,6 +632,32 @@ export const DeleteSystemPreviewResponse = zod.object({
 })
 
 
+export const UploadSystemIconParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const uploadSystemIconBodyImageMax = 1000000;
+
+
+
+export const UploadSystemIconBody = zod.object({
+  "image": zod.string().max(uploadSystemIconBodyImageMax).describe('PNG, JPEG or WebP data URL, up to 600 KB of image data')
+})
+
+export const UploadSystemIconResponse = zod.object({
+  "iconUrl": zod.string().optional()
+})
+
+
+export const DeleteSystemIconParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DeleteSystemIconResponse = zod.object({
+  "iconUrl": zod.string().optional()
+})
+
+
 export const SendPresenceHeartbeatResponse = zod.void()
 
 
@@ -646,6 +698,114 @@ export const ListAuditLogResponse = zod.object({
 })),
   "nextCursor": zod.number().int().optional().describe('Pass as before to load older entries')
 })
+
+
+export const listCalendarRemindersQueryMonthRegExp = new RegExp('^[0-9]{4}-(0[1-9]|1[0-2])$');
+
+
+export const ListCalendarRemindersQueryParams = zod.object({
+  "month": zod.coerce.string().regex(listCalendarRemindersQueryMonthRegExp)
+})
+
+export const listCalendarRemindersResponseTitleMax = 120;
+
+export const listCalendarRemindersResponseDetailsMax = 1000;
+
+export const listCalendarRemindersResponseStartDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const listCalendarRemindersResponseEndDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+
+
+export const ListCalendarRemindersResponseItem = zod.object({
+  "id": zod.number().int(),
+  "title": zod.string().min(1).max(listCalendarRemindersResponseTitleMax),
+  "details": zod.string().max(listCalendarRemindersResponseDetailsMax),
+  "startDate": zod.string().regex(listCalendarRemindersResponseStartDateRegExp),
+  "endDate": zod.string().regex(listCalendarRemindersResponseEndDateRegExp)
+})
+export const ListCalendarRemindersResponse = zod.array(ListCalendarRemindersResponseItem)
+
+
+export const createCalendarReminderBodyTitleMax = 120;
+
+export const createCalendarReminderBodyDetailsMax = 1000;
+
+export const createCalendarReminderBodyStartDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const createCalendarReminderBodyEndDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+
+
+export const CreateCalendarReminderBody = zod.object({
+  "title": zod.string().min(1).max(createCalendarReminderBodyTitleMax),
+  "details": zod.string().max(createCalendarReminderBodyDetailsMax),
+  "startDate": zod.string().regex(createCalendarReminderBodyStartDateRegExp),
+  "endDate": zod.string().regex(createCalendarReminderBodyEndDateRegExp)
+})
+
+export const createCalendarReminderResponseTitleMax = 120;
+
+export const createCalendarReminderResponseDetailsMax = 1000;
+
+export const createCalendarReminderResponseStartDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const createCalendarReminderResponseEndDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+
+
+export const CreateCalendarReminderResponse = zod.object({
+  "id": zod.number().int(),
+  "title": zod.string().min(1).max(createCalendarReminderResponseTitleMax),
+  "details": zod.string().max(createCalendarReminderResponseDetailsMax),
+  "startDate": zod.string().regex(createCalendarReminderResponseStartDateRegExp),
+  "endDate": zod.string().regex(createCalendarReminderResponseEndDateRegExp)
+})
+
+
+export const updateCalendarReminderPathIdMax = 2147483647;
+
+
+
+export const UpdateCalendarReminderParams = zod.object({
+  "id": zod.coerce.number().int().min(1).max(updateCalendarReminderPathIdMax)
+})
+
+export const updateCalendarReminderBodyTitleMax = 120;
+
+export const updateCalendarReminderBodyDetailsMax = 1000;
+
+export const updateCalendarReminderBodyStartDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const updateCalendarReminderBodyEndDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+
+
+export const UpdateCalendarReminderBody = zod.object({
+  "title": zod.string().min(1).max(updateCalendarReminderBodyTitleMax),
+  "details": zod.string().max(updateCalendarReminderBodyDetailsMax),
+  "startDate": zod.string().regex(updateCalendarReminderBodyStartDateRegExp),
+  "endDate": zod.string().regex(updateCalendarReminderBodyEndDateRegExp)
+})
+
+export const updateCalendarReminderResponseTitleMax = 120;
+
+export const updateCalendarReminderResponseDetailsMax = 1000;
+
+export const updateCalendarReminderResponseStartDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const updateCalendarReminderResponseEndDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+
+
+export const UpdateCalendarReminderResponse = zod.object({
+  "id": zod.number().int(),
+  "title": zod.string().min(1).max(updateCalendarReminderResponseTitleMax),
+  "details": zod.string().max(updateCalendarReminderResponseDetailsMax),
+  "startDate": zod.string().regex(updateCalendarReminderResponseStartDateRegExp),
+  "endDate": zod.string().regex(updateCalendarReminderResponseEndDateRegExp)
+})
+
+
+export const deleteCalendarReminderPathIdMax = 2147483647;
+
+
+
+export const DeleteCalendarReminderParams = zod.object({
+  "id": zod.coerce.number().int().min(1).max(deleteCalendarReminderPathIdMax)
+})
+
+export const DeleteCalendarReminderResponse = zod.void()
 
 
 export const ListAnnouncementsResponseItem = zod.object({
@@ -1099,7 +1259,7 @@ export const SetUserDepartmentBody = zod.object({
 })
 
 
-export const setUserDepartmentResponseRolesMax = 4;
+export const setUserDepartmentResponseRolesMax = 5;
 
 
 
@@ -1110,13 +1270,112 @@ export const SetUserDepartmentResponse = zod.object({
   "role": zod.enum(['user', 'sysadmin', 'superadmin']),
   "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.'),
   "departmentId": zod.number().int().min(1).nullish().describe('Department selected from the administrator-maintained department list; null means not assigned.'),
-  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer'])).min(1).max(setUserDepartmentResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
+  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer', 'general_info_admin'])).min(1).max(setUserDepartmentResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
+})
+
+
+export const listHomepageShortcutsResponseSlotMax = 4;
+
+export const listHomepageShortcutsResponseLabelMax = 60;
+
+
+
+export const ListHomepageShortcutsResponseItem = zod.object({
+  "slot": zod.number().int().min(1).max(listHomepageShortcutsResponseSlotMax),
+  "label": zod.string().min(1).max(listHomepageShortcutsResponseLabelMax),
+  "status": zod.enum(['ready', 'unconfigured', 'unavailable'])
+})
+export const ListHomepageShortcutsResponse = zod.array(ListHomepageShortcutsResponseItem).min(4).max(4)
+
+
+export const launchHomepageShortcutPathSlotMax = 4;
+
+
+
+export const LaunchHomepageShortcutParams = zod.object({
+  "slot": zod.coerce.number().int().min(1).max(launchHomepageShortcutPathSlotMax)
+})
+
+export const launchHomepageShortcutResponseRedirectToRegExp = new RegExp('^https:/');
+
+
+export const LaunchHomepageShortcutResponse = zod.object({
+  "redirectTo": zod.string().url().regex(launchHomepageShortcutResponseRedirectToRegExp)
+})
+
+
+export const listManagedHomepageShortcutsResponseSlotMax = 4;
+
+export const listManagedHomepageShortcutsResponseLabelMax = 60;
+
+export const listManagedHomepageShortcutsResponseSystemIdMax = 2147483647;
+
+export const listManagedHomepageShortcutsResponsePagePathMax = 1024;
+
+export const listManagedHomepageShortcutsResponseExternalUrlMax = 2048;
+
+
+
+export const ListManagedHomepageShortcutsResponseItem = zod.object({
+  "slot": zod.number().int().min(1).max(listManagedHomepageShortcutsResponseSlotMax),
+  "label": zod.string().min(1).max(listManagedHomepageShortcutsResponseLabelMax),
+  "systemId": zod.number().int().min(1).max(listManagedHomepageShortcutsResponseSystemIdMax).nullable(),
+  "pagePath": zod.string().max(listManagedHomepageShortcutsResponsePagePathMax),
+  "externalUrl": zod.string().max(listManagedHomepageShortcutsResponseExternalUrlMax)
+})
+export const ListManagedHomepageShortcutsResponse = zod.array(ListManagedHomepageShortcutsResponseItem).min(4).max(4)
+
+
+export const updateHomepageShortcutPathSlotMax = 4;
+
+
+
+export const UpdateHomepageShortcutParams = zod.object({
+  "slot": zod.coerce.number().int().min(1).max(updateHomepageShortcutPathSlotMax)
+})
+
+export const updateHomepageShortcutBodyLabelMax = 60;
+
+export const updateHomepageShortcutBodySystemIdMax = 2147483647;
+
+export const updateHomepageShortcutBodyPagePathMax = 1024;
+
+export const updateHomepageShortcutBodyExternalUrlMax = 2048;
+
+
+
+export const UpdateHomepageShortcutBody = zod.object({
+  "label": zod.string().min(1).max(updateHomepageShortcutBodyLabelMax),
+  "systemId": zod.number().int().min(1).max(updateHomepageShortcutBodySystemIdMax).nullable(),
+  "pagePath": zod.string().max(updateHomepageShortcutBodyPagePathMax),
+  "externalUrl": zod.string().max(updateHomepageShortcutBodyExternalUrlMax).optional()
+})
+
+export const updateHomepageShortcutResponseSlotMax = 4;
+
+export const updateHomepageShortcutResponseLabelMax = 60;
+
+export const updateHomepageShortcutResponseSystemIdMax = 2147483647;
+
+export const updateHomepageShortcutResponsePagePathMax = 1024;
+
+export const updateHomepageShortcutResponseExternalUrlMax = 2048;
+
+
+
+export const UpdateHomepageShortcutResponse = zod.object({
+  "slot": zod.number().int().min(1).max(updateHomepageShortcutResponseSlotMax),
+  "label": zod.string().min(1).max(updateHomepageShortcutResponseLabelMax),
+  "systemId": zod.number().int().min(1).max(updateHomepageShortcutResponseSystemIdMax).nullable(),
+  "pagePath": zod.string().max(updateHomepageShortcutResponsePagePathMax),
+  "externalUrl": zod.string().max(updateHomepageShortcutResponseExternalUrlMax)
 })
 
 
 export const GetHomepagePreferencesResponse = zod.object({
   "tab": zod.enum(['all', 'pinned']),
-  "pinnedSystemIds": zod.array(zod.number().int())
+  "pinnedSystemIds": zod.array(zod.number().int()),
+  "systemsView": zod.enum(['detailed', 'simple'])
 })
 
 
@@ -1125,6 +1384,15 @@ export const SetHomepageTabBody = zod.object({
 })
 
 export const SetHomepageTabResponse = zod.object({
+  "message": zod.string()
+})
+
+
+export const SetHomepageSystemsViewBody = zod.object({
+  "systemsView": zod.enum(['detailed', 'simple'])
+})
+
+export const SetHomepageSystemsViewResponse = zod.object({
   "message": zod.string()
 })
 
@@ -1143,5 +1411,250 @@ export const SetSystemPinBody = zod.object({
 export const SetSystemPinResponse = zod.object({
   "message": zod.string()
 })
+
+
+export const listNoticesResponseTitleMax = 120;
+
+export const listNoticesResponseContentMax = 2000;
+
+
+
+export const ListNoticesResponseItem = zod.object({
+  "id": zod.number().int(),
+  "title": zod.string().min(1).max(listNoticesResponseTitleMax),
+  "content": zod.string().min(1).max(listNoticesResponseContentMax)
+})
+export const ListNoticesResponse = zod.array(ListNoticesResponseItem)
+
+
+export const createNoticeBodyTitleMax = 120;
+
+export const createNoticeBodyContentMax = 2000;
+
+
+
+export const CreateNoticeBody = zod.object({
+  "title": zod.string().min(1).max(createNoticeBodyTitleMax),
+  "content": zod.string().min(1).max(createNoticeBodyContentMax)
+})
+
+export const createNoticeResponseTitleMax = 120;
+
+export const createNoticeResponseContentMax = 2000;
+
+
+
+export const CreateNoticeResponse = zod.object({
+  "id": zod.number().int(),
+  "title": zod.string().min(1).max(createNoticeResponseTitleMax),
+  "content": zod.string().min(1).max(createNoticeResponseContentMax)
+})
+
+
+export const updateNoticePathIdMax = 2147483647;
+
+
+
+export const UpdateNoticeParams = zod.object({
+  "id": zod.coerce.number().int().min(1).max(updateNoticePathIdMax)
+})
+
+export const updateNoticeBodyTitleMax = 120;
+
+export const updateNoticeBodyContentMax = 2000;
+
+
+
+export const UpdateNoticeBody = zod.object({
+  "title": zod.string().min(1).max(updateNoticeBodyTitleMax),
+  "content": zod.string().min(1).max(updateNoticeBodyContentMax)
+})
+
+export const updateNoticeResponseTitleMax = 120;
+
+export const updateNoticeResponseContentMax = 2000;
+
+
+
+export const UpdateNoticeResponse = zod.object({
+  "id": zod.number().int(),
+  "title": zod.string().min(1).max(updateNoticeResponseTitleMax),
+  "content": zod.string().min(1).max(updateNoticeResponseContentMax)
+})
+
+
+export const deleteNoticePathIdMax = 2147483647;
+
+
+
+export const DeleteNoticeParams = zod.object({
+  "id": zod.coerce.number().int().min(1).max(deleteNoticePathIdMax)
+})
+
+export const DeleteNoticeResponse = zod.void()
+
+
+export const getGeneralInfoResponseTitleMax = 120;
+
+
+
+export const GetGeneralInfoResponse = zod.object({
+  "title": zod.string().min(1).max(getGeneralInfoResponseTitleMax),
+  "files": zod.array(zod.object({
+  "id": zod.number().int(),
+  "name": zod.string(),
+  "contentType": zod.string(),
+  "size": zod.number().int(),
+  "updatedAt": zod.string()
+}))
+})
+
+
+export const getGeneralInfoFileContentPathIdMax = 2147483647;
+
+
+
+export const GetGeneralInfoFileContentParams = zod.object({
+  "id": zod.coerce.number().int().min(1).max(getGeneralInfoFileContentPathIdMax)
+})
+
+export const GetGeneralInfoFileContentQueryParams = zod.object({
+  "download": zod.enum(['1']).optional()
+})
+
+export const GetGeneralInfoFileContentResponse = zod.string()
+
+
+export const renameGeneralInfoBodyTitleMax = 120;
+
+
+
+export const RenameGeneralInfoBody = zod.object({
+  "title": zod.string().min(1).max(renameGeneralInfoBodyTitleMax)
+})
+
+export const renameGeneralInfoResponseTitleMax = 120;
+
+
+
+export const RenameGeneralInfoResponse = zod.object({
+  "title": zod.string().min(1).max(renameGeneralInfoResponseTitleMax)
+})
+
+
+export const uploadGeneralInfoFileQueryNameMax = 180;
+
+
+
+export const UploadGeneralInfoFileQueryParams = zod.object({
+  "name": zod.coerce.string().min(1).max(uploadGeneralInfoFileQueryNameMax)
+})
+
+export const UploadGeneralInfoFileResponse = zod.object({
+  "id": zod.number().int(),
+  "name": zod.string(),
+  "contentType": zod.string(),
+  "size": zod.number().int(),
+  "updatedAt": zod.string()
+})
+
+
+export const replaceGeneralInfoFilePathIdMax = 2147483647;
+
+
+
+export const ReplaceGeneralInfoFileParams = zod.object({
+  "id": zod.coerce.number().int().min(1).max(replaceGeneralInfoFilePathIdMax)
+})
+
+export const replaceGeneralInfoFileQueryNameMax = 180;
+
+
+
+export const ReplaceGeneralInfoFileQueryParams = zod.object({
+  "name": zod.coerce.string().min(1).max(replaceGeneralInfoFileQueryNameMax)
+})
+
+export const ReplaceGeneralInfoFileResponse = zod.object({
+  "id": zod.number().int(),
+  "name": zod.string(),
+  "contentType": zod.string(),
+  "size": zod.number().int(),
+  "updatedAt": zod.string()
+})
+
+
+export const deleteGeneralInfoFilePathIdMax = 2147483647;
+
+
+
+export const DeleteGeneralInfoFileParams = zod.object({
+  "id": zod.coerce.number().int().min(1).max(deleteGeneralInfoFilePathIdMax)
+})
+
+export const DeleteGeneralInfoFileResponse = zod.void()
+
+
+export const listPortalMessagesQueryBeforeMax = 2147483647;
+
+
+
+export const ListPortalMessagesQueryParams = zod.object({
+  "before": zod.coerce.number().int().min(1).max(listPortalMessagesQueryBeforeMax).optional()
+})
+
+export const listPortalMessagesResponseMessagesItemIdMax = 2147483647;
+
+export const listPortalMessagesResponseMessagesItemBodyMax = 2000;
+
+export const listPortalMessagesResponseNextBeforeMax = 2147483647;
+
+
+
+export const ListPortalMessagesResponse = zod.object({
+  "messages": zod.array(zod.object({
+  "id": zod.number().int().min(1).max(listPortalMessagesResponseMessagesItemIdMax),
+  "senderId": zod.string(),
+  "senderName": zod.string(),
+  "body": zod.string().min(1).max(listPortalMessagesResponseMessagesItemBodyMax),
+  "createdAt": zod.string()
+})),
+  "nextBefore": zod.number().int().min(1).max(listPortalMessagesResponseNextBeforeMax).optional()
+})
+
+
+export const sendPortalMessageBodyBodyMax = 2000;
+
+
+
+export const SendPortalMessageBody = zod.object({
+  "body": zod.string().min(1).max(sendPortalMessageBodyBodyMax),
+  "clientMessageId": zod.string().uuid()
+})
+
+export const sendPortalMessageResponseIdMax = 2147483647;
+
+export const sendPortalMessageResponseBodyMax = 2000;
+
+
+
+export const SendPortalMessageResponse = zod.object({
+  "id": zod.number().int().min(1).max(sendPortalMessageResponseIdMax),
+  "senderId": zod.string(),
+  "senderName": zod.string(),
+  "body": zod.string().min(1).max(sendPortalMessageResponseBodyMax),
+  "createdAt": zod.string()
+})
+
+
+export const removePortalMessagePathIdMax = 2147483647;
+
+
+
+export const RemovePortalMessageParams = zod.object({
+  "id": zod.coerce.number().int().min(1).max(removePortalMessagePathIdMax)
+})
+
+export const RemovePortalMessageResponse = zod.void()
 
 

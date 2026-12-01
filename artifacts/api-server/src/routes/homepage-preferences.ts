@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db, homepagePreferences, systemPins, systemAccess } from "@workspace/db";
 import { and, asc, eq } from "drizzle-orm";
-import { SetHomepageTabBody, SetSystemPinBody } from "@workspace/api-zod";
+import { SetHomepageSystemsViewBody, SetHomepageTabBody, SetSystemPinBody } from "@workspace/api-zod";
 import { requireAccount, writeGuard } from "../middlewares/auth";
 
 const router = Router();
@@ -11,12 +11,17 @@ router.use("/account/system-pins", (_req, res, next) => { res.set("Cache-Control
 router.get("/account/homepage-preferences", requireAccount, async (_req, res) => {
   const accountId: string = res.locals.account.id;
   const [preferences, pins] = await Promise.all([
-    db.select({ tab: homepagePreferences.tab }).from(homepagePreferences).where(eq(homepagePreferences.accountId, accountId)),
+    db.select({ tab: homepagePreferences.tab, systemsView: homepagePreferences.systemsView })
+      .from(homepagePreferences).where(eq(homepagePreferences.accountId, accountId)),
     db.select({ systemId: systemPins.systemId }).from(systemPins)
       .innerJoin(systemAccess, and(eq(systemAccess.accountId, systemPins.accountId), eq(systemAccess.systemId, systemPins.systemId)))
       .where(eq(systemPins.accountId, accountId)).orderBy(asc(systemPins.systemId)),
   ]);
-  res.json({ tab: preferences[0]?.tab ?? "all", pinnedSystemIds: pins.map(pin => pin.systemId) });
+  res.json({
+    tab: preferences[0]?.tab ?? "all",
+    systemsView: preferences[0]?.systemsView ?? "detailed",
+    pinnedSystemIds: pins.map(pin => pin.systemId),
+  });
 });
 router.put("/account/homepage-preferences", writeGuard, requireAccount, async (req, res) => {
   const parsed = SetHomepageTabBody.strict().safeParse(req.body);
@@ -25,6 +30,14 @@ router.put("/account/homepage-preferences", writeGuard, requireAccount, async (r
   await db.insert(homepagePreferences).values({ accountId, tab: parsed.data.tab })
     .onConflictDoUpdate({ target: homepagePreferences.accountId, set: { tab: parsed.data.tab } });
   res.json({ message: "Homepage tab saved." });
+});
+router.put("/account/homepage-preferences/systems-view", writeGuard, requireAccount, async (req, res) => {
+  const parsed = SetHomepageSystemsViewBody.strict().safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: "Choose Detailed view or Simple view." }); return; }
+  const accountId: string = res.locals.account.id;
+  await db.insert(homepagePreferences).values({ accountId, systemsView: parsed.data.systemsView })
+    .onConflictDoUpdate({ target: homepagePreferences.accountId, set: { systemsView: parsed.data.systemsView } });
+  res.json({ message: "System view saved." });
 });
 router.put("/account/system-pins/:id", writeGuard, requireAccount, async (req, res) => {
   const id = Number(req.params.id);

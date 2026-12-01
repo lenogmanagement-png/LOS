@@ -2,7 +2,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { format, formatDistanceToNowStrict, isToday, isYesterday } from "date-fns";
 import { motion } from "framer-motion";
 import {
-  AppWindow, Check, ImageIcon, KeyRound, type LucideIcon, Megaphone, Pencil, Search, ShieldCheck, Trash2, Upload, UserPlus, UserRound, Users, X,
+  AppWindow, CalendarDays, Check, ClipboardList, ImageIcon, KeyRound, type LucideIcon, Megaphone, Pencil, Search, ShieldCheck, Trash2, Upload, UserPlus, UserRound, Users, X,
 } from "lucide-react";
 import { useListAuditLog, getListAuditLogQueryKey, listAuditLog, type AuditEntry } from "@workspace/api-client-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,7 +15,7 @@ import { ease } from "@/lib/motion";
 
 const PAGE_SIZE = 50;
 const fieldNames: Record<string, string> = {
-  name: "name", description: "short description", details: "details", modules: "modules",
+  name: "name", simpleViewName: "simple view name", description: "short description", details: "details", modules: "modules",
   launchUrl: "login-start address", redirectUris: "redirect addresses",
   title: "title", summary: "summary", body: "details", linkUrl: "link", visible: "visibility",
   startsAt: "start date", endsAt: "end date", image: "image",
@@ -41,7 +41,7 @@ function describe(entry: AuditEntry): Described {
   const target = <Strong>{entry.targetLabel}</Strong>;
   switch (entry.action) {
     case "user.roles_changed":
-      return { text: <>changed {target}'s roles to <Strong>{Array.isArray(details.to) ? details.to.map((role: string) => role === "announcer" ? "Announcer" : roleLabel(role)).join(", ") : ""}</Strong></>, icon: ShieldCheck, tone: "amber" };
+      return { text: <>changed {target}'s roles to <Strong>{Array.isArray(details.to) ? details.to.map(roleLabel).join(", ") : ""}</Strong></>, icon: ShieldCheck, tone: "amber" };
     case "department.created":
       return { text: <>added the department {target}</>, icon: Users, tone: "green" };
     case "department.updated":
@@ -74,6 +74,8 @@ function describe(entry: AuditEntry): Described {
       return { text: <>rejected the password reset for {target}</>, icon: KeyRound, tone: "red" };
     case "system.created":
       return { text: <>added the system {target}</>, icon: AppWindow, tone: "green" };
+    case "homepage_shortcut.updated":
+      return { text: <>updated the homepage shortcut {target}</>, icon: Pencil, tone: "brand" };
     case "system.updated":
       return {
         text: <>edited {target}</>, icon: Pencil, tone: "brand",
@@ -105,6 +107,10 @@ function describe(entry: AuditEntry): Described {
       return { text: <>updated the preview image for {target}</>, icon: ImageIcon, tone: "brand" };
     case "system.preview_removed":
       return { text: <>removed the preview image for {target}</>, icon: ImageIcon, tone: "gray" };
+    case "system.icon_updated":
+      return { text: <>updated the simple view icon for {target}</>, icon: ImageIcon, tone: "brand" };
+    case "system.icon_removed":
+      return { text: <>removed the simple view icon for {target}</>, icon: ImageIcon, tone: "gray" };
     case "access_request.created":
       return { text: <>requested access to {target}</>, icon: AppWindow, tone: "amber", extra: details.reason && <span className="text-xs italic text-gray-500">"{details.reason}"</span> };
     case "access_request.approved":
@@ -139,6 +145,28 @@ function describe(entry: AuditEntry): Described {
       return { text: <>removed the announcement {target}</>, icon: Megaphone, tone: "red" };
     case "announcement.reordered":
       return { text: <>changed the order of the announcements</>, icon: Megaphone, tone: "gray" };
+    case "calendar_reminder.created":
+      return { text: <>added the calendar reminder {target}</>, icon: CalendarDays, tone: "green" };
+    case "calendar_reminder.updated":
+      return { text: <>edited the calendar reminder {target}</>, icon: CalendarDays, tone: "brand" };
+    case "calendar_reminder.deleted":
+      return { text: <>removed the calendar reminder {target}</>, icon: CalendarDays, tone: "red" };
+    case "notice.created":
+      return { text: <>posted the notice {target}</>, icon: ClipboardList, tone: "green" };
+    case "notice.updated":
+      return { text: <>edited the notice {target}</>, icon: ClipboardList, tone: "brand" };
+    case "notice.deleted":
+      return { text: <>removed the notice {target}</>, icon: ClipboardList, tone: "red" };
+    case "general_info.renamed":
+      return { text: <>renamed the General info box to {target}</>, icon: Pencil, tone: "brand" };
+    case "general_info.file_added":
+      return { text: <>added {target} to General info</>, icon: Upload, tone: "green" };
+    case "general_info.file_replaced":
+      return { text: <>replaced {target} in General info</>, icon: Upload, tone: "brand" };
+    case "general_info.file_removed":
+      return { text: <>removed {target} from General info</>, icon: Trash2, tone: "red" };
+    case "portal_message.removed":
+      return { text: <>removed a shared chat message from {target}</>, icon: Trash2, tone: "red" };
     case "superadmin.setup":
       return { text: <>set up the live superadmin account {target}</>, icon: ShieldCheck, tone: "amber" };
     default:

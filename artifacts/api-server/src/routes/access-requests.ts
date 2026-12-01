@@ -3,7 +3,7 @@ import { db, accessRequests, accounts, systems, systemAccess } from "@workspace/
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { RequestSystemAccessBody, ResolveAccessRequestBody } from "@workspace/api-zod";
 import { requireAccount, requireAdmin, writeGuard } from "../middlewares/auth";
-import { previewUrl } from "../lib/system-preview";
+import { iconUrl, previewUrl } from "../lib/system-preview";
 import { audit } from "../lib/audit";
 import { isDirectLaunchSystem } from "../lib/direct-launch";
 import { safeNavigationSystems } from "../lib/system-navigation";
@@ -19,19 +19,21 @@ router.get("/account/systems", requireAccount, async (_req, res) => {
     db.select({
       id: systems.id, name: systems.name, description: systems.description,
       details: systems.details, modules: systems.modules, launchUrl: systems.launchUrl,
-      previewUpdatedAt: systems.previewUpdatedAt,
+      previewUpdatedAt: systems.previewUpdatedAt, iconUpdatedAt: systems.iconUpdatedAt,
+      simpleViewName: systems.simpleViewName,
     }).from(systems).orderBy(asc(systems.name)),
     db.select({ systemId: systemAccess.systemId }).from(systemAccess).where(eq(systemAccess.accountId, accountId)),
     db.select({ systemId: accessRequests.systemId, status: accessRequests.status, createdAt: accessRequests.createdAt })
       .from(accessRequests).where(eq(accessRequests.accountId, accountId)).orderBy(desc(accessRequests.createdAt)),
   ]);
   const granted = new Set(grants.map(grant => grant.systemId));
-  res.json(catalog.map(({ launchUrl, previewUpdatedAt, ...system }) => {
+  res.json(catalog.map(({ launchUrl, previewUpdatedAt, iconUpdatedAt, ...system }) => {
     const latest = requests.find(request => request.systemId === system.id);
     const hasAccess = granted.has(system.id);
     return {
       ...system,
       previewUrl: previewUrl(system.id, previewUpdatedAt),
+      iconUrl: iconUrl(system.id, iconUpdatedAt),
       hasAccess,
       directLaunch: isDirectLaunchSystem(system.name),
       ...(hasAccess && { launchUrl }),

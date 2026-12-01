@@ -31,6 +31,7 @@ await setup.query(`CREATE SCHEMA "${namespace}"`);
 const tables = Object.values(schema).filter((value: any) => value?.[Symbol.for("drizzle:IsDrizzleTable")]).map((table: any) => table[Symbol.for("drizzle:Name")]) as string[];
 assert.ok(tables.includes("departments"), "Schema exports the department list table");
 for (const table of tables) {
+  if (["calendar_reminders", "notices", "general_info_settings", "general_info_files", "portal_messages"].includes(table)) continue;
   await setup.query(`CREATE TABLE "${namespace}"."${table}" (LIKE public."${table}" INCLUDING ALL)`);
 }
 // LIKE copies serial defaults; replace them before any fixture insert so live sequences are untouched.
@@ -46,6 +47,18 @@ await pool.query(rolesMigration);
 await pool.query(rolesMigration);
 // Apply the additive migration only inside the disposable schema.
 await pool.query(await readFile(new URL("../../../lib/db/migrations/20261016_announcer.sql", import.meta.url), "utf8"));
+const calendarMigration = await readFile(new URL("../../../lib/db/migrations/20261201_calendar_reminders.sql", import.meta.url), "utf8");
+await pool.query(calendarMigration);
+await pool.query(calendarMigration);
+const noticeMigration = await readFile(new URL("../../../lib/db/migrations/20261201_notices.sql", import.meta.url), "utf8");
+await pool.query(noticeMigration);
+await pool.query(noticeMigration);
+const generalInfoMigration = await readFile(new URL("../../../lib/db/migrations/20261201_general_info.sql", import.meta.url), "utf8");
+await pool.query(generalInfoMigration);
+await pool.query(generalInfoMigration);
+const messagesMigration = await readFile(new URL("../../../lib/db/migrations/20261201_portal_messages.sql", import.meta.url), "utf8");
+await pool.query(messagesMigration);
+await pool.query(messagesMigration);
 mock.module("@workspace/db", { namedExports: { ...schema, db: database, pool } });
 mock.module("@clerk/express", { namedExports: {
   clerkMiddleware: () => (req: any, _res: any, next: () => void) => { req.auth = { userId: req.headers["x-test-user"] || null }; next(); },
@@ -90,6 +103,142 @@ beforeEach(async () => {
 
 const updateRole = (data: object, actor = "root", target = "victim") => request(`/users/${target}/role`, actor, "PUT", data);
 const draft = { title: "Staff announcement", summary: "Description", body: "Full content", visible: false };
+
+test("Shared chat identifies senders and restricts message removal to admins", async () => {
+  const input = { body: "  A shared message\nNext line  ", clientMessageId: randomUUID() };
+  assert.equal((await request("/messages")).status, 401);
+  assert.equal((await request("/messages", undefined, "POST", input)).status, 401);
+  assert.equal((await request("/messages", "staff", "POST", { ...input, body: "   " })).status, 400);
+  const sent = await request("/messages", "staff", "POST", { ...input, senderId: "root", senderName: "Impersonated" });
+  assert.equal(sent.status, 201);
+  assert.equal(sent.body.senderName, "staff Full Name");
+  assert.equal(sent.body.senderId, "staff");
+  assert.equal(sent.body.body, "A shared message\nNext line");
+  assert.equal((await request("/messages", "staff", "POST", input)).body.id, sent.body.id);
+  assert.deepEqual((await request("/messages", "victim")).body.messages, [sent.body]);
+  const removal = `/manage/messages/${sent.body.id}`;
+  assert.equal((await request(removal, "staff", "DELETE")).status, 403);
+  assert.equal((await request(removal, "victim", "DELETE")).status, 403);
+  assert.equal((await request(removal, "manager", "DELETE")).status, 204);
+  assert.deepEqual((await request("/messages", "staff")).body.messages, []);
+  assert.equal((await request("/messages", "staff", "POST", input)).status, 409);
+  assert.equal((await scalar("SELECT body FROM portal_messages WHERE id=$1", [sent.body.id])).body, "");
+  assert.equal((await scalar("SELECT count(*)::int n FROM audit_log WHERE action='portal_message.removed'")).n, 1);
+
+  await pool.query(`INSERT INTO portal_messages (sender_id, sender_name, client_message_id, body)
+    SELECT 'root', 'root Full Name', gen_random_uuid(), 'History ' || n FROM generate_series(1, 51) AS n`);
+  const latest = (await request("/messages", "staff")).body;
+  assert.equal(latest.messages.length, 50);
+  const older = (await request(`/messages?before=${latest.nextBefore}`, "staff")).body;
+  assert.equal(older.messages.length, 1);
+  assert.ok(older.messages[0].id < latest.messages.at(-1).id);
+  assert.equal(older.nextBefore, undefined);
+});
+
+test("General Info Admin can manage shared files without gaining other admin rights", async () => {
+  const manage = "/manage/general-info";
+  const title = { title: "Staff handbook" };
+  const role = "general_info_admin";
+  const content = "Staff information\nA second line";
+  const upload = (actor: string, name: string, body: string | Uint8Array, id?: number) =>
+    fetch(`${base}${manage}/files${id === undefined ? "" : `/${id}`}?${new URLSearchParams({ name })}`, {
+      method: id === undefined ? "POST" : "PUT",
+      headers: { "x-test-user": actor, "content-type": "application/octet-stream" },
+      body,
+    });
+  assert.equal((await request("/general-info")).status, 401);
+  assert.deepEqual((await request("/general-info", "staff")).body, { title: "Documents", files: [] });
+  assert.equal((await request(manage, "manager", "PUT", title)).status, 403);
+  assert.equal((await request(manage, "victim", "PUT", title)).status, 403);
+  assert.equal((await updateRole({ roles: ["user", role] }, "staff", "staff")).status, 403);
+  const updated = await updateRole({ roles: ["user", role] }, "root", "staff");
+  assert.equal(updated.status, 200);
+  assert.equal(updated.body.role, "user");
+  assert.deepEqual(updated.body.roles, ["user", role]);
+  assert.deepEqual((await updateRole({ role: "user" }, "root", "staff")).body.roles, ["user", role]);
+  assert.equal((await request("/users", "staff")).status, 403);
+  assert.equal((await request("/manage/announcements", "staff")).status, 403);
+
+  assert.equal((await request(manage, "staff", "PUT", title)).status, 200);
+  assert.equal((await upload("victim", "handbook.txt", content)).status, 403);
+  assert.equal((await upload("staff", "wrong.pdf", content)).status, 400);
+  assert.equal((await upload("staff", "nested/handbook.txt", content)).status, 400);
+  assert.equal((await upload("staff", "too-big.txt", new Uint8Array(10 * 1024 * 1024 + 1))).status, 413);
+  const uploaded = await upload("staff", "Read me é.txt", content);
+  assert.equal(uploaded.status, 201);
+  const file = await uploaded.json();
+  const path = `/general-info/files/${file.id}/content`;
+  const metadata = (await request("/general-info", "victim")).body;
+  assert.deepEqual(metadata, { ...title, files: [file] });
+  assert.equal(Object.hasOwn(file, "content"), false);
+  assert.equal((await fetch(base + path)).status, 401);
+  const preview = await fetch(base + path, { headers: { "x-test-user": "victim" } });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.headers.get("content-type"), "text/plain; charset=utf-8");
+  assert.equal(preview.headers.get("x-content-type-options"), "nosniff");
+  assert.match(preview.headers.get("content-disposition") ?? "", /^inline/);
+  assert.equal(await preview.text(), content);
+
+  const replacement = await upload("staff", "handbook.csv", "name,value\npolicy,current", file.id);
+  assert.equal(replacement.status, 200);
+  assert.equal((await replacement.json()).id, file.id);
+  const download = await fetch(base + path + "?download=1", { headers: { "x-test-user": "victim" } });
+  assert.equal(download.status, 200);
+  assert.match(download.headers.get("content-disposition") ?? "", /^attachment; filename="handbook.csv"/);
+  assert.equal(await download.text(), "name,value\npolicy,current");
+  assert.equal((await request(`${manage}/files/${file.id}`, "victim", "DELETE")).status, 403);
+  assert.equal((await updateRole({ roles: ["user"] }, "root", "staff")).status, 200);
+  assert.equal((await request(manage, "staff", "PUT", title)).status, 403);
+  assert.equal((await request(`${manage}/files/${file.id}`, "root", "DELETE")).status, 204);
+  assert.deepEqual((await request("/general-info", "staff")).body.files, []);
+});
+
+test("Signed-in staff can read notices and only announcement managers can change them", async () => {
+  const notice = { title: "Office hours", content: "Monday to Friday\n9 am to 5 pm" };
+  const manage = "/manage/notices";
+  assert.equal((await request("/notices")).status, 401);
+  assert.equal((await request(manage, "staff", "POST", notice)).status, 403);
+  assert.equal((await request(manage, "victim", "POST", { ...notice, content: "  " })).status, 400);
+  const created = await request(manage, "victim", "POST", notice);
+  assert.equal(created.status, 201);
+  const entry = `${manage}/${created.body.id}`;
+  assert.deepEqual((await request("/notices", "staff")).body, [{ id: created.body.id, ...notice }]);
+  assert.equal((await request(entry, "staff", "PUT", notice)).status, 403);
+  assert.equal((await request(entry, "staff", "DELETE")).status, 403);
+  const edited = await request(entry, "victim", "PUT", { ...notice, title: "Holiday hours" });
+  assert.equal(edited.status, 200);
+  assert.deepEqual((await request("/notices", "staff")).body, [edited.body]);
+  assert.equal((await request(entry, "victim", "DELETE")).status, 204);
+  assert.deepEqual((await request("/notices", "staff")).body, []);
+  assert.equal((await scalar("SELECT count(*)::int n FROM audit_log WHERE target_type='notice'")).n, 3);
+});
+
+test("Shared reminders span month boundaries and only announcement managers can change them", async () => {
+  const reminder = { title: "Annual leave", details: "Contact the duty team", startDate: "2030-01-30", endDate: "2030-02-02" };
+  const adminPath = "/manage/calendar/reminders";
+  const monthPath = (month: string) => `/calendar/reminders?month=${month}`;
+  assert.equal((await request(monthPath("2030-01"))).status, 401);
+  assert.equal((await request(monthPath("2030-13"), "staff")).status, 400);
+  assert.equal((await request(adminPath, "staff", "POST", reminder)).status, 403);
+  assert.equal((await request(adminPath, "victim", "POST", { ...reminder, startDate: "2030-01-32" })).status, 400);
+  assert.equal((await request(adminPath, "victim", "POST", { ...reminder, endDate: "2030-01-29" })).status, 400);
+
+  const created = await request(adminPath, "victim", "POST", reminder);
+  assert.equal(created.status, 201);
+  const entryPath = `${adminPath}/${created.body.id}`;
+  for (const month of ["2030-01", "2030-02"]) {
+    assert.deepEqual((await request(monthPath(month), "staff")).body, [{ id: created.body.id, ...reminder }]);
+  }
+  assert.deepEqual((await request(monthPath("2030-03"), "staff")).body, []);
+  assert.equal((await request(entryPath, "staff", "PUT", reminder)).status, 403);
+  assert.equal((await request(entryPath, "staff", "DELETE")).status, 403);
+  const updated = { ...reminder, endDate: reminder.startDate };
+  assert.equal((await request(entryPath, "manager", "PUT", updated)).status, 200);
+  assert.deepEqual((await request(monthPath("2030-02"), "staff")).body, []);
+  assert.equal((await request(entryPath, "victim", "DELETE")).status, 204);
+  assert.deepEqual((await request(monthPath("2030-01"), "staff")).body, []);
+  assert.equal((await scalar("SELECT count(*)::int n FROM audit_log WHERE target_type='calendar_reminder'")).n, 3);
+});
 
 test("Only Superadmins can assign or revoke additive Announcer privileges", async () => {
   for (const actor of ["staff", "manager", "victim", "old-admin", undefined]) {

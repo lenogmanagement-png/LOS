@@ -23,7 +23,7 @@ export interface Profile {
   /**
      * Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.
      * @minItems 1
-     * @maxItems 4
+     * @maxItems 5
      * @nullable
      */
   roles?: AssignedRole[] | null;

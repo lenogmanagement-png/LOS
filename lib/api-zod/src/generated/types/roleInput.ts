@@ -13,7 +13,7 @@ export interface RoleInput {
   /**
      * Complete set of selected roles. Send this field alone; role and announcer remain supported for older clients.
      * @minItems 1
-     * @maxItems 4
+     * @maxItems 5
      */
   roles?: AssignedRole[];
 }

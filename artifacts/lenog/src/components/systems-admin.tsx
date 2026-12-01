@@ -14,8 +14,10 @@ import {
   useCreateSystem,
   useUpdateSystem,
   useRotateSystemSecret,
-  useUploadSystemPreview,
-  useDeleteSystemPreview,
+  uploadSystemPreview,
+  deleteSystemPreview,
+  uploadSystemIcon,
+  deleteSystemIcon,
   useDeleteSystem,
   useSetSystemAccess,
   useUpdateSystemIntegration,
@@ -48,6 +50,7 @@ const moduleSchema = z.object({
 
 const systemSchema = z.object({
   name: z.string().trim().min(2, "Min 2 chars").max(100, "Max 100 chars"),
+  simpleViewName: z.string().trim().max(100, "Max 100 chars"),
   description: z.string().trim().max(300, "Max 300 chars"),
   details: z.string().trim().max(5000, "Max 5000 chars"),
   launchUrl: z.string().trim().refine(isHttpsUrl, "Enter a full address starting with https://"),
@@ -58,7 +61,7 @@ const systemSchema = z.object({
   modules: z.array(moduleSchema).max(50, "Max 50 modules"),
 });
 type SystemValues = z.infer<typeof systemSchema>;
-const emptySystem: SystemValues = { name: "", description: "", details: "", launchUrl: "", redirectUris: "", modules: [] };
+const emptySystem: SystemValues = { name: "", simpleViewName: "", description: "", details: "", launchUrl: "", redirectUris: "", modules: [] };
 const toBody = (values: SystemValues) => ({ ...values, redirectUris: toUris(values.redirectUris) });
 
 type Secret = { name: string; clientId: string; clientSecret: string };
@@ -71,6 +74,14 @@ function SystemFields({ form }: { form: UseFormReturn<SystemValues> }) {
         <FormItem>
           <FormLabel>Name</FormLabel>
           <FormControl><Input {...field} /></FormControl>
+          <FormMessage />
+        </FormItem>
+      )} />
+      <FormField control={form.control} name="simpleViewName" render={({ field }) => (
+        <FormItem>
+          <FormLabel>Simple view name (optional)</FormLabel>
+          <FormControl><Input {...field} /></FormControl>
+          <FormDescription>Leave blank to use the system name.</FormDescription>
           <FormMessage />
         </FormItem>
       )} />
@@ -139,62 +150,67 @@ function SystemFields({ form }: { form: UseFormReturn<SystemValues> }) {
   );
 }
 
-// Screenshot shown on the system's card. Uploads immediately, separately from the rest of the Edit form.
-function PreviewEditor({ system, onChanged }: { system: ManagedSystem; onChanged: () => void }) {
+// Images save immediately, separately from the rest of the Edit form.
+function SystemImageEditor({ system, kind, onChanged }: { system: ManagedSystem; kind: "preview" | "icon"; onChanged: () => void }) {
   const { toast } = useToast();
-  const [previewUrl, setPreviewUrl] = useState(system.previewUrl);
-  const [uploading, setUploading] = useState(false);
+  const isIcon = kind === "icon";
+  const [imageUrl, setImageUrl] = useState(isIcon ? system.iconUrl : system.previewUrl);
+  const [busy, setBusy] = useState<"upload" | "remove" | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const upload = useUploadSystemPreview();
-  const remove = useDeleteSystemPreview();
+  const imageName = isIcon ? "Icon" : "Preview";
 
   const onFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    setUploading(true);
+    setBusy("upload");
     try {
-      const image = await toPreviewDataUrl(file);
-      const result = await upload.mutateAsync({ id: system.id, data: { image } });
-      setPreviewUrl(result.previewUrl);
+      const image = await toPreviewDataUrl(file, isIcon ? 256 : undefined);
+      const url = isIcon ? (await uploadSystemIcon(system.id, { image })).iconUrl :
+        (await uploadSystemPreview(system.id, { image })).previewUrl;
+      setImageUrl(url);
       onChanged();
-      toast({ title: "Preview updated" });
-    } catch (err: any) {
-      toast({ title: "Could not update preview", description: err.message, variant: "destructive" });
+      toast({ title: `${imageName} updated` });
+    } catch (error) {
+      toast({ title: `Could not update ${kind}`, description: error instanceof Error ? error.message : undefined, variant: "destructive" });
     } finally {
-      setUploading(false);
+      setBusy(null);
     }
   };
 
-  const onRemove = () => {
-    remove.mutate({ id: system.id }, {
-      onSuccess: () => {
-        setPreviewUrl(undefined);
-        onChanged();
-        toast({ title: "Preview removed" });
-      },
-      onError: (err: any) => toast({ title: "Could not remove preview", description: err.message, variant: "destructive" }),
-    });
+  const onRemove = async () => {
+    setBusy("remove");
+    try {
+      await (isIcon ? deleteSystemIcon(system.id) : deleteSystemPreview(system.id));
+      setImageUrl(undefined);
+      onChanged();
+      toast({ title: `${imageName} removed` });
+    } catch (error) {
+      toast({ title: `Could not remove ${kind}`, description: error instanceof Error ? error.message : undefined, variant: "destructive" });
+    } finally {
+      setBusy(null);
+    }
   };
 
   return (
     <div className="space-y-2">
-      <Label>Preview image</Label>
-      <div className="aspect-[16/10] overflow-hidden rounded-md border bg-gray-50">
-        {previewUrl
-          ? <img src={previewUrl} alt={`${system.name} preview`} className="h-full w-full object-cover object-left-top" />
-          : <div className="flex h-full items-center justify-center text-sm text-muted-foreground">No preview yet</div>}
+      <Label>{isIcon ? "Simple view icon" : "Preview image"}</Label>
+      <div className={`overflow-hidden rounded-md border bg-gray-50 ${isIcon ? "size-20" : "aspect-[16/10]"}`}>
+        {imageUrl
+          ? <img src={imageUrl} alt={`${system.name} ${kind}`} className={`h-full w-full ${isIcon ? "object-contain p-2" : "object-cover object-left-top"}`} />
+          : <div className="flex h-full items-center justify-center text-sm text-muted-foreground">{isIcon ? "No icon" : "No preview yet"}</div>}
       </div>
-      <p className="text-xs text-muted-foreground">A screenshot of the system, shown on its card. PNG, JPEG or WebP; it's resized automatically.</p>
+      <p className="text-xs text-muted-foreground">PNG, JPEG or WebP. Images are resized automatically.</p>
       <div className="flex gap-2">
-        <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={onFile} />
-        <Button type="button" size="sm" variant="outline" onClick={() => inputRef.current?.click()} disabled={uploading}>
+        <input ref={inputRef} type="file" aria-label={isIcon ? "Simple view icon file" : "Preview image file"}
+          accept="image/png,image/jpeg,image/webp" className="hidden" onChange={onFile} />
+        <Button type="button" size="sm" variant="outline" onClick={() => inputRef.current?.click()} disabled={busy !== null}>
           <ImagePlus className="h-4 w-4" />
-          {uploading ? "Uploading..." : previewUrl ? "Replace" : "Upload screenshot"}
+          {busy === "upload" ? "Uploading…" : imageUrl ? `Replace ${kind}` : isIcon ? "Upload icon" : "Upload screenshot"}
         </Button>
-        {previewUrl && (
-          <Button type="button" size="sm" variant="ghost" className="text-red-600 hover:text-red-700" onClick={onRemove} disabled={remove.isPending}>
-            Remove
+        {imageUrl && (
+          <Button type="button" size="sm" variant="ghost" className="text-red-600 hover:text-red-700" onClick={() => void onRemove()} disabled={busy !== null}>
+            {busy === "remove" ? "Removing…" : `Remove ${kind}`}
           </Button>
         )}
       </div>
@@ -335,6 +351,7 @@ export function SystemsAdmin({ users }: { users: Profile[] }) {
   const openEdit = (system: ManagedSystem) => {
     editForm.reset({
       name: system.name,
+      simpleViewName: system.simpleViewName ?? "",
       description: system.description,
       details: system.details,
       launchUrl: system.launchUrl,
@@ -347,7 +364,9 @@ export function SystemsAdmin({ users }: { users: Profile[] }) {
   const onEdit = (values: SystemValues) => {
     if (!editFor) return;
     updateSystem.mutate({ id: editFor.id, data: toBody(values) }, {
-      onSuccess: () => {
+      onSuccess: system => {
+        queryClient.setQueryData<ManagedSystem[]>(getListManagedSystemsQueryKey(),
+          current => current?.map(item => item.id === system.id ? system : item));
         toast({ title: "System updated" });
         setEditFor(null);
         refresh();
@@ -403,7 +422,7 @@ export function SystemsAdmin({ users }: { users: Profile[] }) {
         <Card>
           <CardHeader>
             <CardTitle>Add System</CardTitle>
-            <CardDescription>After adding, use Edit to upload a preview screenshot.</CardDescription>
+            <CardDescription>After adding, use Edit to upload a screenshot or a simple view icon.</CardDescription>
           </CardHeader>
           <CardContent>
             <Form {...form}>
@@ -529,7 +548,8 @@ export function SystemsAdmin({ users }: { users: Profile[] }) {
           <DialogHeader>
             <DialogTitle>Edit {editFor?.name}</DialogTitle>
           </DialogHeader>
-          {editFor && <PreviewEditor key={editFor.id} system={editFor} onChanged={refresh} />}
+          {editFor && <SystemImageEditor key={`icon-${editFor.id}`} kind="icon" system={editFor} onChanged={refresh} />}
+          {editFor && <SystemImageEditor key={`preview-${editFor.id}`} kind="preview" system={editFor} onChanged={refresh} />}
           {editFor && <IntegrationEditor key={`integration-${editFor.id}`} system={editFor} onChanged={refresh} />}
           <Form {...editForm}>
             <form onSubmit={editForm.handleSubmit(onEdit)} className="space-y-4">
