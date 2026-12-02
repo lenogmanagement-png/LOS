@@ -24,12 +24,23 @@ import { ListSystemVisitsQueryParams } from "@workspace/api-zod";
 
 const router = Router();
 
+// Daily charts count business days in Kuala Lumpur time (UTC+8), so a 7:30 AM sign-in lands on the day
+// staff see on their clocks. The superadmin dashboard uses the same zone (artifacts/lenog/src/lib/login-dashboard.ts).
+// Inlined rather than bound: GROUP BY needs the identical expression, not two bind parameters.
+const zoneSql = sql.raw("'Asia/Kuala_Lumpur'");
+// The daily chart only needs recent history; scanning every sign-in since day one on each poll doesn't scale.
+const dailyWindowDays = (() => {
+  const days = Number(process.env.LOS_LOGIN_TRACKER_DAYS ?? 90);
+  return Number.isSafeInteger(days) && days > 0 ? days : 90;
+})();
+const dailySince = sql.raw(`now() - interval '${dailyWindowDays} days'`);
+
 router.get(
   "/admin/login-tracker",
   requireAccount,
   requireAdmin,
   async (_req, res) => {
-    const visitDay = sql<string>`to_char(${systemVisits.signedInAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD')`;
+    const visitDay = sql<string>`to_char(${systemVisits.signedInAt} AT TIME ZONE ${zoneSql}, 'YYYY-MM-DD')`;
     const [people, logins, usage, grants, dailyActivity, dailySystems] =
       await Promise.all([
         db
@@ -70,11 +81,11 @@ router.get(
           .groupBy(systemAccess.accountId),
         db.execute<{ date: string; count: number; portalOnly: number }>(sql`
         WITH activity AS (
-          SELECT account_id, to_char(signed_in_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS date, false AS used_system
-          FROM ${loginSessions} WHERE signed_in_at <= now()
+          SELECT account_id, to_char(signed_in_at AT TIME ZONE ${zoneSql}, 'YYYY-MM-DD') AS date, false AS used_system
+          FROM ${loginSessions} WHERE signed_in_at <= now() AND signed_in_at >= ${dailySince}
           UNION ALL
-          SELECT account_id, to_char(signed_in_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS date, true AS used_system
-          FROM ${systemVisits} WHERE signed_in_at <= now()
+          SELECT account_id, to_char(signed_in_at AT TIME ZONE ${zoneSql}, 'YYYY-MM-DD') AS date, true AS used_system
+          FROM ${systemVisits} WHERE signed_in_at <= now() AND signed_in_at >= ${dailySince}
         ), user_days AS (
           SELECT activity.account_id, activity.date, bool_or(activity.used_system) AS used_system
           FROM activity INNER JOIN ${accounts} ON ${accounts.id} = activity.account_id
@@ -98,6 +109,7 @@ router.get(
             and(
               isNull(accounts.deletedAt),
               sql`${systemVisits.signedInAt} <= now()`,
+              sql`${systemVisits.signedInAt} >= ${dailySince}`,
             ),
           )
           .groupBy(visitDay, systemVisits.systemId)

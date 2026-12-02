@@ -7,14 +7,20 @@ export type LoginTrendPoint = {
   never: number;
 };
 
-const utcDay = (date: string) => new Date(date).toISOString().slice(0, 10);
+// Calendar day in Kuala Lumpur (UTC+8), matching the server's daily totals in routes/login-tracking.ts.
+const businessDayFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Kuala_Lumpur", year: "numeric", month: "2-digit", day: "2-digit",
+});
+const businessDay = (date: string | Date) => businessDayFormat.format(new Date(date));
+// Steps between day labels ("YYYY-MM-DD"), which carry no time zone of their own.
+const labelDay = (date: Date) => date.toISOString().slice(0, 10);
 
 // Reconstruct adoption from currently retained accounts and earliest login evidence.
 export function buildLoginTrend(
   users: TrackedUser[],
   now = new Date(),
 ): LoginTrendPoint[] {
-  const today = utcDay(now.toISOString());
+  const today = businessDay(now);
   const changes = new Map<
     string,
     { registered: number; loggedIn: number; unknown: number }
@@ -23,7 +29,7 @@ export function buildLoginTrend(
     date: string,
     metric: "registered" | "loggedIn" | "unknown",
   ) {
-    const day = utcDay(date);
+    const day = businessDay(date);
     if (day > today) return;
     const point = changes.get(day) ?? {
       registered: 0,
@@ -54,7 +60,7 @@ export function buildLoginTrend(
   baseline.setUTCDate(baseline.getUTCDate() - 1);
   const result: LoginTrendPoint[] = [
     {
-      date: utcDay(baseline.toISOString()),
+      date: labelDay(baseline),
       registered: 0,
       loggedIn: 0,
       never: 0,
@@ -84,7 +90,7 @@ export function buildDailyLoginTrend(
   totals: DailyLoginTotal[],
   now = new Date(),
 ): DailyLoginTotal[] {
-  const today = utcDay(now.toISOString());
+  const today = businessDay(now);
   const byDay = new Map(
     totals
       .filter((point) => point.date <= today)
@@ -93,8 +99,8 @@ export function buildDailyLoginTrend(
   const start = [...byDay.keys()].sort()[0] ?? today;
   const cursor = new Date(`${start}T00:00:00Z`);
   const result: DailyLoginTotal[] = [];
-  while (utcDay(cursor.toISOString()) <= today) {
-    const date = utcDay(cursor.toISOString());
+  while (labelDay(cursor) <= today) {
+    const date = labelDay(cursor);
     result.push(
       byDay.get(date) ?? { date, count: 0, portalOnly: 0, systems: [] },
     );

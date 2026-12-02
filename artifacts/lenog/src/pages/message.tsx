@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { Send, Trash2 } from "lucide-react";
 import {
@@ -48,8 +48,25 @@ function SharedChat({ currentUserId, canModerate }: { currentUserId: string; can
     queryFn: ({ pageParam, signal }) => listPortalMessages(pageParam === undefined ? undefined : { before: pageParam }, { signal }),
     initialPageParam: undefined as number | undefined,
     getNextPageParam: page => page.nextBefore,
+    // A full refresh re-downloads every loaded page, so it only runs when the newest page changes (below)
+    // and once a minute to pick up removals further back.
+    refetchInterval: 60_000,
+  });
+  // Every 5 seconds, check only the newest page for new or removed messages.
+  const newest = useQuery({
+    queryKey: [...messageKey, "newest"],
+    queryFn: ({ signal }) => listPortalMessages(undefined, { signal }),
     refetchInterval: 5000,
   });
+  const newestIds = newest.data?.messages.map(message => message.id).join(",");
+  const seenNewestIds = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (newestIds === undefined) return;
+    if (seenNewestIds.current !== undefined && seenNewestIds.current !== newestIds) {
+      void queryClient.invalidateQueries({ queryKey: messageKey, exact: true });
+    }
+    seenNewestIds.current = newestIds;
+  }, [newestIds, queryClient]);
   const messages = timeline.data?.pages.flatMap(page => page.messages).reverse() ?? [];
   const lastMessageId = messages.at(-1)?.id;
   const days = new Map<string, { date: Date; messages: PortalMessage[] }>();

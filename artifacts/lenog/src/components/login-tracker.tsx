@@ -47,7 +47,7 @@ export function LoginTracker() {
   const [systemId, setSystemId] = useState("all");
   const [accountId, setAccountId] = useState("all");
   const { data, isLoading, isError, refetch } = useGetLoginTracker({
-    query: { queryKey: getGetLoginTrackerQueryKey(), refetchInterval: 30_000 },
+    query: { queryKey: getGetLoginTrackerQueryKey(), refetchInterval: 120_000 },
   });
   const people = data?.users ?? [];
   const systems = useMemo(() => {

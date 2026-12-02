@@ -51,7 +51,7 @@ const tab=name=>[...document.querySelectorAll('[role="tab"]')].find(node=>node.t
   check(JSON.stringify(daily[1])===JSON.stringify({date:'2026-10-20',count:0,portalOnly:0,systems:[]}),'Daily gaps must be zero in all categories');
   check(daily.at(-1).count===0,'Today without activity must show zero');
   check(buildDailyLoginTrend([],new Date('2026-10-22T00:00:00Z')).every(point=>point.count===0),'Empty daily trend incorrect');
-  check(buildLoginTrend([{...response.users[0],createdAt:'2026-10-02T00:30:00+08:00',firstKnownLoginAt:'2026-10-02T02:00:00+08:00'}],new Date('2026-10-22T00:00:00Z'))[1].date==='2026-10-01','Dates must be normalized to UTC');
+  check(buildLoginTrend([{...response.users[0],createdAt:'2026-10-02T00:30:00+08:00',firstKnownLoginAt:'2026-10-02T02:00:00+08:00'}],new Date('2026-10-22T00:00:00Z'))[1].date==='2026-10-02','Dates must use Malaysia time (UTC+8)');
   const filter=async(label)=>{
    document.querySelector('[aria-label="Login status"]').click();
    await wait(()=>document.querySelector('[role="option"]'));

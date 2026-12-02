@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import {createRequire} from 'node:module';
 import * as schema from '@workspace/db/schema';
 if(!process.env.CLERK_SECRET_KEY?.startsWith('sk_test_')||!process.env.REPLIT_DEV_DOMAIN?.endsWith('.replit.dev'))throw new Error('Development bindings required');
+// Fixtures use fixed October 2026 dates, so widen the daily window instead of letting them age out of the default 90 days.
+process.env.LOS_LOGIN_TRACKER_DAYS='36500';
 const require=createRequire(new URL('../../../lib/db/package.json',import.meta.url));
 const {Pool}=require('pg');
 const namespace=`los_tracker_test_${randomUUID().replaceAll('-','')}`;
@@ -146,15 +148,16 @@ try {
   assert.equal((users.get(ids[1]) as any).firstKnownLoginAt.toISOString(), "2025-01-01T00:00:00.000Z");
   assert.equal((users.get(ids[2]) as any).firstKnownLoginAt.toISOString(), session.signedInAt.toISOString());
   assert.equal((users.get(ids[3]) as any).firstKnownLoginAt, null);
+  // Malaysia time (UTC+8): 2026-10-01T23:59:59Z and 2026-10-01T20:00:00Z are already 2 October in Kuala Lumpur.
   assert.deepEqual(tracker.dailyLogins, [
-    { date: "2026-10-01", count: 2, portalOnly: 1, systems: [
+    { date: "2026-10-01", count: 1, portalOnly: 0, systems: [
+      { systemId: `${prefix}-B`, systemName: "System B", count: 1 },
+    ] },
+    { date: "2026-10-02", count: 3, portalOnly: 1, systems: [
       { systemId: `${prefix}-A`, systemName: "System A", count: 1 },
       { systemId: `${prefix}-B`, systemName: "System B", count: 1 },
     ] },
-    { date: "2026-10-02", count: 2, portalOnly: 1, systems: [
-      { systemId: `${prefix}-B`, systemName: "System B", count: 1 },
-    ] },
-  ], "Daily totals deduplicate people per system and UTC day, exclude system users from portal only, include visits without fresh portal sessions, and exclude deleted/future events");
+  ], "Daily totals deduplicate people per system and Malaysia day, exclude system users from portal only, include visits without fresh portal sessions, and exclude deleted/future events");
   const page1 = (
     await call("/admin/system-visits", { accountId: ids[2], limit: "1" })
   ).payload;
@@ -187,7 +190,7 @@ try {
     400,
   );
   console.log(
-    "Passed: superadmin guards, login classifications, session deduplication, daily unique users and UTC boundaries, system aggregation, filters, pagination, and invalid queries.",
+    "Passed: superadmin guards, login classifications, session deduplication, daily unique users and Malaysia day boundaries, system aggregation, filters, pagination, and invalid queries.",
   );
 } finally {
   await pool.end();
