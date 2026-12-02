@@ -1,5 +1,8 @@
 {
   "checks": [
-    { "name": "Typecheck", "cmd": "pnpm run typecheck" }
+    { "name": "Typecheck", "cmd": "pnpm run typecheck" },
+    { "name": "Build", "cmd": "PORT=${PORT:-5000} BASE_PATH=${BASE_PATH:-/} pnpm -r --if-present run build" },
+    { "name": "Backend tests (isolated test schemas, Clerk mocked)", "cmd": "pnpm run test:backend" },
+    { "name": "Browser tests (built app in headless Chromium)", "cmd": "pnpm run test:ui" }
   ]
 }

@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { rateLimit } from "express-rate-limit";
 import { and, desc, eq, isNull, lt } from "drizzle-orm";
 import { db, portalMessages } from "@workspace/db";
 import { ListPortalMessagesQueryParams, RemovePortalMessageParams, SendPortalMessageBody } from "@workspace/api-zod";
@@ -7,6 +8,12 @@ import { requireAccount, writeGuard } from "../middlewares/auth";
 
 const router = Router();
 const pageSize = 50;
+// One person can't flood the shared chat: 20 messages a minute is far above normal typing.
+const sendLimiter = rateLimit({
+  windowMs: 60_000, limit: 20, keyGenerator: (_req, res) => res.locals.account.id,
+  message: { error: "You're sending messages too quickly. Wait a minute and try again." },
+  standardHeaders: "draft-8", legacyHeaders: false,
+});
 const columns = {
   id: portalMessages.id,
   senderId: portalMessages.senderId,
@@ -30,7 +37,7 @@ router.get("/messages", requireAccount, async (req, res) => {
   });
 });
 
-router.post("/messages", writeGuard, requireAccount, async (req, res) => {
+router.post("/messages", writeGuard, requireAccount, sendLimiter, async (req, res) => {
   const parsed = SendPortalMessageBody.safeParse(req.body);
   const body = parsed.success ? parsed.data.body.trim() : "";
   if (!parsed.success || !body || body.includes("\0")) {

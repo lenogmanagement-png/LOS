@@ -6,6 +6,7 @@ Private staff login with superadmin-managed registration and password-reset requ
 
 - `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
 - `pnpm run typecheck` — full typecheck across all packages
+- `pnpm run update` — pull GitHub, install, then run `scripts/update-checks.json`: typecheck, build, `pnpm run test:backend` (isolated test schemas in the dev DATABASE_URL, Clerk mocked) and `pnpm run test:ui` (headless Chromium). Only publish after SAFE TO PUBLISH.
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
