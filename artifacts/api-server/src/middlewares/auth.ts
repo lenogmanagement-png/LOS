@@ -1,7 +1,8 @@
 import type { Request, RequestHandler } from "express";
 import { getAuth } from "@clerk/express";
-import { db, accounts, loginSessions } from "@workspace/db";
+import { db, accounts } from "@workspace/db";
 import { recordLoginSession } from "../lib/login-tracking";
+import { findLoginSession } from "../lib/session-cache";
 import { eq } from "drizzle-orm";
 
 export const writeGuard: RequestHandler = (req, res, next) => {
@@ -39,6 +40,6 @@ export async function isCurrentAccountSession(req: Request, account: typeof acco
   if (!account.sessionsInvalidBefore) return true;
   const { sessionId } = getAuth(req);
   if (!sessionId) return false;
-  const [session] = await db.select().from(loginSessions).where(eq(loginSessions.sessionId, sessionId));
+  const session = await findLoginSession(sessionId);
   return !!session && session.accountId === account.id && session.signedInAt > account.sessionsInvalidBefore;
 }

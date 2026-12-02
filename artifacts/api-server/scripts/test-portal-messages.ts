@@ -25,7 +25,7 @@ for (const table of ["accounts", "portal_messages", "audit_log", "login_sessions
   await setup.query(`CREATE TABLE "${namespace}"."${table}" (LIKE public."${table}" INCLUDING ALL)`);
 }
 mock.module("@workspace/db", { namedExports: { ...schema, db: drizzle(pool, { schema }), pool } });
-mock.module("@clerk/express", { namedExports: { getAuth: (req: any) => ({ userId: req.headers["x-test-user"] || null }) } });
+mock.module("@clerk/express", { namedExports: { getAuth: (req: any) => ({ userId: req.headers["x-test-user"] || null, sessionId: req.headers["x-test-session"] || null }) } });
 mock.module(new URL("../src/lib/login-tracking.ts", import.meta.url).href, { namedExports: { recordLoginSession: async () => {} } });
 
 const { default: router } = await import("../src/routes/portal-messages");
@@ -76,4 +76,17 @@ test("one person can send at most 20 messages a minute; others are unaffected", 
   assert.deepEqual(statuses.slice(0, 20), Array(20).fill(201));
   assert.equal(statuses[20], 429);
   assert.equal((await send("bob", "still fine")).status, 201);
+});
+
+test("sessions from before a forced sign-out are refused, and known sessions are served from memory", async () => {
+  await pool.query("INSERT INTO accounts(id,email,full_name,role,sessions_invalid_before) VALUES('carol','carol@example.com','carol','user',now() - interval '1 hour')");
+  await pool.query(`INSERT INTO login_sessions(session_id,account_id,signed_in_at) VALUES
+    ('carol-new','carol',now()), ('carol-old','carol',now() - interval '2 hours')`);
+  const list = (session: string) => fetch(`${base}/messages`, { headers: { "x-test-user": "carol", "x-test-session": session } });
+  assert.equal((await list("carol-new")).status, 200);
+  assert.equal((await list("carol-old")).status, 401);
+  assert.equal((await list("carol-unknown")).status, 401);
+  // Login rows never change once written, so a known session no longer needs a database read.
+  await pool.query("DELETE FROM login_sessions WHERE session_id = 'carol-new'");
+  assert.equal((await list("carol-new")).status, 200);
 });
