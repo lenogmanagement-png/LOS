@@ -1658,3 +1658,27 @@ export const RemovePortalMessageParams = zod.object({
 export const RemovePortalMessageResponse = zod.void()
 
 
+export const GetMyTmsTasksQueryParams = zod.object({
+  "refresh": zod.enum(['1']).optional()
+})
+
+export const GetMyTmsTasksResponse = zod.object({
+  "state": zod.enum(['hidden', 'unlinked', 'unavailable', 'ok']),
+  "openUrl": zod.string().optional(),
+  "total": zod.number().int().optional(),
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "status": zod.string(),
+  "currentStatus": zod.string().nullable(),
+  "priority": zod.string(),
+  "dueDate": zod.string().nullable(),
+  "department": zod.string().nullable(),
+  "parentTitle": zod.string().nullable(),
+  "url": zod.string()
+})).optional(),
+  "fetchedAt": zod.string().optional(),
+  "stale": zod.boolean().optional()
+})
+
+
