@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef } from 'react';
+import { lazy, Suspense, type ComponentType, type ReactNode, useEffect, useRef } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { MotionConfig } from 'framer-motion';
 import { ErrorBoundary } from '@/components/error-boundary';
@@ -16,19 +16,33 @@ import { ClerkProvider, useClerk } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 
 import Login from '@/pages/login';
-import ResetPassword from '@/pages/reset-password';
-import AppScreen from '@/pages/app';
-import AdminScreen from '@/pages/admin';
 import Authorize from '@/pages/authorize';
-import AccountProfile from '@/pages/account-profile';
-import ChangePassword from '@/pages/change-password';
-import RequestAccess from '@/pages/request-access';
-import ManageAnnouncements from '@/pages/manage-announcements';
-import SwitchSystem from '@/pages/switch-system';
-import GeneralInfo from '@/pages/general-info';
-import AllSystems from '@/pages/all-systems';
-import CalendarPage from '@/pages/calendar';
-import MessagePage from '@/pages/message';
+// Sign-in and the SSO hand-off (/authorize) load first and stay small; every other page downloads on first visit.
+// After a Republish the old page files are gone, so a tab opened before it reloads once to get the new ones.
+const RELOADED_FOR_UPDATE = 'lenog:reloaded-for-update';
+function lazyPage<T extends ComponentType<any>>(load: () => Promise<{ default: T }>) {
+  return lazy(() => load().then(
+    page => { try { sessionStorage.removeItem(RELOADED_FOR_UPDATE); } catch { /* storage unavailable */ } return page; },
+    error => {
+      let reloaded = true;
+      try { reloaded = sessionStorage.getItem(RELOADED_FOR_UPDATE) === '1'; sessionStorage.setItem(RELOADED_FOR_UPDATE, '1'); } catch { /* storage unavailable */ }
+      if (!reloaded) { window.location.reload(); return new Promise<never>(() => {}); }
+      throw error;
+    },
+  ));
+}
+const ResetPassword = lazyPage(() => import('@/pages/reset-password'));
+const AppScreen = lazyPage(() => import('@/pages/app'));
+const AdminScreen = lazyPage(() => import('@/pages/admin'));
+const AccountProfile = lazyPage(() => import('@/pages/account-profile'));
+const ChangePassword = lazyPage(() => import('@/pages/change-password'));
+const RequestAccess = lazyPage(() => import('@/pages/request-access'));
+const ManageAnnouncements = lazyPage(() => import('@/pages/manage-announcements'));
+const SwitchSystem = lazyPage(() => import('@/pages/switch-system'));
+const GeneralInfo = lazyPage(() => import('@/pages/general-info'));
+const AllSystems = lazyPage(() => import('@/pages/all-systems'));
+const CalendarPage = lazyPage(() => import('@/pages/calendar'));
+const MessagePage = lazyPage(() => import('@/pages/message'));
 
 const queryClient = new QueryClient();
 
@@ -86,6 +100,7 @@ function ClerkProviderWithRoutes() {
     >
       <ClerkQueryClientCacheInvalidator />
       <RoutedErrorBoundary>
+        <Suspense fallback={<PageLoading />}>
         <Switch>
           <Route path="/" component={Login} />
           <Route path="/reset-password" component={ResetPassword} />
@@ -104,8 +119,17 @@ function ClerkProviderWithRoutes() {
           <Route path="/manage/announcements" component={ManageAnnouncements} />
           <Route component={NotFound} />
         </Switch>
+        </Suspense>
       </RoutedErrorBoundary>
     </ClerkProvider>
+  );
+}
+
+function PageLoading() {
+  return (
+    <div role="status" aria-live="polite" className="flex min-h-dvh items-center justify-center text-sm text-gray-500">
+      Loading…
+    </div>
   );
 }
 
