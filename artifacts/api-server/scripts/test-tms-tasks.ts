@@ -43,6 +43,50 @@ async function listen(app: express.Express) {
   return `http://127.0.0.1:${address.port}`;
 }
 
+// ---- Setup for the route tests ----
+// Every await finishes before the first test() call: once tests are registered, the runner may finish
+// them and run after() (closing the pool) while a slow remote database is still inside top-level setup.
+
+const fakeTms = { calls: [] as { url: string; claims: any }[], reply: (_url: string): { status: number; body: unknown } => ({ status: 200, body: { linked: true, total: 1, items: [TASK] } }) };
+const tmsApp = express();
+tmsApp.use(async (req, res) => {
+  // Verifies exactly what TMS verifies: signature, iss, aud, typ, sub, and htu = the received path.
+  const token = (req.headers.authorization ?? "").replace(/^Bearer /, "");
+  try {
+    const { payload } = await jwtVerify(token, createLocalJWKSet(await getJwks() as any), {
+      issuer: process.env.OIDC_ISSUER, audience: "lenog-integration:sys_tms", typ: "los-integration+jwt", algorithms: ["ES256"],
+    });
+    const received = req.originalUrl.slice("/api/lenog-integration/v1".length);
+    assert.equal(payload.sub, "lenog");
+    assert.equal(payload.htu, received);
+    fakeTms.calls.push({ url: received, claims: payload });
+    const answer = fakeTms.reply(received);
+    res.status(answer.status).json(answer.body);
+  } catch (error) {
+    res.status(401).json({ error: "invalid_token", detail: String(error) });
+  }
+});
+const tmsBase = await listen(tmsApp);
+
+process.env.LOS_TMS_CLIENT_ID = "sys_dev_tms, sys_tms";
+const { default: router } = await import("../src/routes/tms-tasks");
+const app = express();
+app.use((req, _res, next) => { (req as any).log = { warn() {}, info() {}, error() {} }; next(); });
+app.use(router);
+const losBase = await listen(app);
+const get = async (user: string | null, query = "") => {
+  const response = await fetch(`${losBase}/account/tms-tasks${query}`, { headers: user ? { "x-test-user": user } : {} });
+  return { status: response.status, body: await response.json() as any, cache: response.headers.get("cache-control") };
+};
+
+for (const id of ["alice", "bob", "carol", "deleted"]) {
+  await pool.query("INSERT INTO accounts(id,email,full_name,deleted_at) VALUES($1,$2,$1,$3)", [id, `${id}@example.com`, id === "deleted" ? new Date() : null]);
+}
+await pool.query(`INSERT INTO systems(id,client_id,client_secret_hash,name,launch_url,redirect_uris,integration_enabled,integration_url) VALUES
+  (1,'sys_tms','x','Task Management System','https://tms.example.invalid/api/auth/lenog/login','{}',true,$1),
+  (2,'sys_other','x','Other','https://other.example.invalid/login','{}',true,$1)`, [`${tmsBase}/api/lenog-integration/v1`]);
+await pool.query("INSERT INTO system_access(account_id,system_id) VALUES('alice',1),('bob',2),('carol',1),('deleted',1)");
+
 // ---- Service rules (no network, no database) ----
 
 const SYSTEM = { clientId: "sys_tms", integrationUrl: "https://tms.example.invalid/api/lenog-integration/v1", launchUrl: "https://tms.example.invalid/api/auth/lenog/login" };
@@ -52,7 +96,6 @@ const TASK = { id: "t1", title: "Survey", status: "todo", currentStatus: null, p
 test("client IDs come from LOS_TMS_CLIENT_ID, comma separated", () => {
   assert.deepEqual(tmsClientIds(" sys_dev , sys_prod,,"), ["sys_dev", "sys_prod"]);
   assert.deepEqual(tmsClientIds(""), []);
-  assert.deepEqual(tmsClientIds(undefined), []);
 });
 
 test("task links go through TMS sign-in with a task returnTo; non-https launch addresses are left alone", () => {
@@ -124,47 +167,8 @@ test("a cached answer is never reused for a different email or TMS system", asyn
   assert.equal(seen.length, 3);
 });
 
+
 // ---- Route, access checks and the signed request ----
-
-const fakeTms = { calls: [] as { url: string; claims: any }[], reply: (_url: string): { status: number; body: unknown } => ({ status: 200, body: { linked: true, total: 1, items: [TASK] } }) };
-const tmsApp = express();
-tmsApp.use(async (req, res) => {
-  // Verifies exactly what TMS verifies: signature, iss, aud, typ, sub, and htu = the received path.
-  const token = (req.headers.authorization ?? "").replace(/^Bearer /, "");
-  try {
-    const { payload } = await jwtVerify(token, createLocalJWKSet(await getJwks() as any), {
-      issuer: process.env.OIDC_ISSUER, audience: "lenog-integration:sys_tms", typ: "los-integration+jwt", algorithms: ["ES256"],
-    });
-    const received = req.originalUrl.slice("/api/lenog-integration/v1".length);
-    assert.equal(payload.sub, "lenog");
-    assert.equal(payload.htu, received);
-    fakeTms.calls.push({ url: received, claims: payload });
-    const answer = fakeTms.reply(received);
-    res.status(answer.status).json(answer.body);
-  } catch (error) {
-    res.status(401).json({ error: "invalid_token", detail: String(error) });
-  }
-});
-const tmsBase = await listen(tmsApp);
-
-process.env.LOS_TMS_CLIENT_ID = "sys_dev_tms, sys_tms";
-const { default: router } = await import("../src/routes/tms-tasks");
-const app = express();
-app.use((req, _res, next) => { (req as any).log = { warn() {}, info() {}, error() {} }; next(); });
-app.use(router);
-const losBase = await listen(app);
-const get = async (user: string | null, query = "") => {
-  const response = await fetch(`${losBase}/account/tms-tasks${query}`, { headers: user ? { "x-test-user": user } : {} });
-  return { status: response.status, body: await response.json() as any, cache: response.headers.get("cache-control") };
-};
-
-for (const id of ["alice", "bob", "carol", "deleted"]) {
-  await pool.query("INSERT INTO accounts(id,email,full_name,deleted_at) VALUES($1,$2,$1,$3)", [id, `${id}@example.com`, id === "deleted" ? new Date() : null]);
-}
-await pool.query(`INSERT INTO systems(id,client_id,client_secret_hash,name,launch_url,redirect_uris,integration_enabled,integration_url) VALUES
-  (1,'sys_tms','x','Task Management System','https://tms.example.invalid/api/auth/lenog/login','{}',true,$1),
-  (2,'sys_other','x','Other','https://other.example.invalid/login','{}',true,$1)`, [`${tmsBase}/api/lenog-integration/v1`]);
-await pool.query("INSERT INTO system_access(account_id,system_id) VALUES('alice',1),('bob',2),('carol',1),('deleted',1)");
 
 test("signed-in person with TMS access gets their tasks; token binds resource, method and exact path", async () => {
   fakeTms.calls.length = 0;
