@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { TopBarLink } from "@/components/top-bar";
 import { PortalLayout } from "@/components/portal-layout";
+import { TmsTasksPanel } from "@/components/tms-tasks-panel";
 import { OnlinePanel } from "@/components/online-panel";
 import { SharedCalendar } from "@/components/shared-calendar";
 import { NoticeBoard } from "@/components/notice-board";
@@ -172,6 +173,7 @@ export default function App() {
           transition={{ duration: 0.5, delay: 0.15, ease }}
           className="space-y-4"
         >
+          <TmsTasksPanel />
           <OnlinePanel currentUserId={profile?.id} />
           <SharedCalendar canManage={canManage} />
           <NoticeBoard canManage={canManage} />

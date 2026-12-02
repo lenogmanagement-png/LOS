@@ -44,6 +44,7 @@ import type {
   GeneralInfoFile,
   GeneralInfoTitle,
   GetGeneralInfoFileContentParams,
+  GetMyTmsTasksParams,
   HealthStatus,
   HomepagePreferences,
   HomepageShortcut,
@@ -94,6 +95,7 @@ import type {
   SystemPreviewInput,
   SystemTile,
   SystemVisitPage,
+  TmsTasks,
   UploadGeneralInfoFileParams,
   UserDepartmentInput
 } from './api.schemas';
@@ -6413,4 +6415,82 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getRemovePortalMessageMutationOptions(options));
     }
+
+export const getGetMyTmsTasksUrl = (params?: GetMyTmsTasksParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/account/tms-tasks?${stringifiedParams}` : `/api/account/tms-tasks`
+}
+
+export const getMyTmsTasks = async (params?: GetMyTmsTasksParams, options?: Parameters<typeof customFetch>[1]): Promise<TmsTasks> => {
+
+  return customFetch<TmsTasks>(getGetMyTmsTasksUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyTmsTasksQueryKey = (params?: GetMyTmsTasksParams,) => {
+    return [
+    `/api/account/tms-tasks`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetMyTmsTasksQueryOptions = <TData = Awaited<ReturnType<typeof getMyTmsTasks>>, TError = ErrorType<unknown>>(params?: GetMyTmsTasksParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyTmsTasks>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyTmsTasksQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyTmsTasks>>> = ({ signal }) => getMyTmsTasks(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyTmsTasks>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMyTmsTasksQueryResult = NonNullable<Awaited<ReturnType<typeof getMyTmsTasks>>>
+export type GetMyTmsTasksQueryError = ErrorType<unknown>
+
+
+
+export function useGetMyTmsTasks<TData = Awaited<ReturnType<typeof getMyTmsTasks>>, TError = ErrorType<unknown>>(
+ params?: GetMyTmsTasksParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyTmsTasks>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMyTmsTasksQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 

@@ -77,6 +77,13 @@ Answer `200 {"ok": true}` when valid and `401` otherwise. Lenog doesn't follow r
 >
 > Full contract: this document (`docs/system-data-connection.md` in the Lenog workspace).
 
+## Lenog's own per-person reads (TMS open tasks, 2026-12-02)
+
+Lenog calls `GET <System API address>/people/<account id>/open-tasks?email=<lowercase email>` for the home page card.
+The token is the usual `los-integration+jwt` (60 s) plus `resource: "open-tasks"`, `htm: "GET"`, `htu` (path and query relative to the API address, byte for byte) and `jti`.
+It has **no `caller` claim**: relayed tokens always carry one, so a system calling through the relay can never use this endpoint.
+TMS answers `{ linked, total, items: [{ id, title, status, currentStatus, priority, dueDate, department, parentTitle, updatedAt }] }`, at most 50 items.
+
 ## v2 proposal: system-to-system data relay. **PROPOSED, NOT APPROVED, DO NOT BUILD**
 
 Drafted on 2026-10-23 by LOS from ODOS's proposal, and revised after TMS's review.

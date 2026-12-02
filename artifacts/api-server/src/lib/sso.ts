@@ -131,5 +131,6 @@ export async function verifyIntegrationToken(token: string) {
 // The typ and audience differ from ID tokens, so neither can be used as the other.
 export const INTEGRATION_REQUEST_TYP = "los-integration+jwt";
 export const integrationRequestAudience = (clientId: string) => `lenog-integration:${clientId}`;
-export const signIntegrationRequest = (clientId: string) =>
-  sign({ jti: randomUUID() }, INTEGRATION_REQUEST_TYP, "lenog", integrationRequestAudience(clientId), 60);
+// Extra claims bind a data request (e.g. resource, htm, htu) so the token is good for that one call only.
+export const signIntegrationRequest = (clientId: string, claims: Record<string, unknown> = {}) =>
+  sign({ ...claims, jti: randomUUID() }, INTEGRATION_REQUEST_TYP, "lenog", integrationRequestAudience(clientId), 60);

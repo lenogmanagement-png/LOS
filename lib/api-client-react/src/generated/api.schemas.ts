@@ -966,6 +966,41 @@ export interface PortalMessagesPage {
   nextBefore?: number;
 }
 
+export interface TmsTask {
+  id: string;
+  title: string;
+  status: string;
+  /** @nullable */
+  currentStatus: string | null;
+  priority: string;
+  /** @nullable */
+  dueDate: string | null;
+  /** @nullable */
+  department: string | null;
+  /** @nullable */
+  parentTitle: string | null;
+  url: string;
+}
+
+export type TmsTasksState = typeof TmsTasksState[keyof typeof TmsTasksState];
+
+
+export const TmsTasksState = {
+  hidden: 'hidden',
+  unlinked: 'unlinked',
+  unavailable: 'unavailable',
+  ok: 'ok',
+} as const;
+
+export interface TmsTasks {
+  state: TmsTasksState;
+  openUrl?: string;
+  total?: number;
+  items?: TmsTask[];
+  fetchedAt?: string;
+  stale?: boolean;
+}
+
 export type ListAuditLogParams = {
 /**
  * @minimum 1
@@ -1041,4 +1076,15 @@ export type ListPortalMessagesParams = {
  */
 before?: number;
 };
+
+export type GetMyTmsTasksParams = {
+refresh?: GetMyTmsTasksRefresh;
+};
+
+export type GetMyTmsTasksRefresh = typeof GetMyTmsTasksRefresh[keyof typeof GetMyTmsTasksRefresh];
+
+
+export const GetMyTmsTasksRefresh = {
+  NUMBER_1: '1',
+} as const;
 
