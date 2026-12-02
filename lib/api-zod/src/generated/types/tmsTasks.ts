@@ -5,6 +5,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { TmsTask } from './tmsTask';
+import type { TmsTasksReason } from './tmsTasksReason';
 import type { TmsTasksState } from './tmsTasksState';
 
 export interface TmsTasks {
@@ -14,4 +15,8 @@ export interface TmsTasks {
   items?: TmsTask[];
   fetchedAt?: string;
   stale?: boolean;
+  /** Superadmins only, when state is hidden: which setup check failed. */
+  reason?: TmsTasksReason;
+  /** Superadmins only, when state is hidden: client IDs read from LOS_TMS_CLIENT_ID. */
+  configuredClientIds?: string[];
 }

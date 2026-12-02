@@ -55,6 +55,29 @@ async function findTmsSystem(accountId: string): Promise<TmsSystem | null> {
   return system?.integrationUrl ? (system as TmsSystem) : null;
 }
 
+// Why the card is hidden, for superadmins only (the route never shows this to other staff). Checks the
+// same conditions as findTmsSystem one at a time. Client IDs are not secrets: they appear in sign-in URLs.
+export type HiddenReason = "not_configured" | "system_not_found" | "connection_off" | "no_api_address" | "no_access" | "unknown";
+export async function diagnoseHidden(accountId: string): Promise<{ reason: HiddenReason; configuredClientIds: string[] }> {
+  const configuredClientIds = tmsClientIds();
+  if (configuredClientIds.length === 0) return { reason: "not_configured", configuredClientIds };
+  const rows = await db
+    .select({ id: systems.id, enabled: systems.integrationEnabled, url: systems.integrationUrl })
+    .from(systems)
+    .where(inArray(systems.clientId, configuredClientIds));
+  if (rows.length === 0) return { reason: "system_not_found", configuredClientIds };
+  const connected = rows.filter(row => row.enabled);
+  if (connected.length === 0) return { reason: "connection_off", configuredClientIds };
+  const reachable = connected.filter(row => row.url);
+  if (reachable.length === 0) return { reason: "no_api_address", configuredClientIds };
+  const [grant] = await db
+    .select({ systemId: systemAccess.systemId })
+    .from(systemAccess)
+    .where(and(eq(systemAccess.accountId, accountId), inArray(systemAccess.systemId, reachable.map(row => row.id))))
+    .limit(1);
+  return { reason: grant ? "unknown" : "no_access", configuredClientIds };
+}
+
 // TMS's Lenog sign-in accepts returnTo=/tasks/<id> and lands on that task afterwards.
 export function taskUrl(launchUrl: string, taskId: string): string {
   if (!isHttpsUrl(launchUrl)) return launchUrl;

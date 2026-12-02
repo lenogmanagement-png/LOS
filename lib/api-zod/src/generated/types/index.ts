@@ -111,6 +111,7 @@ export * from './systemVisit';
 export * from './systemVisitPage';
 export * from './tmsTask';
 export * from './tmsTasks';
+export * from './tmsTasksReason';
 export * from './tmsTasksState';
 export * from './trackedSystem';
 export * from './trackedUser';
