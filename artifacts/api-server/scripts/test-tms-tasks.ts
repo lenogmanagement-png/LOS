@@ -204,6 +204,25 @@ test("no TMS grant, connection off, or not configured: hidden and TMS is never c
   assert.equal(fakeTms.calls.length, 0);
 });
 
+test("superadmins see why the card is hidden; other staff never do", async () => {
+  await pool.query("INSERT INTO accounts(id,email,full_name,role) VALUES('boss','boss@example.com','boss','superadmin')");
+  const reason = async () => { const { body } = await get("boss", "?refresh=1"); return [body.state, body.reason, body.configuredClientIds]; };
+  assert.deepEqual(await reason(), ["hidden", "no_access", ["sys_dev_tms", "sys_tms"]]);
+  await pool.query("UPDATE systems SET integration_url=NULL WHERE id=1");
+  assert.deepEqual((await reason())[1], "no_api_address");
+  await pool.query("UPDATE systems SET integration_enabled=false WHERE id=1");
+  assert.deepEqual((await reason())[1], "connection_off");
+  await pool.query("UPDATE systems SET integration_enabled=true, integration_url=$1 WHERE id=1", [`${tmsBase}/api/lenog-integration/v1`]);
+  const saved = process.env.LOS_TMS_CLIENT_ID;
+  process.env.LOS_TMS_CLIENT_ID = "sys_typo";
+  assert.deepEqual(await reason(), ["hidden", "system_not_found", ["sys_typo"]]);
+  process.env.LOS_TMS_CLIENT_ID = "";
+  assert.deepEqual(await reason(), ["hidden", "not_configured", []]);
+  process.env.LOS_TMS_CLIENT_ID = saved;
+  // Ordinary staff get only the state.
+  assert.deepEqual((await get("bob", "?refresh=1")).body, { state: "hidden" });
+});
+
 test("signed out and deleted accounts are refused", async () => {
   assert.equal((await get(null)).status, 401);
   assert.equal((await get("deleted")).status, 403);

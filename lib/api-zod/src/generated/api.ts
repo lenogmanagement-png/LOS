@@ -1678,7 +1678,9 @@ export const GetMyTmsTasksResponse = zod.object({
   "url": zod.string()
 })).optional(),
   "fetchedAt": zod.string().optional(),
-  "stale": zod.boolean().optional()
+  "stale": zod.boolean().optional(),
+  "reason": zod.enum(['not_configured', 'system_not_found', 'connection_off', 'no_api_address', 'no_access', 'unknown']).optional().describe('Superadmins only, when state is hidden: which setup check failed.'),
+  "configuredClientIds": zod.array(zod.string()).optional().describe('Superadmins only, when state is hidden: client IDs read from LOS_TMS_CLIENT_ID.')
 })
 
 

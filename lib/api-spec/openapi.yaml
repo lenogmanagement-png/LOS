@@ -4583,6 +4583,25 @@
           },
           "stale": {
             "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Superadmins only, when state is hidden: which setup check failed.",
+            "enum": [
+              "not_configured",
+              "system_not_found",
+              "connection_off",
+              "no_api_address",
+              "no_access",
+              "unknown"
+            ]
+          },
+          "configuredClientIds": {
+            "type": "array",
+            "description": "Superadmins only, when state is hidden: client IDs read from LOS_TMS_CLIENT_ID.",
+            "items": {
+              "type": "string"
+            }
           }
         }
       }
