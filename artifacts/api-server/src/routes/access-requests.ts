@@ -111,12 +111,12 @@ router.patch("/admin/access-requests/:id", writeGuard, requireAccount, requireAd
   await db.transaction(async tx => {
     const [request] = await tx.select().from(accessRequests).where(eq(accessRequests.id, id)).for("update");
     if (!request) { failure = { code: 404, error: "Request not found." }; return; }
+    if (request.status !== "pending") { failure = { code: 409, error: "This request has already been handled." }; return; }
     if (status === "approved") {
       const [account] = await tx.select({ id: accounts.id }).from(accounts)
         .where(and(eq(accounts.id, request.accountId), isNull(accounts.deletedAt)));
       if (!account) { failure = { code: 409, error: "This account has been deleted. Reject the request instead." }; return; }
     }
-    if (request.status !== "pending") { failure = { code: 409, error: "This request has already been handled." }; return; }
     await tx.update(accessRequests).set({ status, resolvedBy: res.locals.account.id, resolvedAt: new Date() }).where(eq(accessRequests.id, id));
     if (status === "approved") {
       await tx.insert(systemAccess).values({ accountId: request.accountId, systemId: request.systemId, grantedBy: res.locals.account.id }).onConflictDoNothing();

@@ -167,7 +167,7 @@ function DailyLoginChart({ totals }: { totals: DailyLoginTotal[] }) {
       config={config}
       className="h-[400px] w-full min-w-0 aspect-auto"
       role="img"
-      aria-label="Daily logged-in users by connected system and portal only (UTC), shown as grouped bars."
+      aria-label="Daily logged-in users by connected system and portal only (Malaysia time), shown as grouped bars."
     >
       <BarChart
         accessibilityLayer
@@ -327,7 +327,7 @@ export function LoginDashboard({
               </p>
             )}
             <p>
-              Dates use UTC. Login evidence from before portal registration is
+              Dates use Malaysia time (UTC+8). Login evidence from before portal registration is
               counted on the registration date.
             </p>
           </div>
@@ -350,7 +350,8 @@ export function LoginDashboard({
             </p>
           )}
           <p className="text-xs text-gray-500">
-            Each person counts once per system per UTC day. Someone using
+            Covers the last 90 days. Each person counts once per system per
+            day, Malaysia time (UTC+8). Someone using
             multiple systems appears in each system's bar; the tooltip shows the
             day's unique user total. Portal only excludes anyone with a recorded
             system sign-in that day. Existing portal sessions can also sign into
