@@ -35,7 +35,8 @@
     "test:homepage-preferences-ui": "node artifacts/api-server/scripts/test-homepage-preferences-ui.mjs && node artifacts/api-server/scripts/test-homepage-preferences-race-ui.mjs",
     "prepare:pinning-release": "node scripts/prepare-pinning-release.mjs",
     "test:tms-tasks": "pnpm --filter @workspace/scripts exec node --experimental-test-module-mocks --import tsx ../artifacts/api-server/scripts/test-tms-tasks.ts",
-    "test:tms-tasks-ui": "node artifacts/api-server/scripts/test-tms-tasks-ui.mjs"
+    "test:tms-tasks-ui": "node artifacts/api-server/scripts/test-tms-tasks-ui.mjs",
+    "update": "node scripts/update-from-github.mjs"
   },
   "private": true,
   "dependencies": {
