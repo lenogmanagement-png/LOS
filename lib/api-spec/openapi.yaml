@@ -2413,6 +2413,36 @@
           }
         }
       }
+    },
+    "/account/tms-tasks": {
+      "get": {
+        "operationId": "getMyTmsTasks",
+        "parameters": [
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The signed-in person's open TMS tasks. state hidden: no TMS access or connection off; unlinked: no TMS account matched yet; unavailable: TMS did not answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TmsTasks"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4463,6 +4493,96 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 2147483647
+          }
+        }
+      },
+      "TmsTask": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "status",
+          "currentStatus",
+          "priority",
+          "dueDate",
+          "department",
+          "parentTitle",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "currentStatus": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priority": {
+            "type": "string"
+          },
+          "dueDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "department": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parentTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "TmsTasks": {
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "hidden",
+              "unlinked",
+              "unavailable",
+              "ok"
+            ]
+          },
+          "openUrl": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TmsTask"
+            }
+          },
+          "fetchedAt": {
+            "type": "string"
+          },
+          "stale": {
+            "type": "boolean"
           }
         }
       }
