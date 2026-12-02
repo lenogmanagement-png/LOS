@@ -992,6 +992,21 @@ export const TmsTasksState = {
   ok: 'ok',
 } as const;
 
+/**
+ * Superadmins only, when state is hidden: which setup check failed.
+ */
+export type TmsTasksReason = typeof TmsTasksReason[keyof typeof TmsTasksReason];
+
+
+export const TmsTasksReason = {
+  not_configured: 'not_configured',
+  system_not_found: 'system_not_found',
+  connection_off: 'connection_off',
+  no_api_address: 'no_api_address',
+  no_access: 'no_access',
+  unknown: 'unknown',
+} as const;
+
 export interface TmsTasks {
   state: TmsTasksState;
   openUrl?: string;
@@ -999,6 +1014,10 @@ export interface TmsTasks {
   items?: TmsTask[];
   fetchedAt?: string;
   stale?: boolean;
+  /** Superadmins only, when state is hidden: which setup check failed. */
+  reason?: TmsTasksReason;
+  /** Superadmins only, when state is hidden: client IDs read from LOS_TMS_CLIENT_ID. */
+  configuredClientIds?: string[];
 }
 
 export type ListAuditLogParams = {
