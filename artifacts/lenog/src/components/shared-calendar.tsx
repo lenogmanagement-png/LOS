@@ -126,7 +126,7 @@ export function SharedCalendar({ canManage, standalone = false }: { canManage: b
         }}
         labels={{ labelDayButton: (day, modifiers, options, dateLib) =>
           labelDayButton(day, modifiers, options, dateLib) + (modifiers.reminder ? ", has reminders" : "") }}
-        className="w-full p-0"
+        className="w-full bg-white p-0"
         classNames={{
           root: "w-full",
           button_previous: "inline-flex size-8 items-center justify-center rounded-md hover:bg-gray-100 aria-disabled:opacity-50",
@@ -247,7 +247,7 @@ export function SharedCalendar({ canManage, standalone = false }: { canManage: b
           </p>}
         </div>
       </section>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-3xl rounded-xl">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-3xl rounded-xl bg-white">
         <div className="space-y-1.5 pr-7">
           <DialogTitle>Shared calendar</DialogTitle>
           <DialogDescription>Reminders for everyone in the portal.</DialogDescription>
