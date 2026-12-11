@@ -62,6 +62,7 @@ function PageLink({ href, label, icon: Icon, active, boxed, onNavigate }: {
   return (
     <Link
       href={href}
+      data-tour={`nav:${href}`}
       aria-current={active ? "page" : undefined}
       onClick={onNavigate}
       className={cn(
