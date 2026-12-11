@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { navigateTo } from "@/lib/navigate";
+import { isTutorialActive } from "@/tutorial/mode";
 
 export function usePortalLaunch() {
   const queryClient = useQueryClient();
@@ -30,6 +31,11 @@ export function usePortalLaunch() {
       const validAddress = allowHttp ? /^https?:\/\//i : /^https:\/\//i;
       if (!validAddress.test(redirectTo)) throw new Error("The destination address is unavailable. Contact your administrator.");
       navigateTo(redirectTo);
+      // A lesson stays on this page, so the button must not stay on "Opening…".
+      if (isTutorialActive()) {
+        launchingRef.current = false;
+        setLaunchingKey(null);
+      }
     } catch (error) {
       launchingRef.current = false;
       setLaunchingKey(null);

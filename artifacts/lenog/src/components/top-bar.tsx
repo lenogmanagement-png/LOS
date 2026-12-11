@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { AccountMenu } from "@/components/account-menu";
 import { PortalBrand, PortalNavigationDrawer } from "@/components/portal-navigation";
 import { usePresenceHeartbeat } from "@/hooks/use-presence-heartbeat";
+import { TutorialButton } from "@/tutorial/tutorial-launcher";
 import { cn } from "@/lib/utils";
 
 // Shared header for signed-in screens.
@@ -40,6 +41,7 @@ export function TopBar({ profile, children, sidebarVisible, onToggleSidebar }: {
         </div>
         <nav aria-label="Portal tools" className="flex shrink-0 items-center gap-1 sm:gap-2">
           {children}
+          <TutorialButton />
           <AccountMenu profile={profile} />
         </nav>
       </div>

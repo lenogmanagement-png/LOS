@@ -17,6 +17,7 @@ import { publishableKeyFromHost } from '@clerk/react/internal';
 
 import Login from '@/pages/login';
 import Authorize from '@/pages/authorize';
+import { TutorialProvider } from '@/tutorial/tutorial-provider';
 // Sign-in and the SSO hand-off (/authorize) load first and stay small; every other page downloads on first visit.
 // After a Republish the old page files are gone, so a tab opened before it reloads once to get the new ones.
 const RELOADED_FOR_UPDATE = 'lenog:reloaded-for-update';
@@ -99,6 +100,7 @@ function ClerkProviderWithRoutes() {
       routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
     >
       <ClerkQueryClientCacheInvalidator />
+      <TutorialProvider>
       <RoutedErrorBoundary>
         <Suspense fallback={<PageLoading />}>
         <Switch>
@@ -121,6 +123,7 @@ function ClerkProviderWithRoutes() {
         </Switch>
         </Suspense>
       </RoutedErrorBoundary>
+      </TutorialProvider>
     </ClerkProvider>
   );
 }

@@ -37,3 +37,5 @@ export * from "./departments";
 
 export * from "./homepage-preferences";
 export * from "./homepage-shortcuts";
+
+export * from "./tutorial-progress";
