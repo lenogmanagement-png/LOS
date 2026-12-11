@@ -5,6 +5,7 @@ import router from "./routes";
 import { logger } from "./lib/logger";
 import { clerkMiddleware } from "@clerk/express";
 import { publishableKeyFromHost } from "@clerk/shared/keys";
+import { tutorialWriteGuard } from "./middlewares/tutorial";
 import { CLERK_PROXY_PATH, clerkProxyMiddleware, getClerkProxyHost } from "./middlewares/clerkProxyMiddleware";
 
 const app: Express = express();
@@ -46,6 +47,8 @@ app.use(clerkMiddleware((req) => ({
     process.env.CLERK_PUBLISHABLE_KEY,
   ),
 })));
+// While a tutorial lesson runs in this browser, refuse writes that slipped past its sandbox.
+app.use("/api", tutorialWriteGuard);
 app.use("/api", router);
 app.use(((err, req, res, _next) => {
   req.log.error({ errorType: err?.name }, "Request failed");

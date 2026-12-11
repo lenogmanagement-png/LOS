@@ -37,8 +37,10 @@
     "test:tms-tasks": "pnpm --filter @workspace/scripts exec node --experimental-test-module-mocks --import tsx ../artifacts/api-server/scripts/test-tms-tasks.ts",
     "test:tms-tasks-ui": "node artifacts/api-server/scripts/test-tms-tasks-ui.mjs",
     "test:portal-messages": "pnpm --filter @workspace/scripts exec node --experimental-test-module-mocks --import tsx ../artifacts/api-server/scripts/test-portal-messages.ts",
-    "test:backend": "pnpm run test:system-navigation && pnpm run test:oidc-release && pnpm run test:tms-tasks && pnpm run test:direct-launch && pnpm run test:announcer && pnpm run test:homepage-preferences && pnpm run test:departments && pnpm run test:account-deletion && pnpm run test:account-recovery && pnpm run test:login-tracking && pnpm run test:portal-messages",
-    "test:ui": "pnpm run test:system-navigation-ui && pnpm run test:direct-launch-ui && pnpm run test:tms-tasks-ui && pnpm run test:announcer-ui && pnpm run test:departments-ui && pnpm run test:homepage-preferences-ui && pnpm run test:login-tracking-ui && pnpm run test:account-deletion-ui && pnpm run test:account-recovery-ui",
+    "test:tutorial": "pnpm --filter @workspace/scripts exec node --experimental-test-module-mocks --import tsx ../artifacts/api-server/scripts/test-tutorial.ts",
+    "test:tutorial-ui": "node artifacts/api-server/scripts/test-tutorial-ui.mjs",
+    "test:backend": "pnpm run test:system-navigation && pnpm run test:oidc-release && pnpm run test:tms-tasks && pnpm run test:direct-launch && pnpm run test:announcer && pnpm run test:homepage-preferences && pnpm run test:departments && pnpm run test:account-deletion && pnpm run test:account-recovery && pnpm run test:login-tracking && pnpm run test:portal-messages && pnpm run test:tutorial",
+    "test:ui": "pnpm run test:system-navigation-ui && pnpm run test:direct-launch-ui && pnpm run test:tms-tasks-ui && pnpm run test:announcer-ui && pnpm run test:departments-ui && pnpm run test:homepage-preferences-ui && pnpm run test:login-tracking-ui && pnpm run test:account-deletion-ui && pnpm run test:account-recovery-ui && pnpm run test:tutorial-ui",
     "update": "node scripts/update-from-github.mjs"
   },
   "private": true,
