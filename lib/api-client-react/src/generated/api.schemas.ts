@@ -1020,6 +1020,199 @@ export interface TmsTasks {
   configuredClientIds?: string[];
 }
 
+export type DevDiarySystem = typeof DevDiarySystem[keyof typeof DevDiarySystem];
+
+
+export const DevDiarySystem = {
+  los: 'los',
+  'admin-system': 'admin-system',
+  ticketing: 'ticketing',
+  tms: 'tms',
+  hrms: 'hrms',
+  odos: 'odos',
+  crms: 'crms',
+  hsems: 'hsems',
+  fms: 'fms',
+  'project-hub': 'project-hub',
+  all: 'all',
+} as const;
+
+export type DevDiaryKind = typeof DevDiaryKind[keyof typeof DevDiaryKind];
+
+
+export const DevDiaryKind = {
+  new: 'new',
+  improvement: 'improvement',
+  fix: 'fix',
+} as const;
+
+export type DevDiaryEntrySource = typeof DevDiaryEntrySource[keyof typeof DevDiaryEntrySource];
+
+
+export const DevDiaryEntrySource = {
+  ticket: 'ticket',
+  project: 'project',
+  manual: 'manual',
+} as const;
+
+export interface DevDiaryEntry {
+  id: number;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  /**
+     * What changed, in plain language.
+     * @minLength 1
+     * @maxLength 600
+     */
+  summary: string;
+  /**
+     * How it improves the system or the work.
+     * @maxLength 1200
+     */
+  benefit: string;
+  system: DevDiarySystem;
+  kind: DevDiaryKind;
+  /** When it went live (Malaysia date). */
+  deliveredOn: string;
+  /**
+     * @maxItems 10
+     * @items.minLength 1
+     * @items.maxLength 24
+     */
+  ticketRefs: string[];
+  /**
+     * Requesting department, never a personal name.
+     * @maxLength 80
+     * @nullable
+     */
+  requestedBy?: string | null;
+  source: DevDiaryEntrySource;
+}
+
+export type ManagedDevDiaryEntry = DevDiaryEntry & ({
+  visible: boolean;
+  sourceKey: string;
+  /** @nullable */
+  editedByName?: string | null;
+  /** @nullable */
+  editedAt?: string | null;
+  createdAt?: string;
+});
+
+export interface DevDiaryInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  /**
+     * What changed, in plain language.
+     * @minLength 1
+     * @maxLength 600
+     */
+  summary: string;
+  /**
+     * How it improves the system or the work.
+     * @maxLength 1200
+     */
+  benefit?: string;
+  system: DevDiarySystem;
+  kind: DevDiaryKind;
+  /** When it went live (Malaysia date). */
+  deliveredOn: string;
+  /**
+     * @maxItems 10
+     * @items.minLength 1
+     * @items.maxLength 24
+     */
+  ticketRefs?: string[];
+  /**
+     * Requesting department, never a personal name.
+     * @maxLength 80
+     * @nullable
+     */
+  requestedBy?: string | null;
+  visible?: boolean;
+}
+
+export type DevDiaryIngestEntrySource = typeof DevDiaryIngestEntrySource[keyof typeof DevDiaryIngestEntrySource];
+
+
+export const DevDiaryIngestEntrySource = {
+  ticket: 'ticket',
+  project: 'project',
+} as const;
+
+export interface DevDiaryIngestEntry {
+  /**
+     * @minLength 3
+     * @maxLength 120
+     * @pattern ^(ticket|pr|story):[A-Za-z0-9._:#-]+$
+     */
+  sourceKey: string;
+  source: DevDiaryIngestEntrySource;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  /**
+     * What changed, in plain language.
+     * @minLength 1
+     * @maxLength 600
+     */
+  summary: string;
+  /**
+     * How it improves the system or the work.
+     * @maxLength 1200
+     */
+  benefit?: string;
+  system: DevDiarySystem;
+  kind: DevDiaryKind;
+  /** When it went live (Malaysia date). */
+  deliveredOn: string;
+  /**
+     * @maxItems 10
+     * @items.minLength 1
+     * @items.maxLength 24
+     */
+  ticketRefs?: string[];
+  /**
+     * Requesting department, never a personal name.
+     * @maxLength 80
+     * @nullable
+     */
+  requestedBy?: string | null;
+  /** Only used when the entry is new. Send false to hold it as a draft. */
+  visible?: boolean;
+}
+
+export interface DevDiaryIngestBody {
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  entries: DevDiaryIngestEntry[];
+}
+
+export interface DevDiaryIngestResult {
+  created: number;
+  updated: number;
+  unchanged: number;
+  keptEdited: number;
+}
+
+export interface DevDiaryList {
+  entries: DevDiaryEntry[];
+}
+
+export interface ManagedDevDiaryList {
+  entries: ManagedDevDiaryEntry[];
+}
+
 export type ListAuditLogParams = {
 /**
  * @minimum 1

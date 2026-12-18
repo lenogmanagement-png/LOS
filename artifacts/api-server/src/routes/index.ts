@@ -21,6 +21,7 @@ import portalMessagesRouter from "./portal-messages";
 import integrationRouter from "./integration";
 import tmsTasksRouter from "./tms-tasks";
 import tutorialRouter from "./tutorial";
+import devDiariesRouter from "./dev-diaries";
 
 import loginTrackingRouter from "./login-tracking";
 import { createSystemNavigationRouter } from "./system-navigation";
@@ -53,5 +54,6 @@ router.use(portalMessagesRouter);
 router.use(integrationRouter);
 router.use(tmsTasksRouter);
 router.use(tutorialRouter);
+router.use(devDiariesRouter);
 
 export default router;
