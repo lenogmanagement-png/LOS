@@ -7,11 +7,11 @@ export type AuditTarget = { type: string; id?: string | number; label: string };
 
 // Records who changed what, for Superadmin Portal → Activity log.
 // Never put passwords, client secrets, hashes, tokens or image data in `details`.
-export async function writeAudit(entry: { actor?: Actor; action: string; target?: AuditTarget; details?: Record<string, unknown> }, transaction?: Pick<typeof db, "insert">) {
+export async function writeAudit(entry: { actor?: Actor; actorName?: string; action: string; target?: AuditTarget; details?: Record<string, unknown> }, transaction?: Pick<typeof db, "insert">) {
   const save = async () => {
     await (transaction ?? db).insert(auditLog).values({
       actorId: entry.actor?.id ?? null,
-      actorName: entry.actor?.fullName ?? "Lenog setup",
+      actorName: entry.actor?.fullName ?? entry.actorName ?? "Lenog setup",
       actorEmail: entry.actor?.email ?? null,
       action: entry.action,
       targetType: entry.target?.type ?? null,

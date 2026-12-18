@@ -144,6 +144,16 @@ const PRESENCE = () => [
 
 export const OVERDUE_TASK = "Submit the monthly HSE inspection report";
 
+// Demo Max Dev Diaries entries, newest first, dated relative to today so the card always looks current.
+const DEV_DIARIES = () => {
+  const day = (offset: number) => new Date(Date.now() - offset * 86_400_000).toISOString().slice(0, 10);
+  return [
+    { id: 3, title: "Demo: faster sign in to every system", summary: "Practice entry for the tutorial.", benefit: "Shows how diary entries look.", system: "los", kind: "improvement", deliveredOn: day(1), ticketRefs: ["#901"], requestedBy: "Operation", source: "ticket" },
+    { id: 2, title: "Demo: new report in HRMS", summary: "Practice entry for the tutorial.", benefit: "Shows how diary entries look.", system: "hrms", kind: "new", deliveredOn: day(4), ticketRefs: [], requestedBy: "HR", source: "project" },
+    { id: 1, title: "Demo: dates fixed in HSE MS", summary: "Practice entry for the tutorial.", benefit: "Shows how diary entries look.", system: "hsems", kind: "fix", deliveredOn: day(9), ticketRefs: [], requestedBy: null, source: "project" },
+  ];
+};
+
 const TMS_TASKS = () => {
   const task = (id: string, title: string, offsetDays: number | null, extra: Json = {}) => ({
     id, title, status: "todo", currentStatus: null, priority: "medium",
@@ -456,6 +466,11 @@ export function registerPortalFixtures(routes: Routes, ctx: SandboxContext): voi
     reminders = reminders.filter(r => String(r.id) !== m[1]);
     return noContent();
   });
+
+  // Max Dev Diaries: read only demo entries for the home page card and the diary page.
+  const diaries = DEV_DIARIES();
+  routes.get("/api/dev-diaries", () => ({ entries: diaries }));
+  routes.get("/api/manage/dev-diaries", () => ({ entries: diaries.map(entry => ({ ...entry, visible: true, sourceKey: `story:demo-${entry.id}`, editedByName: null, editedAt: null })) }));
 
   // Notice board.
   routes.get("/api/notices", () => notices);

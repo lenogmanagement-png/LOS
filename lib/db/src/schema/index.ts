@@ -39,3 +39,5 @@ export * from "./homepage-preferences";
 export * from "./homepage-shortcuts";
 
 export * from "./tutorial-progress";
+
+export * from "./dev-diaries";

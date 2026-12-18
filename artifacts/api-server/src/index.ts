@@ -1,5 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { seedDevDiaries } from "./lib/dev-diaries";
 
 const rawPort = process.env["PORT"];
 
@@ -22,4 +23,6 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
+  // Adds any missing Max Dev Diaries backfill entries; never changes or restores existing ones.
+  void seedDevDiaries();
 });

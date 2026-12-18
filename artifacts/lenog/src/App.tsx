@@ -44,6 +44,7 @@ const GeneralInfo = lazyPage(() => import('@/pages/general-info'));
 const AllSystems = lazyPage(() => import('@/pages/all-systems'));
 const CalendarPage = lazyPage(() => import('@/pages/calendar'));
 const MessagePage = lazyPage(() => import('@/pages/message'));
+const DevDiariesPage = lazyPage(() => import('@/pages/dev-diaries'));
 
 const queryClient = new QueryClient();
 
@@ -111,6 +112,7 @@ function ClerkProviderWithRoutes() {
           <Route path="/message" component={MessagePage} />
           <Route path="/general-info" component={GeneralInfo} />
           <Route path="/all-systems" component={AllSystems} />
+          <Route path="/dev-diaries" component={DevDiariesPage} />
           <Route path="/admin" component={AdminScreen} />
           <Route path="/authorize" component={Authorize} />
           <Route path="/switch-system/:id">{params => <SwitchSystem systemId={params.id} />}</Route>
