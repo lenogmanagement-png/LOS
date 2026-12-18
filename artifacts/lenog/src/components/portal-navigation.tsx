@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CalendarDays, ChevronRight, FileText, House, LayoutGrid, Menu, MessagesSquare, PanelsTopLeft, type LucideIcon } from "lucide-react";
+import { BookOpenCheck, CalendarDays, ChevronRight, FileText, House, LayoutGrid, Menu, MessagesSquare, PanelsTopLeft, type LucideIcon } from "lucide-react";
 import { Link, useLocation, useRouter } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -13,6 +13,7 @@ const mainPages = [
 const otherPages = [
   { href: "/general-info", label: "General info", icon: FileText },
   { href: "/all-systems", label: "All Systems", icon: LayoutGrid },
+  { href: "/dev-diaries", label: "Max Dev Diaries", icon: BookOpenCheck },
 ];
 
 export function PortalBrand({ className, onDark = false, onNavigate }: {

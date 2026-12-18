@@ -40,6 +40,10 @@ import type {
   DeletedAccount,
   Department,
   DepartmentInput,
+  DevDiaryIngestBody,
+  DevDiaryIngestResult,
+  DevDiaryInput,
+  DevDiaryList,
   GeneralInfo,
   GeneralInfoFile,
   GeneralInfoTitle,
@@ -61,6 +65,8 @@ import type {
   ListSystemVisitsParams,
   LoginTracker,
   ManagedAnnouncement,
+  ManagedDevDiaryEntry,
+  ManagedDevDiaryList,
   ManagedHomepageShortcut,
   ManagedSystem,
   Message,
@@ -6493,4 +6499,473 @@ export function useGetMyTmsTasks<TData = Awaited<ReturnType<typeof getMyTmsTasks
 
 
 
+
+export const getListDevDiariesUrl = () => {
+
+
+
+
+  return `/api/dev-diaries`
+}
+
+/**
+ * @summary Live Max Dev Diaries entries for signed-in staff, newest first
+ */
+export const listDevDiaries = async ( options?: Parameters<typeof customFetch>[1]): Promise<DevDiaryList> => {
+
+  return customFetch<DevDiaryList>(getListDevDiariesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDevDiariesQueryKey = () => {
+    return [
+    `/api/dev-diaries`
+    ] as const;
+    }
+
+
+export const getListDevDiariesQueryOptions = <TData = Awaited<ReturnType<typeof listDevDiaries>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDevDiaries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDevDiariesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDevDiaries>>> = ({ signal }) => listDevDiaries({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDevDiaries>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListDevDiariesQueryResult = NonNullable<Awaited<ReturnType<typeof listDevDiaries>>>
+export type ListDevDiariesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Live Max Dev Diaries entries for signed-in staff, newest first
+ */
+
+export function useListDevDiaries<TData = Awaited<ReturnType<typeof listDevDiaries>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDevDiaries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListDevDiariesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListManagedDevDiariesUrl = () => {
+
+
+
+
+  return `/api/manage/dev-diaries`
+}
+
+export const listManagedDevDiaries = async ( options?: Parameters<typeof customFetch>[1]): Promise<ManagedDevDiaryList> => {
+
+  return customFetch<ManagedDevDiaryList>(getListManagedDevDiariesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListManagedDevDiariesQueryKey = () => {
+    return [
+    `/api/manage/dev-diaries`
+    ] as const;
+    }
+
+
+export const getListManagedDevDiariesQueryOptions = <TData = Awaited<ReturnType<typeof listManagedDevDiaries>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listManagedDevDiaries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListManagedDevDiariesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listManagedDevDiaries>>> = ({ signal }) => listManagedDevDiaries({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listManagedDevDiaries>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListManagedDevDiariesQueryResult = NonNullable<Awaited<ReturnType<typeof listManagedDevDiaries>>>
+export type ListManagedDevDiariesQueryError = ErrorType<unknown>
+
+
+
+export function useListManagedDevDiaries<TData = Awaited<ReturnType<typeof listManagedDevDiaries>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listManagedDevDiaries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListManagedDevDiariesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateDevDiaryUrl = () => {
+
+
+
+
+  return `/api/manage/dev-diaries`
+}
+
+export const createDevDiary = async (devDiaryInput: DevDiaryInput, options?: Parameters<typeof customFetch>[1]): Promise<ManagedDevDiaryEntry> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ManagedDevDiaryEntry>(getCreateDevDiaryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(devDiaryInput)
+  }
+);}
+
+
+
+
+
+export const getCreateDevDiaryMutationKey = () => ['createDevDiary'] as const;
+
+export const getCreateDevDiaryMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDevDiary>>, TError,CreateDevDiaryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDevDiary>>, TError,CreateDevDiaryMutationVariables, TContext> => {
+
+const mutationKey = getCreateDevDiaryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDevDiary>>, CreateDevDiaryMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createDevDiary(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateDevDiaryMutationResult = NonNullable<Awaited<ReturnType<typeof createDevDiary>>>
+    export type CreateDevDiaryMutationBody = BodyType<DevDiaryInput>
+    export type CreateDevDiaryMutationError = ErrorType<unknown>
+    export type CreateDevDiaryMutationVariables = {data: BodyType<DevDiaryInput>}
+
+    export const useCreateDevDiary = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDevDiary>>, TError,CreateDevDiaryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createDevDiary>>,
+        TError,
+        CreateDevDiaryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateDevDiaryMutationOptions(options));
+    }
+
+export const getUpdateDevDiaryUrl = (id: number,) => {
+
+
+
+
+  return `/api/manage/dev-diaries/${id}`
+}
+
+export const updateDevDiary = async (id: number,
+    devDiaryInput: DevDiaryInput, options?: Parameters<typeof customFetch>[1]): Promise<ManagedDevDiaryEntry> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ManagedDevDiaryEntry>(getUpdateDevDiaryUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(devDiaryInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateDevDiaryMutationKey = () => ['updateDevDiary'] as const;
+
+export const getUpdateDevDiaryMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDevDiary>>, TError,UpdateDevDiaryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateDevDiary>>, TError,UpdateDevDiaryMutationVariables, TContext> => {
+
+const mutationKey = getUpdateDevDiaryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateDevDiary>>, UpdateDevDiaryMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateDevDiary(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateDevDiaryMutationResult = NonNullable<Awaited<ReturnType<typeof updateDevDiary>>>
+    export type UpdateDevDiaryMutationBody = BodyType<DevDiaryInput>
+    export type UpdateDevDiaryMutationError = ErrorType<unknown>
+    export type UpdateDevDiaryMutationVariables = {id: number;data: BodyType<DevDiaryInput>}
+
+    export const useUpdateDevDiary = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDevDiary>>, TError,UpdateDevDiaryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateDevDiary>>,
+        TError,
+        UpdateDevDiaryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateDevDiaryMutationOptions(options));
+    }
+
+export const getDeleteDevDiaryUrl = (id: number,) => {
+
+
+
+
+  return `/api/manage/dev-diaries/${id}`
+}
+
+export const deleteDevDiary = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteDevDiaryUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteDevDiaryMutationKey = () => ['deleteDevDiary'] as const;
+
+export const getDeleteDevDiaryMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDevDiary>>, TError,DeleteDevDiaryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteDevDiary>>, TError,DeleteDevDiaryMutationVariables, TContext> => {
+
+const mutationKey = getDeleteDevDiaryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteDevDiary>>, DeleteDevDiaryMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteDevDiary(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteDevDiaryMutationResult = NonNullable<Awaited<ReturnType<typeof deleteDevDiary>>>
+
+    export type DeleteDevDiaryMutationError = ErrorType<unknown>
+    export type DeleteDevDiaryMutationVariables = {id: number}
+
+    export const useDeleteDevDiary = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDevDiary>>, TError,DeleteDevDiaryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteDevDiary>>,
+        TError,
+        DeleteDevDiaryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteDevDiaryMutationOptions(options));
+    }
+
+export const getIngestDevDiariesUrl = () => {
+
+
+
+
+  return `/api/integration/dev-diaries`
+}
+
+/**
+ * @summary Keyed endpoint for the hourly development check. Bearer DEV_DIARY_INGEST_KEY; idempotent on sourceKey.
+ */
+export const ingestDevDiaries = async (devDiaryIngestBody: DevDiaryIngestBody, options?: Parameters<typeof customFetch>[1]): Promise<DevDiaryIngestResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DevDiaryIngestResult>(getIngestDevDiariesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(devDiaryIngestBody)
+  }
+);}
+
+
+
+
+
+export const getIngestDevDiariesMutationKey = () => ['ingestDevDiaries'] as const;
+
+export const getIngestDevDiariesMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ingestDevDiaries>>, TError,IngestDevDiariesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof ingestDevDiaries>>, TError,IngestDevDiariesMutationVariables, TContext> => {
+
+const mutationKey = getIngestDevDiariesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof ingestDevDiaries>>, IngestDevDiariesMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  ingestDevDiaries(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type IngestDevDiariesMutationResult = NonNullable<Awaited<ReturnType<typeof ingestDevDiaries>>>
+    export type IngestDevDiariesMutationBody = BodyType<DevDiaryIngestBody>
+    export type IngestDevDiariesMutationError = ErrorType<unknown>
+    export type IngestDevDiariesMutationVariables = {data: BodyType<DevDiaryIngestBody>}
+
+    /**
+ * @summary Keyed endpoint for the hourly development check. Bearer DEV_DIARY_INGEST_KEY; idempotent on sourceKey.
+ */
+export const useIngestDevDiaries = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ingestDevDiaries>>, TError,IngestDevDiariesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof ingestDevDiaries>>,
+        TError,
+        IngestDevDiariesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getIngestDevDiariesMutationOptions(options));
+    }
 

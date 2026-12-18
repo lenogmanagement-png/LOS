@@ -1684,3 +1684,259 @@ export const GetMyTmsTasksResponse = zod.object({
 })
 
 
+/**
+ * @summary Live Max Dev Diaries entries for signed-in staff, newest first
+ */
+export const listDevDiariesResponseEntriesItemTitleMax = 120;
+
+export const listDevDiariesResponseEntriesItemSummaryMax = 600;
+
+export const listDevDiariesResponseEntriesItemBenefitMax = 1200;
+
+export const listDevDiariesResponseEntriesItemTicketRefsItemMax = 24;
+
+export const listDevDiariesResponseEntriesItemTicketRefsMax = 10;
+
+export const listDevDiariesResponseEntriesItemRequestedByMax = 80;
+
+
+
+export const ListDevDiariesResponse = zod.object({
+  "entries": zod.array(zod.object({
+  "id": zod.number().int(),
+  "title": zod.string().min(1).max(listDevDiariesResponseEntriesItemTitleMax),
+  "summary": zod.string().min(1).max(listDevDiariesResponseEntriesItemSummaryMax).describe('What changed, in plain language.'),
+  "benefit": zod.string().max(listDevDiariesResponseEntriesItemBenefitMax).describe('How it improves the system or the work.'),
+  "system": zod.enum(['los', 'admin-system', 'ticketing', 'tms', 'hrms', 'odos', 'crms', 'hsems', 'fms', 'project-hub', 'all']),
+  "kind": zod.enum(['new', 'improvement', 'fix']),
+  "deliveredOn": zod.coerce.date().describe('When it went live (Malaysia date).'),
+  "ticketRefs": zod.array(zod.string().min(1).max(listDevDiariesResponseEntriesItemTicketRefsItemMax)).max(listDevDiariesResponseEntriesItemTicketRefsMax),
+  "requestedBy": zod.string().max(listDevDiariesResponseEntriesItemRequestedByMax).nullish().describe('Requesting department, never a personal name.'),
+  "source": zod.enum(['ticket', 'project', 'manual'])
+}))
+})
+
+
+export const listManagedDevDiariesResponseEntriesItemOneTitleMax = 120;
+
+export const listManagedDevDiariesResponseEntriesItemOneSummaryMax = 600;
+
+export const listManagedDevDiariesResponseEntriesItemOneBenefitMax = 1200;
+
+export const listManagedDevDiariesResponseEntriesItemOneTicketRefsItemMax = 24;
+
+export const listManagedDevDiariesResponseEntriesItemOneTicketRefsMax = 10;
+
+export const listManagedDevDiariesResponseEntriesItemOneRequestedByMax = 80;
+
+
+
+export const ListManagedDevDiariesResponse = zod.object({
+  "entries": zod.array(zod.object({
+  "id": zod.number().int(),
+  "title": zod.string().min(1).max(listManagedDevDiariesResponseEntriesItemOneTitleMax),
+  "summary": zod.string().min(1).max(listManagedDevDiariesResponseEntriesItemOneSummaryMax).describe('What changed, in plain language.'),
+  "benefit": zod.string().max(listManagedDevDiariesResponseEntriesItemOneBenefitMax).describe('How it improves the system or the work.'),
+  "system": zod.enum(['los', 'admin-system', 'ticketing', 'tms', 'hrms', 'odos', 'crms', 'hsems', 'fms', 'project-hub', 'all']),
+  "kind": zod.enum(['new', 'improvement', 'fix']),
+  "deliveredOn": zod.coerce.date().describe('When it went live (Malaysia date).'),
+  "ticketRefs": zod.array(zod.string().min(1).max(listManagedDevDiariesResponseEntriesItemOneTicketRefsItemMax)).max(listManagedDevDiariesResponseEntriesItemOneTicketRefsMax),
+  "requestedBy": zod.string().max(listManagedDevDiariesResponseEntriesItemOneRequestedByMax).nullish().describe('Requesting department, never a personal name.'),
+  "source": zod.enum(['ticket', 'project', 'manual'])
+}).and(zod.object({
+  "visible": zod.boolean(),
+  "sourceKey": zod.string(),
+  "editedByName": zod.string().nullish(),
+  "editedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date().optional()
+})))
+})
+
+
+export const createDevDiaryBodyTitleMax = 120;
+
+export const createDevDiaryBodySummaryMax = 600;
+
+export const createDevDiaryBodyBenefitMax = 1200;
+
+export const createDevDiaryBodyTicketRefsItemMax = 24;
+
+export const createDevDiaryBodyTicketRefsMax = 10;
+
+export const createDevDiaryBodyRequestedByMax = 80;
+
+export const createDevDiaryBodyVisibleDefault = true;
+
+export const CreateDevDiaryBody = zod.object({
+  "title": zod.string().min(1).max(createDevDiaryBodyTitleMax),
+  "summary": zod.string().min(1).max(createDevDiaryBodySummaryMax).describe('What changed, in plain language.'),
+  "benefit": zod.string().max(createDevDiaryBodyBenefitMax).optional().describe('How it improves the system or the work.'),
+  "system": zod.enum(['los', 'admin-system', 'ticketing', 'tms', 'hrms', 'odos', 'crms', 'hsems', 'fms', 'project-hub', 'all']),
+  "kind": zod.enum(['new', 'improvement', 'fix']),
+  "deliveredOn": zod.coerce.date().describe('When it went live (Malaysia date).'),
+  "ticketRefs": zod.array(zod.string().min(1).max(createDevDiaryBodyTicketRefsItemMax)).max(createDevDiaryBodyTicketRefsMax).optional(),
+  "requestedBy": zod.string().max(createDevDiaryBodyRequestedByMax).nullish().describe('Requesting department, never a personal name.'),
+  "visible": zod.boolean().default(createDevDiaryBodyVisibleDefault)
+})
+
+export const createDevDiaryResponseOneTitleMax = 120;
+
+export const createDevDiaryResponseOneSummaryMax = 600;
+
+export const createDevDiaryResponseOneBenefitMax = 1200;
+
+export const createDevDiaryResponseOneTicketRefsItemMax = 24;
+
+export const createDevDiaryResponseOneTicketRefsMax = 10;
+
+export const createDevDiaryResponseOneRequestedByMax = 80;
+
+
+
+export const CreateDevDiaryResponse = zod.object({
+  "id": zod.number().int(),
+  "title": zod.string().min(1).max(createDevDiaryResponseOneTitleMax),
+  "summary": zod.string().min(1).max(createDevDiaryResponseOneSummaryMax).describe('What changed, in plain language.'),
+  "benefit": zod.string().max(createDevDiaryResponseOneBenefitMax).describe('How it improves the system or the work.'),
+  "system": zod.enum(['los', 'admin-system', 'ticketing', 'tms', 'hrms', 'odos', 'crms', 'hsems', 'fms', 'project-hub', 'all']),
+  "kind": zod.enum(['new', 'improvement', 'fix']),
+  "deliveredOn": zod.coerce.date().describe('When it went live (Malaysia date).'),
+  "ticketRefs": zod.array(zod.string().min(1).max(createDevDiaryResponseOneTicketRefsItemMax)).max(createDevDiaryResponseOneTicketRefsMax),
+  "requestedBy": zod.string().max(createDevDiaryResponseOneRequestedByMax).nullish().describe('Requesting department, never a personal name.'),
+  "source": zod.enum(['ticket', 'project', 'manual'])
+}).and(zod.object({
+  "visible": zod.boolean(),
+  "sourceKey": zod.string(),
+  "editedByName": zod.string().nullish(),
+  "editedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date().optional()
+}))
+
+
+export const updateDevDiaryPathIdMax = 2147483647;
+
+
+
+export const UpdateDevDiaryParams = zod.object({
+  "id": zod.coerce.number().int().min(1).max(updateDevDiaryPathIdMax)
+})
+
+export const updateDevDiaryBodyTitleMax = 120;
+
+export const updateDevDiaryBodySummaryMax = 600;
+
+export const updateDevDiaryBodyBenefitMax = 1200;
+
+export const updateDevDiaryBodyTicketRefsItemMax = 24;
+
+export const updateDevDiaryBodyTicketRefsMax = 10;
+
+export const updateDevDiaryBodyRequestedByMax = 80;
+
+export const updateDevDiaryBodyVisibleDefault = true;
+
+export const UpdateDevDiaryBody = zod.object({
+  "title": zod.string().min(1).max(updateDevDiaryBodyTitleMax),
+  "summary": zod.string().min(1).max(updateDevDiaryBodySummaryMax).describe('What changed, in plain language.'),
+  "benefit": zod.string().max(updateDevDiaryBodyBenefitMax).optional().describe('How it improves the system or the work.'),
+  "system": zod.enum(['los', 'admin-system', 'ticketing', 'tms', 'hrms', 'odos', 'crms', 'hsems', 'fms', 'project-hub', 'all']),
+  "kind": zod.enum(['new', 'improvement', 'fix']),
+  "deliveredOn": zod.coerce.date().describe('When it went live (Malaysia date).'),
+  "ticketRefs": zod.array(zod.string().min(1).max(updateDevDiaryBodyTicketRefsItemMax)).max(updateDevDiaryBodyTicketRefsMax).optional(),
+  "requestedBy": zod.string().max(updateDevDiaryBodyRequestedByMax).nullish().describe('Requesting department, never a personal name.'),
+  "visible": zod.boolean().default(updateDevDiaryBodyVisibleDefault)
+})
+
+export const updateDevDiaryResponseOneTitleMax = 120;
+
+export const updateDevDiaryResponseOneSummaryMax = 600;
+
+export const updateDevDiaryResponseOneBenefitMax = 1200;
+
+export const updateDevDiaryResponseOneTicketRefsItemMax = 24;
+
+export const updateDevDiaryResponseOneTicketRefsMax = 10;
+
+export const updateDevDiaryResponseOneRequestedByMax = 80;
+
+
+
+export const UpdateDevDiaryResponse = zod.object({
+  "id": zod.number().int(),
+  "title": zod.string().min(1).max(updateDevDiaryResponseOneTitleMax),
+  "summary": zod.string().min(1).max(updateDevDiaryResponseOneSummaryMax).describe('What changed, in plain language.'),
+  "benefit": zod.string().max(updateDevDiaryResponseOneBenefitMax).describe('How it improves the system or the work.'),
+  "system": zod.enum(['los', 'admin-system', 'ticketing', 'tms', 'hrms', 'odos', 'crms', 'hsems', 'fms', 'project-hub', 'all']),
+  "kind": zod.enum(['new', 'improvement', 'fix']),
+  "deliveredOn": zod.coerce.date().describe('When it went live (Malaysia date).'),
+  "ticketRefs": zod.array(zod.string().min(1).max(updateDevDiaryResponseOneTicketRefsItemMax)).max(updateDevDiaryResponseOneTicketRefsMax),
+  "requestedBy": zod.string().max(updateDevDiaryResponseOneRequestedByMax).nullish().describe('Requesting department, never a personal name.'),
+  "source": zod.enum(['ticket', 'project', 'manual'])
+}).and(zod.object({
+  "visible": zod.boolean(),
+  "sourceKey": zod.string(),
+  "editedByName": zod.string().nullish(),
+  "editedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date().optional()
+}))
+
+
+export const deleteDevDiaryPathIdMax = 2147483647;
+
+
+
+export const DeleteDevDiaryParams = zod.object({
+  "id": zod.coerce.number().int().min(1).max(deleteDevDiaryPathIdMax)
+})
+
+export const DeleteDevDiaryResponse = zod.void()
+
+
+/**
+ * @summary Keyed endpoint for the hourly development check. Bearer DEV_DIARY_INGEST_KEY; idempotent on sourceKey.
+ */
+export const ingestDevDiariesBodyEntriesItemSourceKeyMin = 3;
+export const ingestDevDiariesBodyEntriesItemSourceKeyMax = 120;
+
+
+export const ingestDevDiariesBodyEntriesItemSourceKeyRegExp = new RegExp('^(ticket|pr|story):[A-Za-z0-9._:#-]+$');
+export const ingestDevDiariesBodyEntriesItemTitleMax = 120;
+
+export const ingestDevDiariesBodyEntriesItemSummaryMax = 600;
+
+export const ingestDevDiariesBodyEntriesItemBenefitMax = 1200;
+
+export const ingestDevDiariesBodyEntriesItemTicketRefsItemMax = 24;
+
+export const ingestDevDiariesBodyEntriesItemTicketRefsMax = 10;
+
+export const ingestDevDiariesBodyEntriesItemRequestedByMax = 80;
+
+export const ingestDevDiariesBodyEntriesMax = 100;
+
+
+
+export const IngestDevDiariesBody = zod.object({
+  "entries": zod.array(zod.object({
+  "sourceKey": zod.string().min(ingestDevDiariesBodyEntriesItemSourceKeyMin).max(ingestDevDiariesBodyEntriesItemSourceKeyMax).regex(ingestDevDiariesBodyEntriesItemSourceKeyRegExp),
+  "source": zod.enum(['ticket', 'project']),
+  "title": zod.string().min(1).max(ingestDevDiariesBodyEntriesItemTitleMax),
+  "summary": zod.string().min(1).max(ingestDevDiariesBodyEntriesItemSummaryMax).describe('What changed, in plain language.'),
+  "benefit": zod.string().max(ingestDevDiariesBodyEntriesItemBenefitMax).optional().describe('How it improves the system or the work.'),
+  "system": zod.enum(['los', 'admin-system', 'ticketing', 'tms', 'hrms', 'odos', 'crms', 'hsems', 'fms', 'project-hub', 'all']),
+  "kind": zod.enum(['new', 'improvement', 'fix']),
+  "deliveredOn": zod.coerce.date().describe('When it went live (Malaysia date).'),
+  "ticketRefs": zod.array(zod.string().min(1).max(ingestDevDiariesBodyEntriesItemTicketRefsItemMax)).max(ingestDevDiariesBodyEntriesItemTicketRefsMax).optional(),
+  "requestedBy": zod.string().max(ingestDevDiariesBodyEntriesItemRequestedByMax).nullish().describe('Requesting department, never a personal name.'),
+  "visible": zod.boolean().optional().describe('Only used when the entry is new. Send false to hold it as a draft.')
+})).min(1).max(ingestDevDiariesBodyEntriesMax)
+})
+
+export const IngestDevDiariesResponse = zod.object({
+  "created": zod.number().int(),
+  "updated": zod.number().int(),
+  "unchanged": zod.number().int(),
+  "keptEdited": zod.number().int()
+})
+
+

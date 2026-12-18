@@ -39,6 +39,8 @@ app.use(cors({ origin: false }));
 app.use("/api/admin/import-users", express.json({ limit: "2mb" }));
 app.use(["/api/admin/systems/:id/preview", "/api/admin/systems/:id/icon"], express.json({ limit: "1mb" }));
 app.use("/api/manage/announcements", express.json({ limit: "1mb" }));
+// The hourly development check sends up to 100 diary entries at once.
+app.use("/api/integration/dev-diaries", express.json({ limit: "512kb" }));
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(clerkMiddleware((req) => ({

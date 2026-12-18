@@ -2443,6 +2443,153 @@
           }
         }
       }
+    },
+    "/dev-diaries": {
+      "get": {
+        "operationId": "listDevDiaries",
+        "summary": "Live Max Dev Diaries entries for signed-in staff, newest first",
+        "responses": {
+          "200": {
+            "description": "Entries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevDiaryList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/manage/dev-diaries": {
+      "get": {
+        "operationId": "listManagedDevDiaries",
+        "responses": {
+          "200": {
+            "description": "Every entry, hidden ones included",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedDevDiaryList"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createDevDiary",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevDiaryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedDevDiaryEntry"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/manage/dev-diaries/{id}": {
+      "put": {
+        "operationId": "updateDevDiary",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevDiaryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedDevDiaryEntry"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteDevDiary",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Entry removed (entries added by hand only)"
+          }
+        }
+      }
+    },
+    "/integration/dev-diaries": {
+      "post": {
+        "operationId": "ingestDevDiaries",
+        "summary": "Keyed endpoint for the hourly development check. Bearer DEV_DIARY_INGEST_KEY; idempotent on sourceKey.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevDiaryIngestBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevDiaryIngestResult"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4601,6 +4748,342 @@
             "description": "Superadmins only, when state is hidden: client IDs read from LOS_TMS_CLIENT_ID.",
             "items": {
               "type": "string"
+            }
+          }
+        }
+      },
+      "DevDiarySystem": {
+        "type": "string",
+        "enum": [
+          "los",
+          "admin-system",
+          "ticketing",
+          "tms",
+          "hrms",
+          "odos",
+          "crms",
+          "hsems",
+          "fms",
+          "project-hub",
+          "all"
+        ]
+      },
+      "DevDiaryKind": {
+        "type": "string",
+        "enum": [
+          "new",
+          "improvement",
+          "fix"
+        ]
+      },
+      "DevDiaryEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "benefit",
+          "system",
+          "kind",
+          "deliveredOn",
+          "ticketRefs",
+          "source"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600,
+            "description": "What changed, in plain language."
+          },
+          "benefit": {
+            "type": "string",
+            "maxLength": 1200,
+            "description": "How it improves the system or the work."
+          },
+          "system": {
+            "$ref": "#/components/schemas/DevDiarySystem"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DevDiaryKind"
+          },
+          "deliveredOn": {
+            "type": "string",
+            "format": "date",
+            "description": "When it went live (Malaysia date)."
+          },
+          "ticketRefs": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24
+            }
+          },
+          "requestedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80,
+            "description": "Requesting department, never a personal name."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "ticket",
+              "project",
+              "manual"
+            ]
+          }
+        }
+      },
+      "ManagedDevDiaryEntry": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DevDiaryEntry"
+          },
+          {
+            "type": "object",
+            "required": [
+              "visible",
+              "sourceKey"
+            ],
+            "properties": {
+              "visible": {
+                "type": "boolean"
+              },
+              "sourceKey": {
+                "type": "string"
+              },
+              "editedByName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "editedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        ]
+      },
+      "DevDiaryInput": {
+        "type": "object",
+        "required": [
+          "title",
+          "summary",
+          "system",
+          "kind",
+          "deliveredOn"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600,
+            "description": "What changed, in plain language."
+          },
+          "benefit": {
+            "type": "string",
+            "maxLength": 1200,
+            "description": "How it improves the system or the work."
+          },
+          "system": {
+            "$ref": "#/components/schemas/DevDiarySystem"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DevDiaryKind"
+          },
+          "deliveredOn": {
+            "type": "string",
+            "format": "date",
+            "description": "When it went live (Malaysia date)."
+          },
+          "ticketRefs": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24
+            }
+          },
+          "requestedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80,
+            "description": "Requesting department, never a personal name."
+          },
+          "visible": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "DevDiaryIngestEntry": {
+        "type": "object",
+        "required": [
+          "sourceKey",
+          "source",
+          "title",
+          "summary",
+          "system",
+          "kind",
+          "deliveredOn"
+        ],
+        "properties": {
+          "sourceKey": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120,
+            "pattern": "^(ticket|pr|story):[A-Za-z0-9._:#-]+$"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "ticket",
+              "project"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600,
+            "description": "What changed, in plain language."
+          },
+          "benefit": {
+            "type": "string",
+            "maxLength": 1200,
+            "description": "How it improves the system or the work."
+          },
+          "system": {
+            "$ref": "#/components/schemas/DevDiarySystem"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DevDiaryKind"
+          },
+          "deliveredOn": {
+            "type": "string",
+            "format": "date",
+            "description": "When it went live (Malaysia date)."
+          },
+          "ticketRefs": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24
+            }
+          },
+          "requestedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80,
+            "description": "Requesting department, never a personal name."
+          },
+          "visible": {
+            "type": "boolean",
+            "description": "Only used when the entry is new. Send false to hold it as a draft."
+          }
+        }
+      },
+      "DevDiaryIngestBody": {
+        "type": "object",
+        "required": [
+          "entries"
+        ],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/DevDiaryIngestEntry"
+            }
+          }
+        }
+      },
+      "DevDiaryIngestResult": {
+        "type": "object",
+        "required": [
+          "created",
+          "updated",
+          "unchanged",
+          "keptEdited"
+        ],
+        "properties": {
+          "created": {
+            "type": "integer"
+          },
+          "updated": {
+            "type": "integer"
+          },
+          "unchanged": {
+            "type": "integer"
+          },
+          "keptEdited": {
+            "type": "integer"
+          }
+        }
+      },
+      "DevDiaryList": {
+        "type": "object",
+        "required": [
+          "entries"
+        ],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DevDiaryEntry"
+            }
+          }
+        }
+      },
+      "ManagedDevDiaryList": {
+        "type": "object",
+        "required": [
+          "entries"
+        ],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManagedDevDiaryEntry"
             }
           }
         }
