@@ -14,6 +14,8 @@ import { ease } from "@/lib/motion";
 
 const systemsKey = getListAccountSystemsQueryKey();
 const grid = "grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3";
+// Simple view tiles are square: two across on a phone, then as many tiles of at least 12.5rem as fit.
+const simpleGrid = "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]";
 
 export function SystemsDirectory({ launcher: { launch, launchingKey }, allOnly = false }: {
   launcher: ReturnType<typeof usePortalLaunch>;
@@ -37,7 +39,17 @@ export function SystemsDirectory({ launcher: { launch, launchingKey }, allOnly =
 
   let cards;
   if (catalog.isLoading) {
-    cards = (
+    cards = simple ? (
+      <div className={simpleGrid}>
+        {[0, 1, 2, 3].map(index => (
+          <div key={index} className="portal-surface flex aspect-square flex-col items-center gap-2 p-3 sm:gap-3 sm:p-4">
+            <div className="mt-auto size-9 animate-pulse rounded-xl bg-gray-100 sm:size-14 sm:rounded-2xl" />
+            <div className="mb-auto h-4 w-2/3 animate-pulse rounded bg-gray-100" />
+            <div className="h-9 w-full animate-pulse rounded-xl bg-gray-100 sm:h-10" />
+          </div>
+        ))}
+      </div>
+    ) : (
       <div className={`${grid} gap-4`}>
         {[0, 1, 2].map(index => (
           <div key={index} className="portal-surface overflow-hidden">
@@ -72,7 +84,7 @@ export function SystemsDirectory({ launcher: { launch, launchingKey }, allOnly =
     );
   } else {
     cards = (
-      <div className={`${grid} ${simple ? "gap-3" : "gap-4"}`}>
+      <div className={simple ? simpleGrid : `${grid} gap-4`}>
         {ordered.map((system, index) => (
           <SystemCard
             key={system.id}

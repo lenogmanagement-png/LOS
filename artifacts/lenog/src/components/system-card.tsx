@@ -75,26 +75,29 @@ export function SystemCard({ system, index, expanded, onToggle, onRequestAccess,
     return () => window.clearTimeout(timer);
   }, [expanded, simple]);
 
+  // Square tiles are narrow on a phone, so their button is a little shorter with less side padding.
+  const buttonSize = simple ? "h-9 gap-1.5 px-1.5 text-[13px] sm:h-10 sm:px-3 sm:text-sm" : "h-11 px-5";
+
   const action = system.hasAccess ? (
     checkedLaunch ? (
       <Button
         onClick={onLaunch}
         disabled={launching}
         aria-label={`Open System: ${name}`}
-        className="group/open h-11 w-full rounded-xl bg-[#0D7259] px-5 text-white hover:bg-[#0A5C48]"
+        className={`group/open ${buttonSize} w-full rounded-xl bg-[#0D7259] text-white hover:bg-[#0A5C48]`}
       >
         {launching ? "Opening…" : "Open System"}
         {launching ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4 transition-transform group-hover/open:translate-x-1" />}
       </Button>
     ) : system.launchUrl ? (
-      <Button asChild className="group/open h-11 w-full rounded-xl bg-[#0D7259] px-5 text-white hover:bg-[#0A5C48]">
+      <Button asChild className={`group/open ${buttonSize} w-full rounded-xl bg-[#0D7259] text-white hover:bg-[#0A5C48]`}>
         <a href={system.launchUrl} aria-label={`Open System: ${name}`}>
           Open System
           <ArrowRight className="h-4 w-4 transition-transform group-hover/open:translate-x-1" />
         </a>
       </Button>
     ) : (
-      <Button disabled className="h-11 w-full rounded-xl" title="The system's login-start address is unavailable. Contact your administrator.">
+      <Button disabled className={`${buttonSize} w-full rounded-xl`} title="The system's login-start address is unavailable. Contact your administrator.">
         Open System
       </Button>
     )
@@ -104,23 +107,28 @@ export function SystemCard({ system, index, expanded, onToggle, onRequestAccess,
       disabled={pending}
       aria-label={`Request Access: ${name}${pending ? " (request pending)" : ""}`}
       variant="outline"
-      className="h-11 w-full rounded-xl border-[#0D7259]/40 px-5 text-[#0D7259] hover:border-[#0D7259] hover:bg-[#0D7259]/5 hover:text-[#0A5C48]"
+      className={`${buttonSize} w-full rounded-xl border-[#0D7259]/40 text-[#0D7259] hover:border-[#0D7259] hover:bg-[#0D7259]/5 hover:text-[#0A5C48]`}
     >
       {pending ? <Clock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
       {simple && pending ? "Request pending" : "Request Access"}
     </Button>
   );
 
+  // Simple view: a square tile with the icon and name centred above one button.
+  // aspect-square keeps it square; a long name on a narrow phone may make it a little taller instead of cutting the button off.
   if (simple) {
     return (
-      <div className="portal-surface flex min-w-0 flex-col gap-3 p-3">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#0D7259]/10 text-[#0D7259]">
+      <div className="portal-surface flex aspect-square min-w-0 flex-col gap-2 p-3 transition-[box-shadow,border-color] duration-300 hover:border-primary/25 hover:shadow-md sm:gap-3 sm:p-4">
+        <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1.5 text-center sm:gap-3">
+          <div className={`flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl sm:size-14 sm:rounded-2xl ${system.hasAccess
+            ? "bg-[#0D7259]/10 text-[#0D7259]"
+            : "bg-gray-100 text-gray-400"}`}
+          >
             {system.iconUrl
-              ? <img src={system.iconUrl} alt="" loading="lazy" className="size-full object-contain p-1.5" />
-              : <AppWindow aria-hidden className="size-5" />}
+              ? <img src={system.iconUrl} alt="" loading="lazy" className={`size-full object-contain p-1.5 sm:p-2 ${system.hasAccess ? "" : "grayscale opacity-70"}`} />
+              : <AppWindow aria-hidden className="size-5 sm:size-7" />}
           </div>
-          <h3 className="min-w-0 break-words font-semibold text-gray-900">{name}</h3>
+          <h3 title={name} className="line-clamp-3 min-h-[2lh] w-full min-w-0 break-words text-[13px] font-semibold leading-4 text-gray-900 sm:text-[15px] sm:leading-snug">{name}</h3>
         </div>
         {action}
       </div>
