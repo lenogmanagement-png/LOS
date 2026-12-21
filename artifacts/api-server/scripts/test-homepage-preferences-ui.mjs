@@ -163,6 +163,17 @@ mount();
     check(panel().querySelector('img').getAttribute("src") === "/system-icon.png", "Simple view icon missing");
     check(!panel().querySelector('button[aria-expanded]'), "Simple view showed detail controls");
     check(panel().querySelector('[aria-label="Request Access: System 7"]'), "Access request missing in simple view");
+    // Simple view tiles are square, two across on a phone, and their buttons fit inside them.
+    const tiles = [...panel().querySelectorAll("h3")].map(h3 => h3.closest(".portal-surface"));
+    for (const tile of tiles) {
+      const box = tile.getBoundingClientRect();
+      check(Math.abs(box.width - box.height) <= 1, "Simple view tile is not square: " + box.width + "x" + box.height);
+      const button = tile.querySelector("a, button");
+      check(button.scrollWidth <= button.clientWidth && button.getBoundingClientRect().right <= box.right, "Simple view button overflows its tile");
+    }
+    const tileColumns = getComputedStyle(tiles[0].parentElement).gridTemplateColumns.split(" ").length;
+    check(innerWidth >= 640 ? tileColumns > 2 : tileColumns === 2, "Unexpected simple view column count: " + tileColumns + " width " + innerWidth);
+    check(document.documentElement.scrollWidth <= innerWidth, "Horizontal overflow in simple view");
     if (scenario === "simple") {
       panel().querySelector('button[aria-label="Open System: Compact System 1"]').click();
       await wait(() => window.navigatedTo === "https://system.example.invalid/login");
