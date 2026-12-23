@@ -1,6 +1,6 @@
 import type { Lesson } from "../types";
 import { DEMO_SYSTEM } from "../fixtures";
-import { askStep, dialogText, goStep, norm, rules, t } from "./helpers";
+import { accountMenuTarget, askStep, dialogText, goStep, norm, rules, t } from "./helpers";
 
 const HRMS = "HR Management System";
 
@@ -20,13 +20,13 @@ export const requestAccessLesson: Lesson = {
       id: "intro",
       title: t("No access yet?", "Belum ada akses?"),
       body: t(
-        `A grey card with \"No access\" is a system you cannot open yet. You ask the superadmin for access from the card. Click Request Access on the ${HRMS} card.`,
-        `Kad kelabu dengan \"No access\" ialah sistem yang belum boleh anda buka. Anda memohon akses daripada superadmin melalui kad itu. Klik Request Access pada kad ${HRMS}.`,
+        `A card with a grey icon and a Request Access button is a system you cannot open yet. You ask the superadmin for access from the card. Click Request Access on the ${HRMS} card.`,
+        `Kad dengan ikon kelabu dan butang Request Access ialah sistem yang belum boleh anda buka. Anda memohon akses daripada superadmin melalui kad itu. Klik Request Access pada kad ${HRMS}.`,
       ),
       target: `[aria-label="Request Access: ${HRMS}"]`,
       page: "/app",
       check: { kind: "dom", test: () => dialogText().includes(`Request access to ${HRMS}`) },
-      hint: t("Scroll down to the grey cards. The button is at the bottom of the card.", "Tatal ke bawah ke kad kelabu. Butang berada di bahagian bawah kad."),
+      hint: t("The systems you cannot open come last. The button is at the bottom of the card.", "Sistem yang belum boleh dibuka berada di hujung senarai. Butang berada di bahagian bawah kad."),
     },
     {
       id: "send-request",
@@ -63,11 +63,11 @@ export const requestAccessLesson: Lesson = {
       "requests-page",
       t("All your requests in one list", "Semua permohonan anda dalam satu senarai"),
       t(
-        "Open your account menu at the top right and choose Request access.",
-        "Buka menu akaun anda di bahagian atas kanan dan pilih Request access.",
+        "Open your account menu (My space in the sidebar, or your picture at the top right on a phone) and choose Request access.",
+        "Buka menu akaun anda (My space di bar sisi, atau gambar anda di bahagian atas kanan pada telefon) dan pilih Request access.",
       ),
       /^\/account\/request-access\/?$/,
-      { target: [{ selector: '[role="menuitem"]', text: "Request access" }, '[aria-label="Account menu"]'] },
+      { target: [{ selector: '[role="menuitem"]', text: "Request access" }, accountMenuTarget] },
     ),
     askStep(
       "rejected",
@@ -87,8 +87,8 @@ export const requestAccessLesson: Lesson = {
       id: "wrap-up",
       title: t("Requests go to the superadmin", "Permohonan dihantar kepada superadmin"),
       body: t(
-        "Once your request is approved, the card turns green and Open System appears. You don't need to do anything else.",
-        "Selepas permohonan anda diluluskan, kad bertukar hijau dan butang Open System dipaparkan. Anda tidak perlu melakukan apa-apa lagi.",
+        "Once your request is approved, the icon turns green and Open System appears. You don't need to do anything else.",
+        "Selepas permohonan anda diluluskan, ikon bertukar hijau dan butang Open System dipaparkan. Anda tidak perlu melakukan apa-apa lagi.",
       ),
       check: { kind: "next" },
     },

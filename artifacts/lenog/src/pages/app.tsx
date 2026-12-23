@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useAuth, useClerk } from "@clerk/react";
 import { Link, useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { ArrowUpRight, Megaphone, ShieldCheck } from "lucide-react";
+import { Megaphone, ShieldCheck } from "lucide-react";
 import {
   useGetProfile,
   getGetProfileQueryKey,
@@ -20,17 +20,14 @@ import { DevDiariesPanel } from "@/components/dev-diaries-panel";
 import { OnlinePanel } from "@/components/online-panel";
 import { SharedCalendar } from "@/components/shared-calendar";
 import { NoticeBoard } from "@/components/notice-board";
-import { AnnouncementCarousel } from "@/components/announcement-carousel";
+import { AnnouncementRow } from "@/components/announcement-row";
+import { GettingStarted } from "@/components/getting-started";
+import { WelcomeBanner } from "@/components/welcome-banner";
 import { SystemsDirectory } from "@/components/systems-directory";
 import { usePortalLaunch } from "@/hooks/use-portal-launch";
 import { canManageAnnouncements } from "@/lib/roles";
 import { ease } from "@/lib/motion";
 import { useQueryClient } from "@tanstack/react-query";
-
-function greeting() {
-  const hour = new Date().getHours();
-  return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-}
 
 export default function App() {
   const { signOut } = useClerk();
@@ -94,12 +91,8 @@ export default function App() {
   // Everyone sees every system; superadmins also get a portal link
   return (
     <PortalLayout profile={profile} actions={profile?.role === "superadmin" && <TopBarLink href="/admin" icon={ShieldCheck}>Superadmin Portal</TopBarLink>}>
-      <main className="w-full px-4 pt-3 pb-8 sm:px-6 sm:pt-4 sm:pb-10">
-        {/* Systems fill the available width; the online panel sits on the right (below the systems on small screens). */}
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
-        <div className="w-full min-w-0">
-        <p className="mb-3 text-sm font-semibold text-primary">{greeting()}, {profile?.fullName.split(" ")[0]}</p>
-        <div role="group" aria-label="Homepage shortcuts" className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <main className="w-full pb-8 sm:pb-10">
+        <WelcomeBanner firstName={profile?.fullName.split(" ")[0]}>
           {shortcuts.data?.map(shortcut => {
             const key = `shortcut-${shortcut.slot}`;
             const opening = launchingKey === key;
@@ -108,78 +101,73 @@ export default function App() {
                 key={shortcut.slot}
                 type="button"
                 variant="outline"
-                className="h-auto min-h-10 min-w-0 justify-between gap-2 border-card-border px-3 py-2 text-left text-xs text-primary"
+                className="h-auto min-h-10 min-w-0 rounded-[20px] border-white/35 bg-[#071A18]/45 px-4 py-1.5 text-left text-[13px] font-semibold text-white hover:border-white/60 hover:bg-white/15 hover:text-white focus-visible:ring-[#6DE1BA] disabled:opacity-70"
                 disabled={shortcut.status !== "ready" || launchingKey !== null}
                 onClick={() => void launch(key, shortcut.label, () => launchHomepageShortcut(shortcut.slot), getListHomepageShortcutsQueryKey(), true)}
               >
                 <span className="min-w-0 whitespace-normal break-words">
                   <span className="block">{shortcut.label}</span>
                   {opening && <span className="block text-xs font-normal">Opening…</span>}
-                  {shortcut.status === "unconfigured" && <span className="block text-xs font-normal text-gray-600">Setup required</span>}
-                  {shortcut.status === "unavailable" && <span className="block text-xs font-normal text-gray-600">Unavailable</span>}
+                  {shortcut.status === "unconfigured" && <span className="block text-xs font-normal">Setup required</span>}
+                  {shortcut.status === "unavailable" && <span className="block text-xs font-normal">Unavailable</span>}
                 </span>
-                <ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" />
               </Button>
             );
           })}
-          {shortcuts.isPending && <p className="col-span-full text-sm text-gray-500" role="status">Loading shortcuts…</p>}
-          {shortcuts.isError && <div className="col-span-full flex items-center gap-2 text-sm text-gray-600" role="alert">
-            Unable to load shortcuts. <Button variant="outline" size="sm" onClick={() => void shortcuts.refetch()}>Retry shortcuts</Button>
+          {shortcuts.isPending && <p className="text-sm text-[#DDEEE9]" role="status">Loading shortcuts…</p>}
+          {shortcuts.isError && <div className="flex flex-wrap items-center gap-2 text-sm text-[#DDEEE9]" role="alert">
+            Unable to load shortcuts. <Button variant="outline" size="sm" className="text-foreground" onClick={() => void shortcuts.refetch()}>Retry shortcuts</Button>
           </div>}
-        </div>
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease }}
-          className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
-        >
-          <div>
-            <h1 className="text-[22px] font-bold tracking-tight text-foreground">What's new</h1>
-          </div>
-          {canManage && (
-            <Button asChild variant="outline" size="sm" className="self-start sm:self-auto">
-              <Link href="/manage/announcements"><Megaphone className="h-4 w-4" />Manage announcements</Link>
-            </Button>
-          )}
-        </motion.div>
+        </WelcomeBanner>
 
-        {/* Announcements first, for all staff; hidden when there are none. */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.05, ease }}
-          className="mb-6"
-        >
-          {announcementsLoading ? (
-            <div className="mx-auto aspect-[16/10] w-4/5 animate-pulse rounded-2xl bg-gray-200/70 sm:aspect-[21/9] sm:w-[68%]" />
-          ) : (
-            <AnnouncementCarousel
-              compact
-              items={announcements}
-              empty={
-                <div className="portal-surface border-dashed px-6 py-6 text-center">
-                  <Megaphone className="mx-auto h-7 w-7 text-gray-300" />
-                  <p className="mt-2 text-sm text-gray-500">No announcements right now.</p>
-                </div>
-              }
-            />
-          )}
-        </motion.div>
+        {/* The first cards sit over the lower edge of the banner. Tasks and people online are on the right, or below on smaller screens. */}
+        <div className="relative -mt-14 grid gap-5 px-4 sm:px-6 lg:px-7 xl:grid-cols-[minmax(0,1fr)_21rem] xl:items-start">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease }}
+            className="min-w-0 space-y-6"
+          >
+            <SystemsDirectory launcher={launcher} />
 
-        <SystemsDirectory launcher={launcher} />
-        </div>
-        <motion.div
-          initial={{ opacity: 0, x: 12 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.5, delay: 0.15, ease }}
-          className="space-y-4"
-        >
-          <TmsTasksPanel />
-          <DevDiariesPanel />
-          <OnlinePanel currentUserId={profile?.id} />
-          <SharedCalendar canManage={canManage} />
-          <NoticeBoard canManage={canManage} />
-        </motion.div>
+            {announcementsLoading ? (
+              <div className="h-56 animate-pulse rounded-[20px] bg-gray-200/70" />
+            ) : (
+              <AnnouncementRow
+                items={announcements}
+                title={<h2 className="text-xl font-bold tracking-tight text-foreground">What's new</h2>}
+                action={canManage && (
+                  <Button asChild variant="outline" size="sm" className="h-10">
+                    <Link href="/manage/announcements"><Megaphone className="h-4 w-4" />Manage announcements</Link>
+                  </Button>
+                )}
+                empty={
+                  <div className="portal-surface border-dashed px-6 py-6 text-center">
+                    <Megaphone className="mx-auto h-7 w-7 text-gray-300" />
+                    <p className="mt-2 text-sm text-gray-500">No announcements right now.</p>
+                  </div>
+                }
+              />
+            )}
+
+            <GettingStarted />
+
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(16.5rem,100%),1fr))] gap-5">
+              <DevDiariesPanel />
+              <SharedCalendar canManage={canManage} />
+              <NoticeBoard canManage={canManage} />
+            </div>
+          </motion.div>
+          <motion.aside
+            aria-label="Your day"
+            initial={{ opacity: 0, x: 12 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.15, ease }}
+            className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(18rem,100%),1fr))] items-start gap-5"
+          >
+            <TmsTasksPanel />
+            <OnlinePanel currentUserId={profile?.id} />
+          </motion.aside>
         </div>
       </main>
     </PortalLayout>

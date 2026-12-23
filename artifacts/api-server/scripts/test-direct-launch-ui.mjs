@@ -66,7 +66,7 @@ window.addEventListener("unhandledrejection", event=>fail(event.reason));
     render(App);
     const row = () => document.querySelector('[aria-label="Homepage shortcuts"]');
     await wait(()=>row()?.querySelectorAll("button").length === 4);
-    check(row().previousElementSibling.textContent.endsWith(", alice"),"Shortcuts did not appear directly under the greeting");
+    check(row().previousElementSibling.textContent.includes(", alice"),"Shortcuts did not appear directly under the greeting");
     const [ready, ...unconfigured] = row().querySelectorAll("button");
     check(ready.textContent === buttonLabel && !ready.disabled,"Saved label or access missing");
     check(unconfigured.every(button=>button.disabled),"Unconfigured shortcuts were enabled");
@@ -155,7 +155,7 @@ const server = createServer(async (req,res) => {
     }
     else if(url.pathname==='/api/navigation/status') result={enabled:false};
     else if(url.pathname==='/api/announcements') result=[];
-    else if(url.pathname==='/api/account/homepage-preferences') result={tab:'all',pinnedSystemIds:[]};
+    else if(url.pathname==='/api/account/homepage-preferences') result={tab:'all',systemsView:'detailed',pinnedSystemIds:[]};
     else if(url.pathname==='/api/account/homepage-shortcuts') result=shortcuts.map(({ slot, label, systemId, externalUrl })=>({
       slot, label, status: externalUrl ? "ready" : systemId === null ? "unconfigured" : sopAccess ? "ready" : "unavailable",
     }));

@@ -159,7 +159,7 @@
 
 @utility portal-surface {
   border: 1px solid hsl(var(--card-border));
-  border-radius: 10px;
+  border-radius: 14px;
   background-color: hsl(var(--card));
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
 }
@@ -189,33 +189,45 @@
   --sidebar-ring: 160 70% 50%;
 }
 
-.portal-sidebar-link {
-  height: auto;
-  min-height: 2rem;
-  padding-block: 0.3rem;
-  color: hsl(var(--sidebar-foreground) / 0.86);
+.portal-sidebar-link,
+.portal-tab {
+  color: hsl(var(--sidebar-foreground) / 0.88);
 }
 
 .portal-sidebar-link > span {
-  white-space: normal;
   overflow-wrap: break-word;
   line-height: 1.25;
 }
 
 .portal-sidebar-link:hover,
-.portal-sidebar-link[aria-current="page"] {
+.portal-sidebar-link[data-state="open"] {
   background-color: hsl(var(--sidebar-accent));
   color: hsl(var(--sidebar-foreground));
 }
 
-.portal-sidebar-link[aria-current="page"] {
-  box-shadow: inset 2px 0 0 hsl(var(--sidebar-ring));
-  font-weight: 600;
+/* The page on screen is a white tile, so it stands out on the dark green. */
+.portal-sidebar-link[aria-current="page"],
+.portal-tab[aria-current="page"] {
+  background-color: #fff;
+  color: #0D7259;
+  font-weight: 700;
 }
 
-.portal-sidebar-link:focus-visible {
+.portal-sidebar-link:focus-visible,
+.portal-tab:focus-visible {
   outline: 2px solid hsl(var(--sidebar-ring));
   outline-offset: -2px;
+}
+
+/* Home page banner in the sidebar's greens. */
+.portal-banner {
+  background-image: linear-gradient(100deg, #071A18 0%, #0B2D26 45%, #0D7259 100%);
+}
+
+.portal-banner-title {
+  background-image: linear-gradient(90deg, #fff 0%, #6DE1BA 70%, #17B890 100%);
+  background-clip: text;
+  color: transparent;
 }
 
 @layer base {

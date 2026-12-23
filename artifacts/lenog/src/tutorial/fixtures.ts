@@ -295,7 +295,7 @@ function contentTypeFor(name: string): string {
 
 export function registerPortalFixtures(routes: Routes, ctx: SandboxContext): void {
   const systems = structuredClone(SYSTEMS);
-  const prefs = { tab: "all" as "all" | "pinned", systemsView: "detailed" as "detailed" | "simple", pinnedSystemIds: [] as number[] };
+  const prefs = { tab: "all" as "all" | "pinned", systemsView: "simple" as "detailed" | "simple", pinnedSystemIds: [] as number[] };
   const announcements = ANNOUNCEMENTS();
   let nextAnnouncementId = 990101;
   let reminders = REMINDERS();

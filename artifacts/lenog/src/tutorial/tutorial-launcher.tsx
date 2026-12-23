@@ -87,7 +87,7 @@ export function TutorialWelcome() {
       data-testid="tutorial-welcome"
       role="dialog"
       aria-label={tr(UI.welcomeTitle, lang)}
-      className="fixed bottom-4 right-4 z-50 w-[340px] max-w-[calc(100vw-2rem)] space-y-3 rounded-xl border border-amber-500/60 bg-card p-4 text-card-foreground shadow-2xl"
+      className="fixed bottom-20 right-4 z-50 w-[340px] md:bottom-4 max-w-[calc(100vw-2rem)] space-y-3 rounded-xl border border-amber-500/60 bg-card p-4 text-card-foreground shadow-2xl"
     >
       <div className="flex items-start gap-2">
         <GraduationCap className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />

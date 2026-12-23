@@ -5,6 +5,8 @@ import { SetHomepageSystemsViewBody, SetHomepageTabBody, SetSystemPinBody } from
 import { requireAccount, writeGuard } from "../middlewares/auth";
 
 const router = Router();
+// People who have never chosen a view get the simple tiles. A saved choice always wins.
+const DEFAULT_SYSTEMS_VIEW = "simple";
 // Identity always comes from requireAccount, never from a request body or query.
 router.use("/account/homepage-preferences", (_req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
 router.use("/account/system-pins", (_req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
@@ -19,7 +21,7 @@ router.get("/account/homepage-preferences", requireAccount, async (_req, res) =>
   ]);
   res.json({
     tab: preferences[0]?.tab ?? "all",
-    systemsView: preferences[0]?.systemsView ?? "detailed",
+    systemsView: preferences[0]?.systemsView ?? DEFAULT_SYSTEMS_VIEW,
     pinnedSystemIds: pins.map(pin => pin.systemId),
   });
 });
@@ -27,7 +29,7 @@ router.put("/account/homepage-preferences", writeGuard, requireAccount, async (r
   const parsed = SetHomepageTabBody.strict().safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: "Choose All Systems or My Pinned Systems." }); return; }
   const accountId: string = res.locals.account.id;
-  await db.insert(homepagePreferences).values({ accountId, tab: parsed.data.tab })
+  await db.insert(homepagePreferences).values({ accountId, tab: parsed.data.tab, systemsView: DEFAULT_SYSTEMS_VIEW })
     .onConflictDoUpdate({ target: homepagePreferences.accountId, set: { tab: parsed.data.tab } });
   res.json({ message: "Homepage tab saved." });
 });

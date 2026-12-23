@@ -91,7 +91,7 @@ mount();
     check(tab("pinned").getAttribute("aria-selected")==="true" && openButtons().length===1, "Homepage pin filter was not loaded");
     const rail = () => document.querySelector('aside nav[aria-label="Portal pages"]');
     const drawer = () => document.querySelector('[role="dialog"] nav[aria-label="Portal pages"]');
-    const navigationButton = () => document.querySelector('button[aria-label="Open portal navigation"]');
+    const navigationButton = () => document.querySelector('button[aria-label="More portal pages"]');
     const visibilityButton = () => document.querySelector('button[aria-controls="portal-sidebar"]');
     const mobile = scenario==="directory-mobile";
     const openNavigation = async () => {
