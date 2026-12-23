@@ -1,6 +1,6 @@
 import type { Lesson } from "../types";
 import { DEMO_ANNOUNCEMENT } from "../fixtures";
-import { askStep, dialogText, goStep, norm, rules, t } from "./helpers";
+import { askStep, dialogText, goStep, navTarget, norm, rules, t } from "./helpers";
 
 const NEW_TITLE = "Family day 2027";
 
@@ -10,8 +10,8 @@ export const announcementsLesson: Lesson = {
   group: "managing",
   title: t("Managing announcements", "Mengurus pengumuman"),
   summary: t(
-    "Post an announcement, read each one's status, and change the order of the slides.",
-    "Siarkan pengumuman, baca status setiap satu, dan tukar susunan slaid.",
+    "Post an announcement, read each one's status, and change the order of the cards.",
+    "Siarkan pengumuman, baca status setiap satu, dan tukar susunan kad.",
   ),
   minutes: 5,
   startPath: "/app",
@@ -20,8 +20,8 @@ export const announcementsLesson: Lesson = {
       "open-manager",
       t("Who manages announcements", "Siapa mengurus pengumuman"),
       t(
-        "Announcers, System Admins and superadmins manage the slides on everyone's home page. For this lesson you are an Announcer. Click Manage announcements beside \"What's new\".",
-        "Pengumum, Pentadbir Sistem dan superadmin mengurus slaid di halaman utama semua orang. Untuk pelajaran ini anda ialah Pengumum. Klik Manage announcements di sebelah \"What's new\".",
+        "Announcers, System Admins and superadmins manage the announcement cards on everyone's home page. For this lesson you are an Announcer. Click Manage announcements beside \"What's new\".",
+        "Pengumum, Pentadbir Sistem dan superadmin mengurus kad pengumuman di halaman utama semua orang. Untuk pelajaran ini anda ialah Pengumum. Klik Manage announcements di sebelah \"What's new\".",
       ),
       /^\/manage\/announcements\/?$/,
       { target: { selector: "a", text: "Manage announcements" } },
@@ -99,7 +99,7 @@ export const announcementsLesson: Lesson = {
         "Preview di bahagian atas halaman ini menunjukkan apa yang dilihat oleh kakitangan. Sekarang kembali ke halaman utama (Main Page di bar sisi) untuk melihatnya di sana.",
       ),
       /^\/app\/?$/,
-      { target: ['[data-tour="nav:/app"]', '[aria-label="Open portal navigation"]', '[aria-label="Show sidebar"]'] },
+      { target: navTarget("/app") },
     ),
     {
       id: "wrap-up",

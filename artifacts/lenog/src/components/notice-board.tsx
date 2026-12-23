@@ -74,7 +74,7 @@ export function NoticeBoard({ canManage }: { canManage: boolean }) {
         {canManage && (
           <Button ref={addButton} type="button" size="sm" variant="ghost" className="h-8 text-[#0D7259]"
             aria-haspopup="dialog" onClick={event => openEditor(event, "new")}>
-            <Plus aria-hidden /> Add notice
+            <Plus className="size-4" aria-hidden /> Add notice
           </Button>
         )}
       </div>

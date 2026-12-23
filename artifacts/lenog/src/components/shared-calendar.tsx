@@ -236,7 +236,7 @@ export function SharedCalendar({ canManage, standalone = false }: { canManage: b
           </h2>
           <DialogTrigger asChild>
             <Button type="button" variant="ghost" size="sm" className="h-8 text-[#0D7259]" aria-label="Expand shared calendar">
-              <Maximize2 aria-hidden /> Expand
+              <Maximize2 className="size-4" aria-hidden /> Expand
             </Button>
           </DialogTrigger>
         </div>

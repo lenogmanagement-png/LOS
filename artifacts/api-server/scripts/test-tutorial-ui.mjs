@@ -95,6 +95,7 @@ const server = createServer(async (req, res) => {
   if (url.pathname === "/harness.js") { res.setHeader("Content-Type", "application/javascript"); res.end(bundle.outputFiles[0].text); return; }
   if (url.pathname === "/style.css") { res.setHeader("Content-Type", "text/css"); res.end(css); return; }
   if (url.pathname === "/lenog-mark.png" && mark) { res.setHeader("Content-Type", "image/png"); res.end(mark); return; }
+  if (/^\/portal\/[\w-]+\.webp$/.test(url.pathname)) { res.setHeader("Content-Type", "image/webp"); res.end(await readFile(path.join(frontend, "public", url.pathname))); return; }
   if (url.pathname.startsWith("/api/")) {
     const cookie = req.headers.cookie ?? "";
     // The server-side guard's rule: with the tutorial cookie, only these writes may arrive.
@@ -165,6 +166,7 @@ const PLAYS = {
   systems: {
     intro: next,
     count: choose(0),
+    "detailed-view": p => p.locator("#simple-systems-view").click(),
     "expand-odos": p => p.locator('[aria-controls="system-900001-details"]').click(),
     "odos-modules": choose(1),
     "open-odos": p => p.getByRole("link", { name: "Open System: ODOS" }).click(),
@@ -172,7 +174,6 @@ const PLAYS = {
     "pinned-tab": p => p.getByRole("tab", { name: "My Pinned Systems" }).click(),
     "all-tab": p => p.getByRole("tab", { name: "All Systems" }).click(),
     "simple-view": p => p.locator("#simple-systems-view").click(),
-    "detailed-view": p => p.locator("#simple-systems-view").click(),
     shortcut: p => p.getByRole("group", { name: "Homepage shortcuts" }).getByRole("button", { name: /Apply for leave/ }).click(),
     "all-systems-page": nav("/all-systems"),
     "wrap-up": next,
@@ -258,7 +259,7 @@ const PLAYS = {
     new: p => p.getByRole("button", { name: "New announcement" }).click(),
     post: async p => {
       await p.getByPlaceholder("e.g. Hari Raya office hours").fill("Family day");
-      await p.getByPlaceholder("One or two lines shown on the slide").fill("Saturday 14 March at the city park.");
+      await p.getByPlaceholder("One or two lines shown on the card").fill("Saturday 14 March at the city park.");
       await p.getByRole("button", { name: "Post announcement" }).click();
       await expectRefusal(p, "Family day 2027");
       await p.getByPlaceholder("e.g. Hari Raya office hours").fill("Family day 2027");

@@ -21,25 +21,41 @@ export const systemsLesson: Lesson = {
       "intro",
       t("Every system in one place", "Semua sistem di satu tempat"),
       t(
-        "Under \"Your systems\" each company system has a card. A green card is a system you can open. A grey card with a lock is one you have no access to yet. In this lesson you will open a system the way you will every day.",
-        "Di bawah \"Your systems\" setiap sistem syarikat mempunyai kad. Kad hijau ialah sistem yang boleh anda buka. Kad kelabu berkunci ialah sistem yang belum boleh anda akses. Dalam pelajaran ini anda akan membuka sistem seperti yang anda lakukan setiap hari.",
+        "Under \"Your systems\" each company system has a card. A green icon and an Open System button mean you can open it. A grey icon and a Request Access button mean you have no access to it yet. In this lesson you will open a system the way you will every day.",
+        "Di bawah \"Your systems\" setiap sistem syarikat mempunyai kad. Ikon hijau dan butang Open System bermaksud anda boleh membukanya. Ikon kelabu dan butang Request Access bermaksud anda belum mempunyai akses. Dalam pelajaran ini anda akan membuka sistem seperti yang anda lakukan setiap hari.",
       ),
     ),
     askStep(
       "count",
       t("How many can you open?", "Berapa yang boleh anda buka?"),
       t(
-        "Look at the two numbers on the right of \"Your systems\". How many systems are available to you?",
-        "Lihat dua nombor di sebelah kanan \"Your systems\". Berapa banyak sistem yang tersedia untuk anda?",
+        "Look at the two numbers under \"Your systems\". How many systems are available to you?",
+        "Lihat dua nombor di bawah \"Your systems\". Berapa banyak sistem yang tersedia untuk anda?",
       ),
       [t("3", "3"), t("6", "6"), t("2", "2")],
       0,
       {
-        target: { selector: "div", text: "available to you" },
+        target: '[data-tour="systems-count"]',
         page: "/app",
-        why: t("Read the green number labelled \"available to you\", not the total.", "Baca nombor hijau berlabel \"available to you\", bukan jumlah keseluruhan."),
+        why: t("Read the green number before \"available to you\", not the total.", "Baca nombor hijau sebelum \"available to you\", bukan jumlah keseluruhan."),
       },
     ),
+    {
+      id: "detailed-view",
+      title: t("Detailed view", "Paparan terperinci"),
+      body: t(
+        "You see one small tile per system: that is the simple view. Turn \"Simple view\" off to get large cards with the details of each system.",
+        "Anda melihat satu jubin kecil bagi setiap sistem: itulah paparan ringkas. Matikan \"Simple view\" untuk mendapatkan kad besar dengan butiran setiap sistem.",
+      ),
+      target: "#simple-systems-view",
+      page: "/app",
+      check: {
+        kind: "request",
+        method: "PUT",
+        path: /^\/api\/account\/homepage-preferences\/systems-view$/,
+        validate: req => rules([req.body?.systemsView === "detailed", t("Turn Simple view off.", "Matikan Simple view.")]),
+      },
+    },
     {
       id: "expand-odos",
       title: t("See what a system does", "Lihat fungsi sesuatu sistem"),
@@ -128,10 +144,10 @@ export const systemsLesson: Lesson = {
     },
     {
       id: "simple-view",
-      title: t("Simple view", "Paparan ringkas"),
+      title: t("Back to simple view", "Kembali ke paparan ringkas"),
       body: t(
-        "Turn on \"Simple view\" next to the tabs. It shows small tiles with one button each, handy on a phone.",
-        "Hidupkan \"Simple view\" di sebelah tab. Ia menunjukkan jubin kecil dengan satu butang setiap satu, sesuai untuk telefon.",
+        "Turn \"Simple view\" on again to go back to the small tiles, handy on a phone. The portal remembers the view you choose.",
+        "Hidupkan \"Simple view\" semula untuk kembali ke jubin kecil, sesuai untuk telefon. Portal akan mengingati paparan yang anda pilih.",
       ),
       target: "#simple-systems-view",
       page: "/app",
@@ -140,22 +156,6 @@ export const systemsLesson: Lesson = {
         method: "PUT",
         path: /^\/api\/account\/homepage-preferences\/systems-view$/,
         validate: req => rules([req.body?.systemsView === "simple", t("Turn Simple view on.", "Hidupkan Simple view.")]),
-      },
-    },
-    {
-      id: "detailed-view",
-      title: t("Back to detailed view", "Kembali ke paparan terperinci"),
-      body: t(
-        "Turn \"Simple view\" off again to go back to the detailed cards.",
-        "Matikan \"Simple view\" semula untuk kembali ke kad terperinci.",
-      ),
-      target: "#simple-systems-view",
-      page: "/app",
-      check: {
-        kind: "request",
-        method: "PUT",
-        path: /^\/api\/account\/homepage-preferences\/systems-view$/,
-        validate: req => rules([req.body?.systemsView === "detailed", t("Turn Simple view off.", "Matikan Simple view.")]),
       },
     },
     {
@@ -183,8 +183,8 @@ export const systemsLesson: Lesson = {
       "wrap-up",
       t("That's how you open systems", "Begitulah cara membuka sistem"),
       t(
-        "Open System signs you in to the system with your portal account. If a system shows \"No access\", take the next lesson, \"Requesting access\".",
-        "Open System melog masuk anda ke sistem itu menggunakan akaun portal anda. Jika sesuatu sistem menunjukkan \"No access\", ambil pelajaran seterusnya, \"Memohon akses\".",
+        "Open System signs you in to the system with your portal account. If a system shows \"Request Access\", take the next lesson, \"Requesting access\".",
+        "Open System melog masuk anda ke sistem itu menggunakan akaun portal anda. Jika sesuatu sistem menunjukkan \"Request Access\", ambil pelajaran seterusnya, \"Memohon akses\".",
       ),
     ),
   ],

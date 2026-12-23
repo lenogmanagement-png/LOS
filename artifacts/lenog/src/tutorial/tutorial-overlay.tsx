@@ -149,7 +149,7 @@ export function TutorialOverlay() {
         role="dialog"
         aria-label="Tutorial"
         data-testid="tutorial-card"
-        className="fixed bottom-4 rounded-xl border border-amber-500/60 bg-card text-card-foreground shadow-2xl"
+        className="fixed bottom-20 rounded-xl border border-amber-500/60 md:bottom-4 bg-card text-card-foreground shadow-2xl"
         style={{
           zIndex: Z + 1,
           pointerEvents: "auto",

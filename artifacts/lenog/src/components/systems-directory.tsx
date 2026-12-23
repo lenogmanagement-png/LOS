@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useAuth } from "@clerk/react";
-import { motion } from "framer-motion";
 import { AppWindow } from "lucide-react";
 import { getListAccountSystemsQueryKey, launchAccountSystem, useListAccountSystems, type AccountSystem } from "@workspace/api-client-react";
 import { RequestAccessDialog } from "@/components/request-access-dialog";
@@ -10,12 +9,11 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useHomepagePreferences } from "@/hooks/use-homepage-preferences";
 import type { usePortalLaunch } from "@/hooks/use-portal-launch";
-import { ease } from "@/lib/motion";
 
 const systemsKey = getListAccountSystemsQueryKey();
 const grid = "grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3";
-// Simple view tiles are square: two across on a phone, then as many tiles of at least 12.5rem as fit.
-const simpleGrid = "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]";
+// Simple view tiles are square: two across on a phone, then as many tiles of at least 10rem as fit.
+const simpleGrid = "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]";
 
 export function SystemsDirectory({ launcher: { launch, launchingKey }, allOnly = false }: {
   launcher: ReturnType<typeof usePortalLaunch>;
@@ -35,17 +33,16 @@ export function SystemsDirectory({ launcher: { launch, launchingKey }, allOnly =
   const ordered = systems.filter(system => tab === "all" || isPinned(system))
     .sort((a, b) => Number(isPinned(b)) - Number(isPinned(a)) || Number(b.hasAccess) - Number(a.hasAccess));
   const openable = systems.filter(system => system.hasAccess).length;
-  const Heading = allOnly ? "h1" : "h2";
 
   let cards;
   if (catalog.isLoading) {
     cards = simple ? (
       <div className={simpleGrid}>
         {[0, 1, 2, 3].map(index => (
-          <div key={index} className="portal-surface flex aspect-square flex-col items-center gap-2 p-3 sm:gap-3 sm:p-4">
-            <div className="mt-auto size-9 animate-pulse rounded-xl bg-gray-100 sm:size-14 sm:rounded-2xl" />
-            <div className="mb-auto h-4 w-2/3 animate-pulse rounded bg-gray-100" />
-            <div className="h-9 w-full animate-pulse rounded-xl bg-gray-100 sm:h-10" />
+          <div key={index} className="portal-surface flex aspect-square flex-col gap-2 p-3">
+            <div className="size-10 animate-pulse rounded-xl bg-gray-100" />
+            <div className="h-4 w-2/3 animate-pulse rounded bg-gray-100" />
+            <div className="mt-auto h-10 w-full animate-pulse rounded-xl bg-gray-100" />
           </div>
         ))}
       </div>
@@ -105,30 +102,43 @@ export function SystemsDirectory({ launcher: { launch, launchingKey }, allOnly =
     );
   }
 
+  const Heading = allOnly ? "h1" : "h2";
   const directory = (
     <>
-      <div className={`mb-4 flex flex-wrap items-center gap-3 ${allOnly ? "justify-end" : "justify-between"}`}>
-        {!allOnly && (
-          <TabsList aria-label="System views" className="max-w-full">
-            <TabsTrigger value="all" disabled={preferenceControlsDisabled} className="data-[state=active]:text-[#0D7259]">All Systems</TabsTrigger>
-            <TabsTrigger value="pinned" disabled={preferenceControlsDisabled} className="data-[state=active]:text-[#0D7259]">My Pinned Systems</TabsTrigger>
-          </TabsList>
-        )}
-        <div className="flex items-center gap-2 text-sm">
-          <span aria-hidden className={simple ? "text-gray-500" : "font-medium text-[#0D7259]"}>Detailed view</span>
-          <Switch id="simple-systems-view" checked={simple} disabled={preferenceControlsDisabled}
-            onCheckedChange={checked => preferences.change({ systemsView: checked ? "simple" : "detailed" })}
-            className="data-[state=checked]:bg-[#0D7259]" />
-          <label htmlFor="simple-systems-view" className={simple ? "font-medium text-[#0D7259]" : "text-gray-500"}>Simple view</label>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div>
+          <Heading id="systems-heading" className="text-xl font-bold tracking-tight text-foreground">{allOnly ? "All Systems" : "Your systems"}</Heading>
+          <div className="flex min-h-5 flex-wrap items-center gap-x-3 text-[13px] text-gray-600">
+            {systems.length > 0 && (
+              <p data-tour="systems-count">
+                <strong className="font-bold text-primary">{openable}</strong> available to you, <strong className="font-bold text-foreground">{systems.length}</strong> in total
+              </p>
+            )}
+            <div role="status" aria-live="polite">
+              {preferences.isPending ? "Loading your preferences…" : preferences.busy ? "Saving preferences…" : preferences.saved && !preferences.saveError ? "Preferences saved." : ""}
+            </div>
+          </div>
         </div>
-      </div>
-      <div role="status" aria-live="polite" className="mb-3 text-sm text-gray-500">
-        {preferences.isPending ? "Loading your preferences…" : preferences.busy ? "Saving preferences…" : preferences.saved && !preferences.saveError ? "Preferences saved." : ""}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          {!allOnly && (
+            <TabsList aria-label="System views" className="h-10 max-w-full">
+              <TabsTrigger value="pinned" disabled={preferenceControlsDisabled} className="h-8 data-[state=active]:text-[#0D7259]">My Pinned Systems</TabsTrigger>
+              <TabsTrigger value="all" disabled={preferenceControlsDisabled} className="h-8 data-[state=active]:text-[#0D7259]">All Systems</TabsTrigger>
+            </TabsList>
+          )}
+          <div className="flex min-h-10 items-center gap-2 text-[13px]">
+            <span aria-hidden className={simple ? "text-gray-600" : "font-semibold text-[#0D7259]"}>Detailed view</span>
+            <Switch id="simple-systems-view" checked={simple} disabled={preferenceControlsDisabled}
+              onCheckedChange={checked => preferences.change({ systemsView: checked ? "simple" : "detailed" })}
+              className="data-[state=checked]:bg-[#0D7259]" />
+            <label htmlFor="simple-systems-view" className={simple ? "font-semibold text-[#0D7259]" : "text-gray-600"}>Simple view</label>
+          </div>
+        </div>
       </div>
       {preferences.isError && <div role="alert" className="mb-4 text-sm text-red-700">Unable to load your preferences. You can still open your systems. <Button variant="outline" size="sm" onClick={() => void preferences.refetch()}>Try again</Button></div>}
       {preferences.saveError && <p role="alert" className="mb-4 text-sm text-red-700">Unable to save your change. Your saved preferences have been restored. Please try again.</p>}
-      {allOnly ? cards : ["all", "pinned"].map(view => (
-        <TabsContent key={view} value={view} forceMount hidden={tab !== view}>
+      {allOnly ? cards : ["pinned", "all"].map(view => (
+        <TabsContent key={view} value={view} forceMount hidden={tab !== view} className="mt-0">
           {tab === view && cards}
         </TabsContent>
       ))}
@@ -136,35 +146,9 @@ export function SystemsDirectory({ launcher: { launch, launchingKey }, allOnly =
   );
 
   return (
-    <section aria-labelledby="systems-heading">
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, delay: 0.1, ease }}
-        className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
-      >
-        <div>
-          <Heading id="systems-heading" className="text-[22px] font-bold tracking-tight text-foreground">{allOnly ? "All Systems" : "Your systems"}</Heading>
-          <p className="mt-1.5 text-sm text-gray-500">Open a system or request access below.{!simple && " Click a card to see details."}</p>
-        </div>
-        {systems.length > 0 && (
-          <div className="flex gap-2">
-            <StatPill value={openable} label="available to you" accent />
-            <StatPill value={systems.length} label="systems in total" />
-          </div>
-        )}
-      </motion.div>
+    <section aria-labelledby="systems-heading" className="rounded-2xl border border-card-border bg-card p-3.5 shadow-[0_18px_36px_-26px_rgb(7_26_24/0.6)] sm:p-5">
       {allOnly ? directory : <Tabs value={tab} onValueChange={value => preferences.change({ tab: value as "all" | "pinned" })}>{directory}</Tabs>}
       <RequestAccessDialog system={requestFor} onClose={() => setRequestFor(null)} />
     </section>
-  );
-}
-
-function StatPill({ value, label, accent }: { value: number; label: string; accent?: boolean }) {
-  return (
-    <div className={`portal-surface px-3 py-2 ${accent ? "border-primary/15 bg-primary/5" : ""}`}>
-      <div className={`font-display text-2xl font-extrabold leading-none tabular-nums ${accent ? "text-primary" : "text-foreground"}`}>{value}</div>
-      <div className="mt-1 text-xs text-gray-500">{label}</div>
-    </div>
   );
 }

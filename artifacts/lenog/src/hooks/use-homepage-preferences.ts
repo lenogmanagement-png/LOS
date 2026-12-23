@@ -51,7 +51,7 @@ export function useHomepagePreferences(userId: string | undefined, enabled: bool
   return {
     ...query,
     tab: query.isError ? "all" : query.data?.tab ?? "all",
-    systemsView: query.isError ? "detailed" : query.data?.systemsView ?? "detailed",
+    systemsView: query.isError ? "detailed" : query.data?.systemsView ?? "simple",
     pinnedIds: new Set(query.isError ? [] : query.data?.pinnedSystemIds ?? []),
     busy,
     saveError: mutation.isError,
