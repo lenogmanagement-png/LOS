@@ -66,7 +66,10 @@ mount();
     files.items.add(new File([blob], "system.png", { type: "image/png" }));
     fileInput.files = files.files;
     fileInput.dispatchEvent(new Event("change", { bubbles: true }));
-    await wait(() => dialog()?.querySelector('img[alt="System 1 icon"]'));
+    // The browser decodes the picture in real time while the test clock runs ahead, so wait on real server replies.
+    const icon = () => dialog()?.querySelector('img[alt="System 1 icon"]');
+    for (let n = 0; n < 100 && !icon(); n++) await realFetch("/real-time-tick");
+    check(icon(), "Uploaded icon did not show");
     const nameField = dialog().querySelector('[name="simpleViewName"]');
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(nameField, "Operations");
     nameField.dispatchEvent(new Event("input", { bubbles: true }));
@@ -281,6 +284,7 @@ const server = createServer(async (req,res) => {
   const url = new URL(req.url,"http://localhost");
   if(url.pathname==='/harness.js') {res.setHeader('Content-Type','application/javascript');res.end(bundle.outputFiles[0].text);return;}
   if(url.pathname==='/style.css') {res.setHeader('Content-Type','text/css');res.end(css);return;}
+  if(url.pathname==='/real-time-tick') {setTimeout(()=>res.end(),50);return;}
   if(url.pathname==='/system-icon.png') {
     res.setHeader('Content-Type','image/png');
     res.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jB9sAAAAASUVORK5CYII=', 'base64'));
