@@ -143,6 +143,8 @@ const openFromHome = async (tab, button) => {
 try {
   await scenario("employee-laptop", laptop, employee, async tab => {
     const link = await openFromHome(tab, "All Memos");
+    const [picture, words] = await section(tab, "Handbook, memos and policies from HR").evaluate(card => [card.querySelector("svg"), card.querySelector("h2")].map(part => part.getBoundingClientRect().left));
+    assert.ok(picture < words, "On a laptop the picture is left of the text");
     await shot(tab, "laptop-home");
     await link.click();
     await tab.waitForURL("**/hr#memos");

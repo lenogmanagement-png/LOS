@@ -2,11 +2,11 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { hrSections } from "@/lib/hr-sections";
 
-// Home page feature for HR, the same shape as the first weeks card above it. Each button opens its section of the HR page.
+// Home page feature for HR: the first weeks card above it, mirrored, with the picture on the left. Each button opens its section of the HR page.
 export function HrCard() {
   return (
     <section aria-labelledby="hr-card-heading" className="portal-surface @container overflow-hidden">
-      <div className="grid @4xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <div className="grid @4xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
         <div className="self-center p-6 sm:p-7">
           <h2 id="hr-card-heading" className="text-balance text-2xl font-extrabold leading-tight tracking-tight text-foreground">
             Handbook, memos and policies from HR
@@ -24,7 +24,8 @@ export function HrCard() {
             ))}
           </div>
         </div>
-        <div className="relative h-48 overflow-hidden bg-[#0B2E27] @xl:h-64 @4xl:h-auto @4xl:min-h-60" aria-hidden>
+        {/* Left of the text when they fit side by side, below it on smaller screens. */}
+        <div className="relative h-48 overflow-hidden bg-[#0B2E27] @xl:h-64 @4xl:order-first @4xl:h-auto @4xl:min-h-60" aria-hidden>
           <DocumentArt />
         </div>
       </div>
