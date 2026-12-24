@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { Profile } from "@workspace/api-client-react";
-import { PortalBrand, PortalNavigation } from "@/components/portal-navigation";
+import { AccountMenu } from "@/components/account-menu";
+import { PortalBrand, PortalNavigation, PortalTabBar } from "@/components/portal-navigation";
 import { TopBar } from "@/components/top-bar";
 import { cn } from "@/lib/utils";
 
@@ -32,21 +33,22 @@ export function PortalLayout({ profile, actions, children }: {
   }
 
   return (
-    <div className={cn("portal-workspace grid min-h-dvh grid-cols-[minmax(0,1fr)]", sidebarVisible && "lg:grid-cols-[13.75rem_minmax(0,1fr)]")}>
-      <aside id="portal-sidebar" className={cn("portal-sidebar hidden border-r", sidebarVisible && "lg:block")}>
+    <div className={cn("portal-workspace grid min-h-dvh grid-cols-[minmax(0,1fr)]", sidebarVisible && "md:grid-cols-[5.75rem_minmax(0,1fr)]")}>
+      <aside id="portal-sidebar" className={cn("portal-sidebar hidden", sidebarVisible && "md:block")}>
         <div className="sticky top-0 flex h-dvh flex-col">
-          <div className="flex h-14 shrink-0 items-center border-b border-white/10 px-3">
-            <PortalBrand onDark />
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-2 py-3">
-            <PortalNavigation />
+          <PortalBrand onDark markOnly className="mx-auto mt-3 shrink-0" />
+          <div className="min-h-0 flex-1 overflow-y-auto py-3 [scrollbar-width:none]">
+            <AccountMenu profile={profile} rail />
+            <PortalNavigation rail />
           </div>
         </div>
       </aside>
-      <div className="portal-canvas min-w-0">
+      {/* Room at the bottom on phones, so the tab bar never covers the end of a page. */}
+      <div className="portal-canvas min-w-0 pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
         <TopBar profile={profile} sidebarVisible={sidebarVisible} onToggleSidebar={toggleSidebar}>{actions}</TopBar>
         {children}
       </div>
+      <PortalTabBar />
     </div>
   );
 }

@@ -17,7 +17,7 @@ import {
   type ManagedAnnouncement,
 } from "@workspace/api-client-react";
 import { AccountLayout } from "@/components/account-layout";
-import { AnnouncementCarousel } from "@/components/announcement-carousel";
+import { AnnouncementRow } from "@/components/announcement-row";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -69,7 +69,7 @@ export default function ManageAnnouncements() {
     <AccountLayout
       eyebrow="System Admin"
       title="Announcements"
-      description="Create the slides everyone sees at the top of their home page. Each slide opens its full announcement."
+      description="Create the cards everyone sees under What's new on the home page. Each card opens its full announcement."
     >
       {profile => canManageAnnouncements(profile) ? <AnnouncementManager /> : <NoPermission />}
     </AccountLayout>
@@ -142,7 +142,7 @@ function AnnouncementManager() {
           <CardDescription>What staff see right now. Only live announcements are shown, in the order below.</CardDescription>
         </CardHeader>
         <CardContent>
-          <AnnouncementCarousel
+          <AnnouncementRow
             items={live}
             empty={<p className="rounded-xl border border-dashed border-gray-300 py-10 text-center text-sm text-gray-500">No live announcements. Staff see "No announcements right now" until one goes live.</p>}
           />
@@ -345,7 +345,7 @@ function AnnouncementDialog({ announcement, onClose, onSaved }: {
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{existing ? "Edit announcement" : "New announcement"}</DialogTitle>
-          <DialogDescription>The banner, title and summary appear on the slide. The details show when someone opens it.</DialogDescription>
+          <DialogDescription>The banner, title and summary appear on the card. The details show when someone opens it.</DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
@@ -386,7 +386,7 @@ function AnnouncementDialog({ announcement, onClose, onSaved }: {
             <FormField control={form.control} name="summary" render={({ field }) => (
               <FormItem>
                 <FormLabel>Summary (optional)</FormLabel>
-                <FormControl><Textarea rows={2} placeholder="One or two lines shown on the slide" {...field} /></FormControl>
+                <FormControl><Textarea rows={2} placeholder="One or two lines shown on the card" {...field} /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />

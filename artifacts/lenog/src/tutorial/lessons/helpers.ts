@@ -55,5 +55,8 @@ export function triedToOpen(host: string): boolean {
   return blockedNavigations().some(href => new URL(href).hostname === host);
 }
 
-/** The sidebar link to a page, or the menu button that opens the sidebar on a narrow screen. */
-export const navTarget = (href: string) => [`[data-tour="nav:${href}"]`, '[aria-label="Open portal navigation"]', '[aria-label="Show sidebar"]'];
+/** The sidebar link to a page. On a phone: its tab in the bottom bar, or More, which lists every page. */
+export const navTarget = (href: string) => [`[data-tour="nav:${href}"]`, `[data-tour="tab:${href}"]`, '[aria-label="More portal pages"]', '[aria-label="Show sidebar"]'];
+
+/** The account menu: My space in the sidebar, or the picture at the top right on a phone. */
+export const accountMenuTarget = '[data-tour="account-menu"]';

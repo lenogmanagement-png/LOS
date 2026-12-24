@@ -85,6 +85,8 @@ const dialogButton=text=>[...document.querySelectorAll('[role="dialog"] button')
 `;
 const bundle=await build({stdin:{contents:harness,loader:'tsx',resolveDir:frontend},bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'admin-test-fixtures',setup(build){
  build.onResolve({filter:/^@\/components\/top-bar$/},()=>({path:'top-bar',namespace:'fixture'}));
+ build.onResolve({filter:/^@\/components\/account-menu$/},()=>({path:'account-menu',namespace:'fixture'}));
+ build.onLoad({filter:/account-menu/,namespace:'fixture'},()=>({contents:'export const AccountMenu=()=>null;',loader:'js'}));
  build.onLoad({filter:/top-bar/,namespace:'fixture'},()=>({contents:'export function TopBar({children}){return <header>{children}</header>} export function TopBarIconLink(){return null}',loader:'tsx',resolveDir:frontend}));
  // Keep interactions deterministic under Chromium's virtual clock; production components and API hooks remain real.
  build.onResolve({filter:/^framer-motion$/},()=>({path:'motion',namespace:'fixture'}));

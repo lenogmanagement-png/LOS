@@ -75,8 +75,8 @@ export function SystemCard({ system, index, expanded, onToggle, onRequestAccess,
     return () => window.clearTimeout(timer);
   }, [expanded, simple]);
 
-  // Square tiles are narrow on a phone, so their button is a little shorter with less side padding.
-  const buttonSize = simple ? "h-9 gap-1.5 px-1.5 text-[13px] sm:h-10 sm:px-3 sm:text-sm" : "h-11 px-5";
+  // Square tiles are narrow, so their button is a little shorter with less side padding.
+  const buttonSize = simple ? "h-10 gap-1.5 px-1.5 text-[13px]" : "h-11 px-5";
 
   const action = system.hasAccess ? (
     checkedLaunch ? (
@@ -114,23 +114,45 @@ export function SystemCard({ system, index, expanded, onToggle, onRequestAccess,
     </Button>
   );
 
-  // Simple view: a square tile with the icon and name centred above one button.
+  const pinButton = onPin && (
+    <TooltipProvider delayDuration={250}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            aria-label={`${pinned ? "Unpin System" : "Pin System"}: ${system.name}`}
+            aria-pressed={pinned}
+            disabled={pinDisabled || !system.hasAccess}
+            title={!system.hasAccess ? "Access is required to pin this system" : pinned ? "Unpin System" : "Pin System"}
+            onClick={event => { event.stopPropagation(); onPin(); }}
+            className={`absolute z-10 flex items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D7259] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${simple
+              ? `right-1.5 top-1.5 size-10 hover:bg-[#0D7259]/10 ${pinned ? "text-[#0D7259]" : "text-gray-500 hover:text-[#0D7259]"}`
+              : `right-3 top-3 size-9 border bg-white/95 shadow-sm ${pinned ? "border-[#0D7259]/30 text-[#0D7259]" : "border-gray-200 text-gray-500 hover:text-[#0D7259]"}`}`}
+          >
+            <Pin aria-hidden="true" className={`h-4 w-4 ${pinned ? "fill-current" : ""}`} />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent>{pinned ? "Unpin System" : "Pin System"}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+
+  // Simple view: a square tile with the icon and pin on top, then the name and one button.
   // aspect-square keeps it square; a long name on a narrow phone may make it a little taller instead of cutting the button off.
   if (simple) {
     return (
-      <div className="portal-surface flex aspect-square min-w-0 flex-col gap-2 p-3 transition-[box-shadow,border-color] duration-300 hover:border-primary/25 hover:shadow-md sm:gap-3 sm:p-4">
-        <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1.5 text-center sm:gap-3">
-          <div className={`flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl sm:size-14 sm:rounded-2xl ${system.hasAccess
-            ? "bg-[#0D7259]/10 text-[#0D7259]"
-            : "bg-gray-100 text-gray-400"}`}
-          >
-            {system.iconUrl
-              ? <img src={system.iconUrl} alt="" loading="lazy" className={`size-full object-contain p-1.5 sm:p-2 ${system.hasAccess ? "" : "grayscale opacity-70"}`} />
-              : <AppWindow aria-hidden className="size-5 sm:size-7" />}
-          </div>
-          <h3 title={name} className="line-clamp-3 min-h-[2lh] w-full min-w-0 break-words text-[13px] font-semibold leading-4 text-gray-900 sm:text-[15px] sm:leading-snug">{name}</h3>
+      <div className="portal-surface relative flex aspect-square min-w-0 flex-col gap-2 p-3 transition-[box-shadow,border-color] duration-300 hover:border-primary/25 hover:shadow-md">
+        <div className={`flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl ${system.hasAccess
+          ? "bg-[#0D7259]/10 text-[#0D7259]"
+          : "bg-gray-100 text-gray-500"}`}
+        >
+          {system.iconUrl
+            ? <img src={system.iconUrl} alt="" loading="lazy" className={`size-full object-contain p-1.5 ${system.hasAccess ? "" : "grayscale opacity-70"}`} />
+            : <AppWindow aria-hidden className="size-5" />}
         </div>
+        <h3 title={name} className="line-clamp-3 min-h-[2lh] min-w-0 shrink-0 grow break-words text-[13px] font-bold leading-4 text-gray-900 sm:text-sm sm:leading-snug">{name}</h3>
         {action}
+        {system.hasAccess && pinButton}
       </div>
     );
   }
@@ -147,26 +169,7 @@ export function SystemCard({ system, index, expanded, onToggle, onRequestAccess,
         ? "border-primary/30 shadow-md sm:col-span-2 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] 2xl:col-span-3"
         : "hover:border-primary/25 hover:shadow-md"}`}
     >
-      {onPin && (
-        <TooltipProvider delayDuration={250}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                aria-label={`${pinned ? "Unpin System" : "Pin System"}: ${system.name}`}
-                aria-pressed={pinned}
-                disabled={pinDisabled || !system.hasAccess}
-                title={!system.hasAccess ? "Access is required to pin this system" : pinned ? "Unpin System" : "Pin System"}
-                onClick={event => { event.stopPropagation(); onPin(); }}
-                className={`absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border bg-white/95 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D7259] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${pinned ? "border-[#0D7259]/30 text-[#0D7259]" : "border-gray-200 text-gray-500 hover:text-[#0D7259]"}`}
-              >
-                <Pin aria-hidden="true" className={`h-4 w-4 ${pinned ? "fill-current" : ""}`} />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>{pinned ? "Unpin System" : "Pin System"}</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      )}
+      {pinButton}
       <div className="flex min-w-0 flex-col">
         <motion.button
           layout

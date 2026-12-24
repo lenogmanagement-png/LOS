@@ -1,5 +1,5 @@
 import type { Lesson } from "../types";
-import { askStep, goStep, onScreen, readStep, t } from "./helpers";
+import { accountMenuTarget, askStep, goStep, onScreen, readStep, t } from "./helpers";
 
 /**
  * Your account and password. The password form is practised without ever
@@ -22,11 +22,11 @@ export const accountLesson: Lesson = {
       "open-password",
       t("Change your password", "Tukar kata laluan anda"),
       t(
-        "Open your account menu at the top right and choose Reset password.",
-        "Buka menu akaun anda di bahagian atas kanan dan pilih Reset password.",
+        "Open your account menu (My space in the sidebar, or your picture at the top right on a phone) and choose Reset password.",
+        "Buka menu akaun anda (My space di bar sisi, atau gambar anda di bahagian atas kanan pada telefon) dan pilih Reset password.",
       ),
       /^\/account\/password\/?$/,
-      { target: [{ selector: '[role="menuitem"]', text: "Reset password" }, '[aria-label="Account menu"]'] },
+      { target: [{ selector: '[role="menuitem"]', text: "Reset password" }, accountMenuTarget] },
     ),
     {
       id: "password-rule",
@@ -66,7 +66,7 @@ export const accountLesson: Lesson = {
         "On a shared computer, always sign out when you finish. Where is Log out?",
         "Pada komputer yang dikongsi, sentiasa log keluar apabila selesai. Di manakah Log out?",
       ),
-      [t("In the sidebar", "Di bar sisi"), t("At the bottom of the account menu (your name, top right)", "Di bahagian bawah menu akaun (nama anda, atas kanan)"), t("On the home page under Your systems", "Di halaman utama di bawah Your systems")],
+      [t("On the General info page", "Di halaman General info"), t("At the bottom of the account menu (My space)", "Di bahagian bawah menu akaun (My space)"), t("On the home page under Your systems", "Di halaman utama di bawah Your systems")],
       1,
     ),
     readStep(

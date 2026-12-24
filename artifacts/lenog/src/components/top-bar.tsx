@@ -4,7 +4,7 @@ import { PanelLeftClose, PanelLeftOpen, type LucideIcon } from "lucide-react";
 import type { Profile } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { AccountMenu } from "@/components/account-menu";
-import { PortalBrand, PortalNavigationDrawer } from "@/components/portal-navigation";
+import { PortalBrand, usePageTitle } from "@/components/portal-navigation";
 import { usePresenceHeartbeat } from "@/hooks/use-presence-heartbeat";
 import { TutorialButton } from "@/tutorial/tutorial-launcher";
 import { cn } from "@/lib/utils";
@@ -18,12 +18,12 @@ export function TopBar({ profile, children, sidebarVisible, onToggleSidebar }: {
 }) {
   // Every signed-in screen has the top bar, so this is where people are marked as online.
   usePresenceHeartbeat(!!profile);
+  const pageTitle = usePageTitle();
   const toggleLabel = sidebarVisible ? "Hide sidebar" : "Show sidebar";
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-card/90 shadow-[0_1px_0_hsl(var(--foreground)/0.02)] backdrop-blur-xl supports-[backdrop-filter]:bg-card/70">
       <div className="flex h-[calc(3.5rem-1px)] w-full items-center justify-between gap-3 px-4">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <PortalNavigationDrawer />
           <Button
             type="button"
             size="icon"
@@ -33,16 +33,18 @@ export function TopBar({ profile, children, sidebarVisible, onToggleSidebar }: {
             aria-controls="portal-sidebar"
             aria-expanded={sidebarVisible}
             onClick={onToggleSidebar}
-            className="hidden size-8 shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground lg:inline-flex"
+            className="hidden size-9 shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground md:inline-flex"
           >
             {sidebarVisible ? <PanelLeftClose className="size-4" aria-hidden /> : <PanelLeftOpen className="size-4" aria-hidden />}
           </Button>
-          <PortalBrand className={cn(sidebarVisible && "lg:hidden")} />
+          <PortalBrand markOnly className={cn("shrink-0", sidebarVisible && "md:hidden")} />
+          <span className="truncate text-[15px] font-semibold text-foreground">{pageTitle}</span>
         </div>
         <nav aria-label="Portal tools" className="flex shrink-0 items-center gap-1 sm:gap-2">
           {children}
           <TutorialButton />
-          <AccountMenu profile={profile} />
+          {/* The sidebar holds the account menu; it moves here on phones and while the sidebar is hidden. */}
+          <div className={cn(sidebarVisible && "md:hidden")}><AccountMenu profile={profile} /></div>
         </nav>
       </div>
     </header>

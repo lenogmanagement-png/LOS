@@ -1,6 +1,6 @@
 import type { Lesson } from "../types";
 import { DEMO_ANNOUNCEMENT, OVERDUE_TASK } from "../fixtures";
-import { askStep, dialogText, goStep, navTarget, onScreen, readStep, t } from "./helpers";
+import { accountMenuTarget, askStep, dialogText, goStep, navTarget, onScreen, readStep, t } from "./helpers";
 
 /**
  * Portal basics: signing in, the home page and finding your way around.
@@ -37,15 +37,15 @@ export const basicsLesson: Lesson = {
       id: "read-announcement",
       title: t("Read an announcement", "Baca pengumuman"),
       body: t(
-        "Announcements for all staff slide across the top of the home page under \"What's new\". Click the first slide to read the full announcement.",
-        "Pengumuman untuk semua kakitangan dipaparkan di bahagian atas halaman utama di bawah \"What's new\". Klik slaid pertama untuk membaca pengumuman penuh.",
+        "Announcements for all staff are the picture cards under \"What's new\" on the home page. Click the first card to read the full announcement.",
+        "Pengumuman untuk semua kakitangan ialah kad bergambar di bawah \"What's new\" di halaman utama. Klik kad pertama untuk membaca pengumuman penuh.",
       ),
       target: `[aria-label="Read announcement: ${DEMO_ANNOUNCEMENT.claims}"]`,
       page: "/app",
       check: { kind: "dom", test: () => dialogText().includes(DEMO_ANNOUNCEMENT.claims) },
       hint: t(
-        "If another slide is in front, use the small dots under the slides to go back to the first one.",
-        "Jika slaid lain berada di hadapan, gunakan titik kecil di bawah slaid untuk kembali ke slaid pertama.",
+        "If the first card is out of view, use the left arrow beside \"What's new\" to go back to it.",
+        "Jika kad pertama tidak kelihatan, gunakan anak panah kiri di sebelah \"What's new\" untuk kembali kepadanya.",
       ),
     },
     askStep(
@@ -63,8 +63,8 @@ export const basicsLesson: Lesson = {
       "tms-tasks",
       t("Your TMS tasks", "Tugasan TMS anda"),
       t(
-        "Close the announcement. On the right of the home page, \"My TMS tasks\" lists the open tasks where you are the person in charge, overdue ones first. Which task is overdue?",
-        "Tutup pengumuman itu. Di sebelah kanan halaman utama, \"My TMS tasks\" menyenaraikan tugasan terbuka di mana anda orang yang bertanggungjawab, yang lewat dahulu. Tugasan manakah yang sudah lewat?",
+        "Close the announcement. On the right of the home page (further down on a small screen), \"My TMS tasks\" lists the open tasks where you are the person in charge, overdue ones first. Which task is overdue?",
+        "Tutup pengumuman itu. Di sebelah kanan halaman utama (lebih ke bawah pada skrin kecil), \"My TMS tasks\" menyenaraikan tugasan terbuka di mana anda orang yang bertanggungjawab, yang lewat dahulu. Tugasan manakah yang sudah lewat?",
       ),
       [
         t("Prepare the toolbox talk slides", "Prepare the toolbox talk slides"),
@@ -104,8 +104,8 @@ export const basicsLesson: Lesson = {
       {
         target: navTarget("/calendar"),
         hint: t(
-          "On a phone or a narrow window the sidebar is folded away: press the menu button at the top left first.",
-          "Pada telefon atau tetingkap sempit, bar sisi disembunyikan: tekan butang menu di bahagian atas kiri dahulu.",
+          "On a phone the pages are in the bar at the bottom of the screen, and More lists the rest.",
+          "Pada telefon, halaman berada di bar di bahagian bawah skrin, dan More menyenaraikan yang lain.",
         ),
       },
     ),
@@ -123,10 +123,10 @@ export const basicsLesson: Lesson = {
       id: "account-menu",
       title: t("Your account menu", "Menu akaun anda"),
       body: t(
-        "Your name at the top right opens your account menu. Click it.",
-        "Nama anda di bahagian atas kanan membuka menu akaun anda. Klik padanya.",
+        "My space, under the logo in the sidebar, opens your account menu. Click it. On a phone, click your picture at the top right.",
+        "My space, di bawah logo di bar sisi, membuka menu akaun anda. Klik padanya. Pada telefon, klik gambar anda di bahagian atas kanan.",
       ),
-      target: '[aria-label="Account menu"]',
+      target: accountMenuTarget,
       check: { kind: "dom", test: () => onScreen('[role="menu"]') },
     },
     goStep(
@@ -138,8 +138,8 @@ export const basicsLesson: Lesson = {
       ),
       /^\/account\/?$/,
       {
-        target: [{ selector: '[role="menuitem"]', text: "Account profile" }, '[aria-label="Account menu"]'],
-        hint: t("If the menu closed, click your name at the top right again.", "Jika menu tertutup, klik nama anda di bahagian atas kanan sekali lagi."),
+        target: [{ selector: '[role="menuitem"]', text: "Account profile" }, accountMenuTarget],
+        hint: t("If the menu closed, click My space again.", "Jika menu tertutup, klik My space sekali lagi."),
       },
     ),
     askStep(
@@ -157,8 +157,8 @@ export const basicsLesson: Lesson = {
       "wrap-up",
       t("You know your way around", "Anda sudah tahu selok-belok portal"),
       t(
-        "That is the portal: announcements and your tasks on the home page, pages in the sidebar, your account at the top right. The Log out item at the bottom of the account menu signs you out of the portal. Next, take \"Opening your systems\" to learn how to get into each system.",
-        "Itulah portal: pengumuman dan tugasan anda di halaman utama, halaman di bar sisi, akaun anda di bahagian atas kanan. Pilihan Log out di bahagian bawah menu akaun akan melog keluar anda dari portal. Seterusnya, ambil \"Membuka sistem anda\" untuk belajar cara masuk ke setiap sistem.",
+        "That is the portal: announcements and your tasks on the home page, pages in the sidebar, your account under My space. The Log out item at the bottom of the account menu signs you out of the portal. Next, take \"Opening your systems\" to learn how to get into each system.",
+        "Itulah portal: pengumuman dan tugasan anda di halaman utama, halaman di bar sisi, akaun anda di bawah My space. Pilihan Log out di bahagian bawah menu akaun akan melog keluar anda dari portal. Seterusnya, ambil \"Membuka sistem anda\" untuk belajar cara masuk ke setiap sistem.",
       ),
     ),
   ],

@@ -75,7 +75,7 @@ const preferences = (user = "alice") => request(undefined, "GET", undefined, use
 const pin = (id: number | string, pinned: boolean, user = "alice") => request(`/account/system-pins/${id}`, "PUT", { pinned }, user);
 
 test("Default preferences require no backfill; every endpoint requires an active authenticated account", async () => {
-  assert.deepEqual((await preferences()).body, { tab: "all", systemsView: "detailed", pinnedSystemIds: [] });
+  assert.deepEqual((await preferences()).body, { tab: "all", systemsView: "simple", pinnedSystemIds: [] });
   assert.equal((await preferences()).cache, "no-store");
   for (const [path, method, body] of [
     ["/account/homepage-preferences", "GET", undefined],
@@ -102,9 +102,9 @@ test("All six systems pin/unpin idempotently and restore from the database on su
 test("Users have independent pins and tabs; supplied identity fields are rejected", async () => {
   await pin(1, true); await pin(6, true); await pin(3, true, "bob"); await pin(4, true, "bob");
   assert.equal((await request(undefined, "PUT", { tab: "pinned" })).status, 200);
-  assert.deepEqual((await preferences()).body, { tab: "pinned", systemsView: "detailed", pinnedSystemIds: [1, 6] });
-  assert.deepEqual((await preferences("bob")).body, { tab: "all", systemsView: "detailed", pinnedSystemIds: [3, 4] });
-  assert.deepEqual((await preferences("carol")).body, { tab: "all", systemsView: "detailed", pinnedSystemIds: [] });
+  assert.deepEqual((await preferences()).body, { tab: "pinned", systemsView: "simple", pinnedSystemIds: [1, 6] });
+  assert.deepEqual((await preferences("bob")).body, { tab: "all", systemsView: "simple", pinnedSystemIds: [3, 4] });
+  assert.deepEqual((await preferences("carol")).body, { tab: "all", systemsView: "simple", pinnedSystemIds: [] });
   assert.equal((await request("/account/system-pins/2", "PUT", { pinned: true, accountId: "bob" })).status, 400);
   assert.equal((await request(undefined, "PUT", { tab: "all", accountId: "bob" })).status, 400);
   assert.deepEqual((await request("/account/homepage-preferences?accountId=bob")).body, (await preferences()).body);
@@ -128,17 +128,17 @@ test("Revocation removes the pin, prevents repinning, and does not restore it af
   await assert.rejects(pool.query("INSERT INTO homepage_preferences (account_id,tab) VALUES('carol','invalid')"), (error: any) => error.code === "23514");
 });
 
-test("Simple view persists per account independently of the tab and pins", async () => {
+test("The chosen view persists per account independently of the tab and pins", async () => {
   const path = "/account/homepage-preferences/systems-view";
   assert.equal((await request(path, "PUT", { systemsView: "compact" })).status, 400);
   assert.equal((await request(path, "PUT", { systemsView: "simple", accountId: "bob" })).status, 400);
-  assert.equal((await request(path, "PUT", { systemsView: "simple" })).status, 200);
-  assert.deepEqual((await preferences()).body, { tab: "pinned", systemsView: "simple", pinnedSystemIds: [6] });
-  assert.equal((await preferences("bob")).body.systemsView, "detailed");
-  assert.equal((await request(undefined, "PUT", { tab: "all" })).status, 200);
-  assert.equal((await preferences()).body.systemsView, "simple");
   assert.equal((await request(path, "PUT", { systemsView: "detailed" })).status, 200);
-  assert.deepEqual((await preferences()).body, { tab: "all", systemsView: "detailed", pinnedSystemIds: [6] });
+  assert.deepEqual((await preferences()).body, { tab: "pinned", systemsView: "detailed", pinnedSystemIds: [6] });
+  assert.equal((await preferences("bob")).body.systemsView, "simple");
+  assert.equal((await request(undefined, "PUT", { tab: "all" })).status, 200);
+  assert.equal((await preferences()).body.systemsView, "detailed");
+  assert.equal((await request(path, "PUT", { systemsView: "simple" })).status, 200);
+  assert.deepEqual((await preferences()).body, { tab: "all", systemsView: "simple", pinnedSystemIds: [6] });
 });
 
 test("Homepage shortcuts are global, editable only by a superadmin, and checked at launch", async () => {
