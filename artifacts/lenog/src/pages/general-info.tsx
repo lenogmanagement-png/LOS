@@ -1,11 +1,12 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ChevronRight, Download, FileText, FolderOpen, Pencil, Trash2, Upload } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, ChevronRight, FileText, FolderOpen, Pencil, Trash2, Upload } from "lucide-react";
 import {
   deleteGeneralInfoFile, getGeneralInfoFileContent, getGetGeneralInfoFileContentUrl, getGetGeneralInfoQueryKey,
-  renameGeneralInfo, replaceGeneralInfoFile, uploadGeneralInfoFile, useGetGeneralInfo, type GeneralInfoFile,
+  renameGeneralInfo, replaceGeneralInfoFile, uploadGeneralInfoFile, useGetGeneralInfo,
 } from "@workspace/api-client-react";
 import { AccountLayout } from "@/components/account-layout";
+import { DownloadButton, FilePreview, fileSize, type FileSource } from "@/components/file-preview";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -15,6 +16,10 @@ import { canManageGeneralInfo } from "@/lib/roles";
 const queryKey = getGetGeneralInfoQueryKey();
 const acceptedFiles = ".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv";
 const maxFileSize = 10 * 1024 * 1024;
+const source: FileSource = {
+  url: (id, download) => getGetGeneralInfoFileContentUrl(id, download ? { download: "1" } : undefined),
+  text: async (id, signal) => (await getGeneralInfoFileContent(id, undefined, { signal, responseType: "blob" })).text(),
+};
 
 type Change =
   | { kind: "rename"; title: string }
@@ -136,9 +141,9 @@ function DocumentBox({ canManage }: { canManage: boolean }) {
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setPreviewId(undefined)}><ArrowLeft aria-hidden /> Back to files</Button>
-              <DownloadButton file={preview} />
+              <DownloadButton file={preview} source={source} />
             </div>
-            <FilePreview key={`${preview.id}-${preview.updatedAt}`} file={preview} />
+            <FilePreview key={`${preview.id}-${preview.updatedAt}`} file={preview} source={source} />
           </>
         ) : (
           <>
@@ -196,7 +201,7 @@ function DocumentBox({ canManage }: { canManage: boolean }) {
                       </span>
                       <div className="flex flex-wrap gap-1">
                         <Button type="button" size="sm" variant="outline" aria-label={`View ${file.name}`} onClick={() => setPreviewId(file.id)}>View</Button>
-                        <DownloadButton file={file} />
+                        <DownloadButton file={file} source={source} />
                       </div>
                     </div>
                     {canManage && !renaming && (
@@ -222,41 +227,4 @@ function DocumentBox({ canManage }: { canManage: boolean }) {
       </DialogContent>
     </Dialog>
   );
-}
-
-function fileSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
-}
-
-function DownloadButton({ file }: { file: GeneralInfoFile }) {
-  return (
-    <Button asChild size="sm" variant="ghost">
-      <a href={getGetGeneralInfoFileContentUrl(file.id, { download: "1" })} download={file.name} aria-label={`Download ${file.name}`}><Download aria-hidden /> Download</a>
-    </Button>
-  );
-}
-
-function FilePreview({ file }: { file: GeneralInfoFile }) {
-  const url = getGetGeneralInfoFileContentUrl(file.id);
-  if (file.contentType.startsWith("image/")) {
-    return <img src={url} alt={file.name} className="mx-auto max-h-[55vh] max-w-full rounded-md object-contain" />;
-  }
-  if (file.contentType.startsWith("text/")) return <TextPreview file={file} />;
-  return <iframe src={url} title={file.name} className="h-[55vh] w-full rounded-md border" />;
-}
-
-function TextPreview({ file }: { file: GeneralInfoFile }) {
-  const text = useQuery({
-    queryKey: ["general-info-file", file.id, file.updatedAt],
-    queryFn: async ({ signal }) => {
-      const blob = await getGeneralInfoFileContent(file.id, undefined, { signal, responseType: "blob" });
-      return blob.text();
-    },
-    gcTime: 0,
-  });
-  if (text.isPending) return <p className="text-sm text-gray-500" role="status">Loading preview…</p>;
-  if (text.isError) return <p className="text-sm text-red-700" role="alert">Couldn’t load the preview.</p>;
-  return <pre tabIndex={0} className="max-h-[55vh] overflow-auto rounded-md border bg-gray-50 p-4 text-sm wrap-anywhere whitespace-pre-wrap">{text.data}</pre>;
 }

@@ -1,4 +1,4 @@
-import { Router, raw, type Request, type RequestHandler, type Response } from "express";
+import { Router, type Request, type RequestHandler, type Response } from "express";
 import { desc, eq } from "drizzle-orm";
 import { db, generalInfoFiles, generalInfoSettings } from "@workspace/db";
 import {
@@ -6,7 +6,7 @@ import {
   RenameGeneralInfoBody, ReplaceGeneralInfoFileParams, UploadGeneralInfoFileQueryParams,
 } from "@workspace/api-zod";
 import { audit } from "../lib/audit";
-import { MAX_GENERAL_INFO_FILE_BYTES, parseGeneralInfoFile } from "../lib/general-info-file";
+import { MAX_GENERAL_INFO_FILE_BYTES, parseGeneralInfoFile, readFileUpload, sendStoredFile } from "../lib/general-info-file";
 import { requireAccount, writeGuard } from "../middlewares/auth";
 
 const router = Router();
@@ -29,15 +29,7 @@ const requireManager: RequestHandler = (_req, res, next) => {
   next();
 };
 
-const parseUpload = raw({ type: "application/octet-stream", limit: MAX_GENERAL_INFO_FILE_BYTES, inflate: false });
-const readUpload: RequestHandler = (req, res, next) => {
-  parseUpload(req, res, (error?: { status?: number }) => {
-    if (error?.status === 413) { res.status(413).json({ error: "Choose a file of up to 10 MB." }); return; }
-    if (error) { res.status(400).json({ error: "Unable to read the uploaded file." }); return; }
-    next();
-  });
-};
-
+const readUpload = readFileUpload(MAX_GENERAL_INFO_FILE_BYTES);
 const manage = [writeGuard, requireAccount, requireManager];
 
 router.get("/general-info", requireAccount, async (_req, res) => {
@@ -70,19 +62,7 @@ router.get("/general-info/files/:id/content", requireAccount, async (req, res) =
   const [file] = await db.select().from(generalInfoFiles).where(eq(generalInfoFiles.id, params.data.id));
   if (!file) { res.status(404).json(missingFile); return; }
 
-  const download = query.data.download === "1";
-  res.attachment(file.name);
-  if (!download) {
-    const disposition = String(res.get("Content-Disposition"));
-    res.set("Content-Disposition", disposition.replace(/^attachment/, "inline"));
-  }
-  res.set({
-    "Content-Type": !download && file.contentType.startsWith("text/") ? "text/plain; charset=utf-8" : file.contentType,
-    "Cache-Control": "private, no-store",
-    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'self'",
-    "Cross-Origin-Resource-Policy": "same-origin",
-    "X-Content-Type-Options": "nosniff",
-  }).send(file.content);
+  sendStoredFile(res, file, query.data.download === "1");
 });
 
 async function saveFile(req: Request, res: Response, id?: number) {

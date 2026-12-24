@@ -41,6 +41,7 @@ const RequestAccess = lazyPage(() => import('@/pages/request-access'));
 const ManageAnnouncements = lazyPage(() => import('@/pages/manage-announcements'));
 const SwitchSystem = lazyPage(() => import('@/pages/switch-system'));
 const GeneralInfo = lazyPage(() => import('@/pages/general-info'));
+const HrPage = lazyPage(() => import('@/pages/hr'));
 const AllSystems = lazyPage(() => import('@/pages/all-systems'));
 const CalendarPage = lazyPage(() => import('@/pages/calendar'));
 const MessagePage = lazyPage(() => import('@/pages/message'));
@@ -113,6 +114,7 @@ function ClerkProviderWithRoutes() {
           <Route path="/calendar" component={CalendarPage} />
           <Route path="/message" component={MessagePage} />
           <Route path="/general-info" component={GeneralInfo} />
+          <Route path="/hr" component={HrPage} />
           <Route path="/all-systems" component={AllSystems} />
           <Route path="/dev-diaries" component={DevDiariesPage} />
           <Route path="/admin" component={AdminScreen} />
