@@ -22,6 +22,7 @@ import { SharedCalendar } from "@/components/shared-calendar";
 import { NoticeBoard } from "@/components/notice-board";
 import { AnnouncementRow } from "@/components/announcement-row";
 import { GettingStarted } from "@/components/getting-started";
+import { PhoneAppCard } from "@/components/phone-app-card";
 import { WelcomeBanner } from "@/components/welcome-banner";
 import { SystemsDirectory } from "@/components/systems-directory";
 import { usePortalLaunch } from "@/hooks/use-portal-launch";
@@ -129,6 +130,8 @@ export default function App() {
             className="min-w-0 space-y-6"
           >
             <SystemsDirectory launcher={launcher} />
+            {/* Superadmins only until the app is tried on real phones. Then show it to everyone. */}
+            {profile?.role === "superadmin" && <PhoneAppCard />}
 
             {announcementsLoading ? (
               <div className="h-56 animate-pulse rounded-[20px] bg-gray-200/70" />

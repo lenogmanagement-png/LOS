@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { useClerk, useUser } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AppWindow, ChevronDown, KeyRound, LogOut, Megaphone, UserRound } from "lucide-react";
+import { AppWindow, ChevronDown, KeyRound, LogOut, Megaphone, Smartphone, UserRound } from "lucide-react";
 import { type Profile } from "@workspace/api-client-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { initials } from "@/lib/initials";
+import { isInstalledApp } from "@/lib/phone-app";
 import { canManageAnnouncements } from "@/lib/roles";
 
 // The signed-in user's picture, opening their account pages and Log out.
@@ -74,6 +75,11 @@ export function AccountMenu({ profile, rail = false }: { profile?: Profile; rail
         {canManageAnnouncements(profile) && (
           <DropdownMenuItem asChild className="cursor-pointer gap-2">
             <Link href="/manage/announcements"><Megaphone className="h-4 w-4" />Manage announcements</Link>
+          </DropdownMenuItem>
+        )}
+        {!isInstalledApp() && (
+          <DropdownMenuItem asChild className="cursor-pointer gap-2">
+            <Link href="/phone-app"><Smartphone className="h-4 w-4" />Get the phone app</Link>
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
