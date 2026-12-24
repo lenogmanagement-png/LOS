@@ -31,7 +31,7 @@ await setup.query(`CREATE SCHEMA "${namespace}"`);
 const tables = Object.values(schema).filter((value: any) => value?.[Symbol.for("drizzle:IsDrizzleTable")]).map((table: any) => table[Symbol.for("drizzle:Name")]) as string[];
 assert.ok(tables.includes("departments"), "Schema exports the department list table");
 for (const table of tables) {
-  if (["calendar_reminders", "notices", "general_info_settings", "general_info_files", "portal_messages"].includes(table)) continue;
+  if (["calendar_reminders", "notices", "general_info_settings", "general_info_files", "hr_documents", "portal_messages"].includes(table)) continue;
   await setup.query(`CREATE TABLE "${namespace}"."${table}" (LIKE public."${table}" INCLUDING ALL)`);
 }
 // LIKE copies serial defaults; replace them before any fixture insert so live sequences are untouched.
@@ -56,6 +56,9 @@ await pool.query(noticeMigration);
 const generalInfoMigration = await readFile(new URL("../../../lib/db/migrations/20261201_general_info.sql", import.meta.url), "utf8");
 await pool.query(generalInfoMigration);
 await pool.query(generalInfoMigration);
+const hrMigration = await readFile(new URL("../../../lib/db/migrations/20261224_hr_documents.sql", import.meta.url), "utf8");
+await pool.query(hrMigration);
+await pool.query(hrMigration);
 const messagesMigration = await readFile(new URL("../../../lib/db/migrations/20261201_portal_messages.sql", import.meta.url), "utf8");
 await pool.query(messagesMigration);
 await pool.query(messagesMigration);
@@ -191,6 +194,76 @@ test("General Info Admin can manage shared files without gaining other admin rig
   assert.equal((await request(manage, "staff", "PUT", title)).status, 403);
   assert.equal((await request(`${manage}/files/${file.id}`, "root", "DELETE")).status, 204);
   assert.deepEqual((await request("/general-info", "staff")).body.files, []);
+});
+
+test("HR Admin publishes the handbook, memos and policies; every employee can only read them", async () => {
+  const manage = "/manage/hr-documents";
+  const role = "hr_admin";
+  const pdf = "%PDF-1.7\nstaff handbook";
+  const send = (actor: string | undefined, method: string, path: string, query: Record<string, string>, body: string | Uint8Array) =>
+    fetch(`${base}${path}?${new URLSearchParams(query)}`, {
+      method, headers: { ...(actor ? { "x-test-user": actor } : {}), "content-type": "application/octet-stream" }, body,
+    });
+  const upload = (actor: string | undefined, section: string, name: string, body: string | Uint8Array = pdf) => send(actor, "POST", manage, { section, name }, body);
+
+  assert.equal((await request("/hr-documents")).status, 401);
+  assert.deepEqual((await request("/hr-documents", "staff")).body, { files: [] });
+  assert.equal((await upload(undefined, "memos", "memo.pdf")).status, 401);
+  // System Admin, Announcer and General Info Admin do not include HR.
+  for (const actor of ["staff", "manager", "victim"]) assert.equal((await upload(actor, "memos", "memo.pdf")).status, 403);
+  assert.equal((await updateRole({ roles: ["user", "general_info_admin"] }, "root", "staff")).status, 200);
+  assert.equal((await upload("staff", "memos", "memo.pdf")).status, 403);
+
+  const granted = await updateRole({ roles: ["user", role] }, "root", "staff");
+  assert.equal(granted.status, 200);
+  assert.equal(granted.body.role, "user");
+  assert.deepEqual((await updateRole({ role: "user" }, "root", "staff")).body.roles, ["user", role]);
+  assert.equal((await request("/users", "staff")).status, 403);
+  assert.equal((await request("/manage/general-info", "staff", "PUT", { title: "Taken over" })).status, 403);
+
+  assert.equal((await upload("staff", "payroll", "memo.pdf")).status, 400);
+  assert.equal((await upload("staff", "memos", "memo.pdf", "not a pdf")).status, 400);
+  assert.equal((await upload("staff", "memos", "memo.html", "<h1>Memo</h1>")).status, 400);
+  assert.equal((await upload("staff", "memos", "too-big.txt", new Uint8Array(25 * 1024 * 1024 + 1))).status, 413);
+  // Larger than a General info file may be.
+  const large = new Uint8Array(12 * 1024 * 1024).fill(32);
+  large.set(new TextEncoder().encode("%PDF-1.7"));
+  const saved = [];
+  for (const [section, name, body] of [["handbook", "Handbook.pdf", large], ["memos", "Memo 1.pdf", pdf], ["memos", "Memo 2.pdf", pdf], ["policies", "Leave.txt", "Leave policy"]] as const) {
+    const response = await upload("staff", section, name, body);
+    assert.equal(response.status, 201);
+    saved.push(await response.json());
+  }
+  const listed = (await request("/hr-documents", "victim")).body.files;
+  assert.deepEqual(listed, [...saved].reverse());
+  assert.deepEqual(listed.filter((file: any) => file.section === "memos").map((file: any) => file.name), ["Memo 2.pdf", "Memo 1.pdf"]);
+  assert.equal(Object.hasOwn(listed[0], "content"), false);
+
+  const [handbook, memo] = saved;
+  assert.equal((await fetch(`${base}/hr-documents/${memo.id}/content`)).status, 401);
+  const read = await fetch(`${base}/hr-documents/${handbook.id}/content`, { headers: { "x-test-user": "victim" } });
+  assert.equal(read.headers.get("content-type"), "application/pdf");
+  assert.equal(read.headers.get("x-content-type-options"), "nosniff");
+  assert.match(read.headers.get("content-disposition") ?? "", /^inline/);
+  assert.equal((await read.arrayBuffer()).byteLength, large.length);
+
+  assert.equal((await send("victim", "PUT", `${manage}/${memo.id}`, { name: "Memo.txt" }, "Changed")).status, 403);
+  const replaced = await send("staff", "PUT", `${manage}/${memo.id}`, { name: "Memo 1 corrected.txt" }, "Corrected");
+  assert.equal(replaced.status, 200);
+  const current = await replaced.json();
+  assert.deepEqual([current.id, current.section, current.name], [memo.id, "memos", "Memo 1 corrected.txt"]);
+  const download = await fetch(`${base}/hr-documents/${memo.id}/content?download=1`, { headers: { "x-test-user": "victim" } });
+  assert.match(download.headers.get("content-disposition") ?? "", /^attachment/);
+  assert.equal(await download.text(), "Corrected");
+
+  assert.equal((await request(`${manage}/${memo.id}`, "victim", "DELETE")).status, 403);
+  assert.equal((await request(`${manage}/${memo.id}`, "staff", "DELETE")).status, 204);
+  assert.equal((await request(`/hr-documents/${memo.id}/content`, "victim")).status, 404);
+  assert.equal((await updateRole({ roles: ["user"] }, "root", "staff")).status, 200);
+  assert.equal((await upload("staff", "memos", "memo.pdf")).status, 403);
+  assert.equal((await request(`${manage}/${handbook.id}`, "root", "DELETE")).status, 204);
+  const log = (await pool.query("SELECT action, count(*)::int n FROM audit_log WHERE target_type='hr_document' GROUP BY action ORDER BY action")).rows;
+  assert.deepEqual(log, [{ action: "hr_document.added", n: 4 }, { action: "hr_document.removed", n: 2 }, { action: "hr_document.replaced", n: 1 }]);
 });
 
 test("Signed-in staff can read notices and only announcement managers can change them", async () => {

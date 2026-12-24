@@ -41,7 +41,7 @@ try {
 }
 
 /** Signed-in portal pages: the only places the first sign-in card may appear (never sign-in or SSO hand-off). */
-const PORTAL_PAGES = /^\/(app|calendar|message|general-info|all-systems|account(\/.*)?|manage\/announcements)\/?$/;
+const PORTAL_PAGES = /^\/(app|calendar|message|general-info|hr|all-systems|account(\/.*)?|manage\/announcements)\/?$/;
 
 export interface RunState {
   lesson: Lesson;

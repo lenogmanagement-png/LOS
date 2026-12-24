@@ -22,6 +22,7 @@ import { SharedCalendar } from "@/components/shared-calendar";
 import { NoticeBoard } from "@/components/notice-board";
 import { AnnouncementRow } from "@/components/announcement-row";
 import { GettingStarted } from "@/components/getting-started";
+import { HrCard } from "@/components/hr-card";
 import { PhoneAppCard } from "@/components/phone-app-card";
 import { WelcomeBanner } from "@/components/welcome-banner";
 import { SystemsDirectory } from "@/components/systems-directory";
@@ -154,6 +155,7 @@ export default function App() {
             )}
 
             <GettingStarted />
+            <HrCard />
 
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(16.5rem,100%),1fr))] gap-5">
               <DevDiariesPanel />

@@ -26,6 +26,7 @@ export const AssignedRole = {
   superadmin: 'superadmin',
   announcer: 'announcer',
   general_info_admin: 'general_info_admin',
+  hr_admin: 'hr_admin',
 } as const;
 
 export interface Profile {
@@ -44,7 +45,7 @@ export interface Profile {
   /**
      * Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.
      * @minItems 1
-     * @maxItems 5
+     * @maxItems 6
      * @nullable
      */
   roles?: AssignedRole[] | null;
@@ -324,7 +325,7 @@ export interface RoleInput {
   /**
      * Complete set of selected roles. Send this field alone; role and announcer remain supported for older clients.
      * @minItems 1
-     * @maxItems 5
+     * @maxItems 6
      */
   roles?: AssignedRole[];
 }
@@ -932,6 +933,28 @@ export interface GeneralInfoTitle {
   title: string;
 }
 
+export type HrSection = typeof HrSection[keyof typeof HrSection];
+
+
+export const HrSection = {
+  handbook: 'handbook',
+  memos: 'memos',
+  policies: 'policies',
+} as const;
+
+export interface HrDocument {
+  id: number;
+  section: HrSection;
+  name: string;
+  contentType: string;
+  size: number;
+  updatedAt: string;
+}
+
+export interface HrDocuments {
+  files: HrDocument[];
+}
+
 export interface PortalMessage {
   /**
      * @minimum 1
@@ -1274,6 +1297,34 @@ name: string;
 };
 
 export type ReplaceGeneralInfoFileParams = {
+/**
+ * @minLength 1
+ * @maxLength 180
+ */
+name: string;
+};
+
+export type GetHrDocumentContentParams = {
+download?: GetHrDocumentContentDownload;
+};
+
+export type GetHrDocumentContentDownload = typeof GetHrDocumentContentDownload[keyof typeof GetHrDocumentContentDownload];
+
+
+export const GetHrDocumentContentDownload = {
+  NUMBER_1: '1',
+} as const;
+
+export type UploadHrDocumentParams = {
+section: HrSection;
+/**
+ * @minLength 1
+ * @maxLength 180
+ */
+name: string;
+};
+
+export type ReplaceHrDocumentParams = {
 /**
  * @minLength 1
  * @maxLength 180

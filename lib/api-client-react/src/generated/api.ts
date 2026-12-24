@@ -48,6 +48,7 @@ import type {
   GeneralInfoFile,
   GeneralInfoTitle,
   GetGeneralInfoFileContentParams,
+  GetHrDocumentContentParams,
   GetMyTmsTasksParams,
   HealthStatus,
   HomepagePreferences,
@@ -55,6 +56,8 @@ import type {
   HomepageShortcutInput,
   HomepageSystemsViewInput,
   HomepageTabInput,
+  HrDocument,
+  HrDocuments,
   ImportUsersInput,
   ImportUsersResult,
   IntegrationTestResult,
@@ -84,6 +87,7 @@ import type {
   PresenceEntry,
   Profile,
   ReplaceGeneralInfoFileParams,
+  ReplaceHrDocumentParams,
   ResetInput,
   ResetRequest,
   ResetResolution,
@@ -103,6 +107,7 @@ import type {
   SystemVisitPage,
   TmsTasks,
   UploadGeneralInfoFileParams,
+  UploadHrDocumentParams,
   UserDepartmentInput
 } from './api.schemas';
 
@@ -6192,6 +6197,410 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getDeleteGeneralInfoFileMutationOptions(options));
+    }
+
+export const getListHrDocumentsUrl = () => {
+
+
+
+
+  return `/api/hr-documents`
+}
+
+export const listHrDocuments = async ( options?: Parameters<typeof customFetch>[1]): Promise<HrDocuments> => {
+
+  return customFetch<HrDocuments>(getListHrDocumentsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListHrDocumentsQueryKey = () => {
+    return [
+    `/api/hr-documents`
+    ] as const;
+    }
+
+
+export const getListHrDocumentsQueryOptions = <TData = Awaited<ReturnType<typeof listHrDocuments>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listHrDocuments>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListHrDocumentsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listHrDocuments>>> = ({ signal }) => listHrDocuments({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listHrDocuments>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListHrDocumentsQueryResult = NonNullable<Awaited<ReturnType<typeof listHrDocuments>>>
+export type ListHrDocumentsQueryError = ErrorType<unknown>
+
+
+
+export function useListHrDocuments<TData = Awaited<ReturnType<typeof listHrDocuments>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listHrDocuments>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListHrDocumentsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetHrDocumentContentUrl = (id: number,
+    params?: GetHrDocumentContentParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/hr-documents/${id}/content?${stringifiedParams}` : `/api/hr-documents/${id}/content`
+}
+
+export const getHrDocumentContent = async (id: number,
+    params?: GetHrDocumentContentParams, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetHrDocumentContentUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetHrDocumentContentQueryKey = (id: number,
+    params?: GetHrDocumentContentParams,) => {
+    return [
+    `/api/hr-documents/${id}/content`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetHrDocumentContentQueryOptions = <TData = Awaited<ReturnType<typeof getHrDocumentContent>>, TError = ErrorType<unknown>>(id: number,
+    params?: GetHrDocumentContentParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getHrDocumentContent>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetHrDocumentContentQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getHrDocumentContent>>> = ({ signal }) => getHrDocumentContent(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getHrDocumentContent>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetHrDocumentContentQueryResult = NonNullable<Awaited<ReturnType<typeof getHrDocumentContent>>>
+export type GetHrDocumentContentQueryError = ErrorType<unknown>
+
+
+
+export function useGetHrDocumentContent<TData = Awaited<ReturnType<typeof getHrDocumentContent>>, TError = ErrorType<unknown>>(
+ id: number,
+    params?: GetHrDocumentContentParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getHrDocumentContent>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetHrDocumentContentQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUploadHrDocumentUrl = (params: UploadHrDocumentParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/manage/hr-documents?${stringifiedParams}` : `/api/manage/hr-documents`
+}
+
+export const uploadHrDocument = async (uploadHrDocumentBody: Blob,
+    params: UploadHrDocumentParams, options?: Parameters<typeof customFetch>[1]): Promise<HrDocument> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<HrDocument>(getUploadHrDocumentUrl(params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream', ...getHeaders(options?.headers) },
+    body: uploadHrDocumentBody
+  }
+);}
+
+
+
+
+
+export const getUploadHrDocumentMutationKey = () => ['uploadHrDocument'] as const;
+
+export const getUploadHrDocumentMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadHrDocument>>, TError,UploadHrDocumentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadHrDocument>>, TError,UploadHrDocumentMutationVariables, TContext> => {
+
+const mutationKey = getUploadHrDocumentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadHrDocument>>, UploadHrDocumentMutationVariables> = (props) => {
+          const {data,params} = props ?? {};
+
+          return  uploadHrDocument(data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadHrDocumentMutationResult = NonNullable<Awaited<ReturnType<typeof uploadHrDocument>>>
+    export type UploadHrDocumentMutationBody = BodyType<Blob>
+    export type UploadHrDocumentMutationError = ErrorType<unknown>
+    export type UploadHrDocumentMutationVariables = {data: BodyType<Blob>;params: UploadHrDocumentParams}
+
+    export const useUploadHrDocument = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadHrDocument>>, TError,UploadHrDocumentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof uploadHrDocument>>,
+        TError,
+        UploadHrDocumentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUploadHrDocumentMutationOptions(options));
+    }
+
+export const getReplaceHrDocumentUrl = (id: number,
+    params: ReplaceHrDocumentParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/manage/hr-documents/${id}?${stringifiedParams}` : `/api/manage/hr-documents/${id}`
+}
+
+export const replaceHrDocument = async (id: number,
+    replaceHrDocumentBody: Blob,
+    params: ReplaceHrDocumentParams, options?: Parameters<typeof customFetch>[1]): Promise<HrDocument> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<HrDocument>(getReplaceHrDocumentUrl(id,params),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/octet-stream', ...getHeaders(options?.headers) },
+    body: replaceHrDocumentBody
+  }
+);}
+
+
+
+
+
+export const getReplaceHrDocumentMutationKey = () => ['replaceHrDocument'] as const;
+
+export const getReplaceHrDocumentMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replaceHrDocument>>, TError,ReplaceHrDocumentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof replaceHrDocument>>, TError,ReplaceHrDocumentMutationVariables, TContext> => {
+
+const mutationKey = getReplaceHrDocumentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof replaceHrDocument>>, ReplaceHrDocumentMutationVariables> = (props) => {
+          const {id,data,params} = props ?? {};
+
+          return  replaceHrDocument(id,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReplaceHrDocumentMutationResult = NonNullable<Awaited<ReturnType<typeof replaceHrDocument>>>
+    export type ReplaceHrDocumentMutationBody = BodyType<Blob>
+    export type ReplaceHrDocumentMutationError = ErrorType<unknown>
+    export type ReplaceHrDocumentMutationVariables = {id: number;data: BodyType<Blob>;params: ReplaceHrDocumentParams}
+
+    export const useReplaceHrDocument = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replaceHrDocument>>, TError,ReplaceHrDocumentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof replaceHrDocument>>,
+        TError,
+        ReplaceHrDocumentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReplaceHrDocumentMutationOptions(options));
+    }
+
+export const getDeleteHrDocumentUrl = (id: number,) => {
+
+
+
+
+  return `/api/manage/hr-documents/${id}`
+}
+
+export const deleteHrDocument = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteHrDocumentUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteHrDocumentMutationKey = () => ['deleteHrDocument'] as const;
+
+export const getDeleteHrDocumentMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteHrDocument>>, TError,DeleteHrDocumentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteHrDocument>>, TError,DeleteHrDocumentMutationVariables, TContext> => {
+
+const mutationKey = getDeleteHrDocumentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteHrDocument>>, DeleteHrDocumentMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteHrDocument(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteHrDocumentMutationResult = NonNullable<Awaited<ReturnType<typeof deleteHrDocument>>>
+
+    export type DeleteHrDocumentMutationError = ErrorType<unknown>
+    export type DeleteHrDocumentMutationVariables = {id: number}
+
+    export const useDeleteHrDocument = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteHrDocument>>, TError,DeleteHrDocumentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteHrDocument>>,
+        TError,
+        DeleteHrDocumentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteHrDocumentMutationOptions(options));
     }
 
 export const getListPortalMessagesUrl = (params?: ListPortalMessagesParams,) => {
