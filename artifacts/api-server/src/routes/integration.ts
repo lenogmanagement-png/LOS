@@ -7,9 +7,10 @@ import { requireAccount, requireAdmin, writeGuard } from "../middlewares/auth";
 import { getIssuer, signIntegrationRequest, verifyIntegrationToken } from "../lib/sso";
 import { audit } from "../lib/audit";
 import { isHttpsUrl } from "../lib/urls";
+import { listStaff, parseStaffQuery, staffDirectoryClientIds } from "../lib/staff-directory";
 
 // Data connection between Lenog and connected systems. See docs/system-data-connection.md.
-// This revision only proves the connection both ways; data endpoints are added under /integration/v1 later.
+// /status proves the connection both ways; /staff is the one data endpoint, for allowlisted systems only.
 const router = Router();
 const parseId = (value: unknown) => {
   const id = Number(value);
@@ -25,7 +26,7 @@ const requireIntegrationClient: RequestHandler = async (req, res, next) => {
     const header = req.headers.authorization;
     if (!header?.startsWith("Bearer ")) throw new Error("Missing bearer token");
     const { clientId } = await verifyIntegrationToken(header.slice(7));
-    const [system] = await db.select({ id: systems.id, name: systems.name, enabled: systems.integrationEnabled })
+    const [system] = await db.select({ id: systems.id, name: systems.name, clientId: systems.clientId, enabled: systems.integrationEnabled })
       .from(systems).where(eq(systems.clientId, clientId));
     if (!system?.enabled) throw new Error("Connection off");
     res.locals.integrationSystem = system;
@@ -38,6 +39,15 @@ const requireIntegrationClient: RequestHandler = async (req, res, next) => {
 router.get("/integration/v1/status", integrationLimiter, requireIntegrationClient, (_req, res) => {
   const system = res.locals.integrationSystem;
   res.json({ ok: true, issuer: getIssuer(), system: { id: system.id, name: system.name }, time: new Date().toISOString() });
+});
+
+// Everyone registered in Lenog, for systems named in LOS_STAFF_DIRECTORY_CLIENT_IDS (HRMS).
+router.get("/integration/v1/staff", integrationLimiter, requireIntegrationClient, async (req, res) => {
+  const system = res.locals.integrationSystem;
+  if (!staffDirectoryClientIds().includes(system.clientId)) { res.status(403).json({ error: "forbidden_resource" }); return; }
+  const query = parseStaffQuery(req.query);
+  if (!query) { res.status(400).json({ error: "invalid_query" }); return; }
+  res.json(await listStaff(system.id, query));
 });
 
 const INVALID_INTEGRATION = "Enter the system's API address starting with https://, or leave it empty.";
