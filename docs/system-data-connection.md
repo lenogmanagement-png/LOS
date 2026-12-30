@@ -1,12 +1,13 @@
 # System data connection (Lenog ⇄ connected systems)
 
 Server-to-server connection between Lenog and a connected system such as ODOS. Each app keeps its own
-database; they talk only through these APIs. This revision **only proves the connection both ways**.
-Data endpoints are added later under `/api/integration/v1`.
+database; they talk only through these APIs. `/status` proves the connection both ways. The one data
+endpoint a system can read is the staff list for HRMS (below).
 
 Decisions so far (2026-10-23, owner):
 - ODOS is the first system. Data flows both ways, and the system fetches when it needs data (no webhooks).
-- When a staff directory is added, it lists **only people who have access to that system** in Lenog.
+- A staff directory lists **only people who have access to that system** in Lenog. **Exception (2026-12-30, owner): HRMS** gets everyone
+  registered in Lenog, because every Lenog user must be registered in HRMS. Other systems get no staff list.
 - Lenog roles never reach connected systems (existing rule), and neither do passwords, hashes or Clerk IDs.
 
 ## Turning it on
@@ -47,6 +48,22 @@ Authorization: Bearer <access_token>
 
 Integration tokens have the audience `{issuer}/integration` and `sub` = the client ID. They are rejected at
 `/oidc/userinfo`, and user access tokens and ID tokens are rejected at `/integration/v1`. Limit: 120 requests per minute per address.
+
+### Staff list (HRMS only, 2026-12-30)
+
+```
+GET {issuer}/integration/v1/staff?limit=1..500&cursor=<nextCursor>
+Authorization: Bearer <access_token>
+→ 200 { "items": [ { "id", "email", "fullName", "department": string | null, "hasAccess": boolean } ], "nextCursor": string | null }
+→ 403 { "error": "forbidden_resource" }   (this system is not on the list below)
+→ 400 { "error": "invalid_query" }
+```
+
+- Everyone registered in Lenog and not deleted, ordered by `id`. `id` is the person's `sub` at sign-in. `hasAccess` says whether they may open the calling system.
+- Never Lenog roles, passwords, recovery data or phone numbers.
+- Only systems whose client ID is in `LOS_STAFF_DIRECTORY_CLIENT_IDS` (comma separated) may call it. Unset means nobody can.
+  Their data connection must be ticked as well. HRMS reads it to register missing people with no access; it grants nothing in Lenog.
+- Tests: `pnpm run test:staff-directory`.
 
 ## Lenog → system
 
