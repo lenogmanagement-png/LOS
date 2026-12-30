@@ -13,7 +13,7 @@ export const HealthCheckResponse = zod.object({
 
 
 
-export const getProfileResponseRolesMax = 5;
+export const getProfileResponseRolesMax = 6;
 
 
 
@@ -24,12 +24,12 @@ export const GetProfileResponse = zod.object({
   "role": zod.enum(['user', 'sysadmin', 'superadmin']),
   "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.'),
   "departmentId": zod.number().int().min(1).nullish().describe('Department selected from the administrator-maintained department list; null means not assigned.'),
-  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer', 'general_info_admin'])).min(1).max(getProfileResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
+  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer', 'general_info_admin', 'hr_admin'])).min(1).max(getProfileResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
 })
 
 
 
-export const listUsersResponseRolesMax = 5;
+export const listUsersResponseRolesMax = 6;
 
 
 
@@ -40,7 +40,7 @@ export const ListUsersResponseItem = zod.object({
   "role": zod.enum(['user', 'sysadmin', 'superadmin']),
   "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.'),
   "departmentId": zod.number().int().min(1).nullish().describe('Department selected from the administrator-maintained department list; null means not assigned.'),
-  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer', 'general_info_admin'])).min(1).max(listUsersResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
+  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer', 'general_info_admin', 'hr_admin'])).min(1).max(listUsersResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
 })
 export const ListUsersResponse = zod.array(ListUsersResponseItem)
 
@@ -62,7 +62,7 @@ export const CreateUserBody = zod.object({
 })
 
 
-export const createUserResponseRolesMax = 5;
+export const createUserResponseRolesMax = 6;
 
 
 
@@ -73,7 +73,7 @@ export const CreateUserResponse = zod.object({
   "role": zod.enum(['user', 'sysadmin', 'superadmin']),
   "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.'),
   "departmentId": zod.number().int().min(1).nullish().describe('Department selected from the administrator-maintained department list; null means not assigned.'),
-  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer', 'general_info_admin'])).min(1).max(createUserResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
+  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer', 'general_info_admin', 'hr_admin'])).min(1).max(createUserResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
 })
 
 
@@ -188,18 +188,18 @@ export const SetUserRoleParams = zod.object({
   "id": zod.coerce.string()
 })
 
-export const setUserRoleBodyRolesMax = 5;
+export const setUserRoleBodyRolesMax = 6;
 
 
 
 export const SetUserRoleBody = zod.object({
   "role": zod.enum(['user', 'sysadmin', 'superadmin']).optional(),
   "announcer": zod.boolean().optional(),
-  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer', 'general_info_admin'])).min(1).max(setUserRoleBodyRolesMax).optional().describe('Complete set of selected roles. Send this field alone; role and announcer remain supported for older clients.')
+  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer', 'general_info_admin', 'hr_admin'])).min(1).max(setUserRoleBodyRolesMax).optional().describe('Complete set of selected roles. Send this field alone; role and announcer remain supported for older clients.')
 })
 
 
-export const setUserRoleResponseRolesMax = 5;
+export const setUserRoleResponseRolesMax = 6;
 
 
 
@@ -210,7 +210,7 @@ export const SetUserRoleResponse = zod.object({
   "role": zod.enum(['user', 'sysadmin', 'superadmin']),
   "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.'),
   "departmentId": zod.number().int().min(1).nullish().describe('Department selected from the administrator-maintained department list; null means not assigned.'),
-  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer', 'general_info_admin'])).min(1).max(setUserRoleResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
+  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer', 'general_info_admin', 'hr_admin'])).min(1).max(setUserRoleResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
 })
 
 
@@ -1259,7 +1259,7 @@ export const SetUserDepartmentBody = zod.object({
 })
 
 
-export const setUserDepartmentResponseRolesMax = 5;
+export const setUserDepartmentResponseRolesMax = 6;
 
 
 
@@ -1270,7 +1270,7 @@ export const SetUserDepartmentResponse = zod.object({
   "role": zod.enum(['user', 'sysadmin', 'superadmin']),
   "announcer": zod.boolean().optional().describe('Additional announcement-management permission; does not change the primary role.'),
   "departmentId": zod.number().int().min(1).nullish().describe('Department selected from the administrator-maintained department list; null means not assigned.'),
-  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer', 'general_info_admin'])).min(1).max(setUserDepartmentResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
+  "roles": zod.array(zod.enum(['user', 'sysadmin', 'superadmin', 'announcer', 'general_info_admin', 'hr_admin'])).min(1).max(setUserDepartmentResponseRolesMax).nullish().describe('Explicit selected roles, or null for legacy accounts using role plus announcer. Effective administrative access uses the highest selected administrative role.')
 })
 
 
@@ -1593,6 +1593,89 @@ export const DeleteGeneralInfoFileParams = zod.object({
 })
 
 export const DeleteGeneralInfoFileResponse = zod.void()
+
+
+export const ListHrDocumentsResponse = zod.object({
+  "files": zod.array(zod.object({
+  "id": zod.number().int(),
+  "section": zod.enum(['handbook', 'memos', 'policies']),
+  "name": zod.string(),
+  "contentType": zod.string(),
+  "size": zod.number().int(),
+  "updatedAt": zod.string()
+}))
+})
+
+
+export const getHrDocumentContentPathIdMax = 2147483647;
+
+
+
+export const GetHrDocumentContentParams = zod.object({
+  "id": zod.coerce.number().int().min(1).max(getHrDocumentContentPathIdMax)
+})
+
+export const GetHrDocumentContentQueryParams = zod.object({
+  "download": zod.enum(['1']).optional()
+})
+
+export const GetHrDocumentContentResponse = zod.string()
+
+
+export const uploadHrDocumentQueryNameMax = 180;
+
+
+
+export const UploadHrDocumentQueryParams = zod.object({
+  "section": zod.enum(['handbook', 'memos', 'policies']),
+  "name": zod.coerce.string().min(1).max(uploadHrDocumentQueryNameMax)
+})
+
+export const UploadHrDocumentResponse = zod.object({
+  "id": zod.number().int(),
+  "section": zod.enum(['handbook', 'memos', 'policies']),
+  "name": zod.string(),
+  "contentType": zod.string(),
+  "size": zod.number().int(),
+  "updatedAt": zod.string()
+})
+
+
+export const replaceHrDocumentPathIdMax = 2147483647;
+
+
+
+export const ReplaceHrDocumentParams = zod.object({
+  "id": zod.coerce.number().int().min(1).max(replaceHrDocumentPathIdMax)
+})
+
+export const replaceHrDocumentQueryNameMax = 180;
+
+
+
+export const ReplaceHrDocumentQueryParams = zod.object({
+  "name": zod.coerce.string().min(1).max(replaceHrDocumentQueryNameMax)
+})
+
+export const ReplaceHrDocumentResponse = zod.object({
+  "id": zod.number().int(),
+  "section": zod.enum(['handbook', 'memos', 'policies']),
+  "name": zod.string(),
+  "contentType": zod.string(),
+  "size": zod.number().int(),
+  "updatedAt": zod.string()
+})
+
+
+export const deleteHrDocumentPathIdMax = 2147483647;
+
+
+
+export const DeleteHrDocumentParams = zod.object({
+  "id": zod.coerce.number().int().min(1).max(deleteHrDocumentPathIdMax)
+})
+
+export const DeleteHrDocumentResponse = zod.void()
 
 
 export const listPortalMessagesQueryBeforeMax = 2147483647;

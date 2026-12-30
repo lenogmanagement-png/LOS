@@ -14,4 +14,5 @@ export const AssignedRole = {
   superadmin: 'superadmin',
   announcer: 'announcer',
   general_info_admin: 'general_info_admin',
+  hr_admin: 'hr_admin',
 } as const;

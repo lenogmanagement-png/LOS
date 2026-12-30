@@ -270,6 +270,12 @@ const FILES = (): DemoFile[] => [
   { id: 900402, name: DEMO_FILE.holidays, contentType: "text/csv", size: FILE_CONTENT[900402].length, updatedAt: at(-20 * DAY) },
 ];
 
+const HR_FILES = () => [
+  { id: 900501, section: "handbook", name: "Employee Handbook (demo).txt", contentType: "text/plain", size: 2048, updatedAt: at(-30 * DAY) },
+  { id: 900502, section: "memos", name: "Memo on public holidays (demo).txt", contentType: "text/plain", size: 1024, updatedAt: at(-6 * DAY) },
+  { id: 900503, section: "policies", name: "Leave policy (demo).txt", contentType: "text/plain", size: 1536, updatedAt: at(-45 * DAY) },
+];
+
 export const CHAT_QUESTION_BY = DEMO_PEOPLE.meiLing;
 
 const MESSAGES = () => {
@@ -525,6 +531,15 @@ export function registerPortalFixtures(routes: Routes, ctx: SandboxContext): voi
   routes.add("DELETE", "/api/manage/general-info/files/:id", (_req, m) => {
     info.files = info.files.filter(f => String(f.id) !== m[1]);
     return noContent();
+  });
+
+  // HR documents: read only in the lessons.
+  const hrFiles = HR_FILES();
+  routes.get("/api/hr-documents", () => ({ files: hrFiles }));
+  routes.add("GET", "/api/hr-documents/:id/content", (_req, m) => {
+    const file = hrFiles.find(f => String(f.id) === m[1]);
+    if (!file) return notFound("File");
+    return { status: 200, body: `${file.name}\n\nThis is a demo file for the tutorial.`, contentType: "text/plain; charset=utf-8" };
   });
 
   // Shared chat.

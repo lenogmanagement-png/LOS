@@ -28,6 +28,7 @@ export * from "./announcements";
 export * from "./calendar-reminders";
 export * from "./notices";
 export * from "./general-info";
+export * from "./hr-documents";
 export * from "./portal-messages";
 export * from "./login-tracking";
 

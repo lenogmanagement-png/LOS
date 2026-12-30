@@ -2328,6 +2328,211 @@
         }
       }
     },
+    "/hr-documents": {
+      "get": {
+        "operationId": "listHrDocuments",
+        "responses": {
+          "200": {
+            "description": "Employee Handbook, memo and policy file metadata, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HrDocuments"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/hr-documents/{id}/content": {
+      "get": {
+        "operationId": "getHrDocumentContent",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File bytes",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/manage/hr-documents": {
+      "post": {
+        "operationId": "uploadHrDocument",
+        "parameters": [
+          {
+            "name": "section",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/HrSection"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Uploaded file metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HrDocument"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/manage/hr-documents/{id}": {
+      "put": {
+        "operationId": "replaceHrDocument",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated file metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HrDocument"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteHrDocument",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "File removed"
+          }
+        }
+      }
+    },
     "/messages": {
       "get": {
         "operationId": "listPortalMessages",
@@ -2649,7 +2854,7 @@
               "null"
             ],
             "minItems": 1,
-            "maxItems": 5,
+            "maxItems": 6,
             "uniqueItems": true,
             "items": {
               "$ref": "#/components/schemas/AssignedRole"
@@ -3245,7 +3450,7 @@
           "roles": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 5,
+            "maxItems": 6,
             "uniqueItems": true,
             "items": {
               "$ref": "#/components/schemas/AssignedRole"
@@ -4244,7 +4449,8 @@
           "sysadmin",
           "superadmin",
           "announcer",
-          "general_info_admin"
+          "general_info_admin",
+          "hr_admin"
         ]
       },
       "SystemIntegrationInput": {
@@ -4572,6 +4778,59 @@
           },
           "updatedAt": {
             "type": "string"
+          }
+        }
+      },
+      "HrSection": {
+        "type": "string",
+        "enum": [
+          "handbook",
+          "memos",
+          "policies"
+        ]
+      },
+      "HrDocument": {
+        "type": "object",
+        "required": [
+          "id",
+          "section",
+          "name",
+          "contentType",
+          "size",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "section": {
+            "$ref": "#/components/schemas/HrSection"
+          },
+          "name": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        }
+      },
+      "HrDocuments": {
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HrDocument"
+            }
           }
         }
       },

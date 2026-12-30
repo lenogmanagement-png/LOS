@@ -76,7 +76,7 @@ router.put("/users/:id/role", writeGuard, requireAccount, requireAdmin, async (r
     // Preserve the old single-role API while keeping explicit selections consistent.
     const nextRoles = roles ?? (target.roles ? [
       ...(role !== undefined
-        ? [role, ...target.roles.filter(value => value === "general_info_admin")]
+        ? [role, ...target.roles.filter(value => value === "general_info_admin" || value === "hr_admin")]
         : target.roles.filter(value => value !== "announcer")),
       ...(nextAnnouncer ? ["announcer" as const] : []),
     ] : null);

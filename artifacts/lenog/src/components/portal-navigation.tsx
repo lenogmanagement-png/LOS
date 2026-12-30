@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpenCheck, CalendarDays, FileText, House, LayoutGrid, Menu, MessagesSquare, type LucideIcon } from "lucide-react";
+import { BookOpenCheck, BookUser, CalendarDays, FileText, House, LayoutGrid, Menu, MessagesSquare, type LucideIcon } from "lucide-react";
 import { Link, useLocation, useRouter } from "wouter";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,7 @@ const mainPages: PortalPage[] = [
 ];
 const otherPages: PortalPage[] = [
   { href: "/general-info", label: "General info", icon: FileText },
+  { href: "/hr", label: "HR", icon: BookUser },
   { href: "/dev-diaries", label: "Max Dev Diaries", icon: BookOpenCheck },
 ];
 

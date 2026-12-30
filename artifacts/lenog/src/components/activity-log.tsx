@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { initials } from "@/lib/initials";
+import { hrSectionName } from "@/lib/hr-sections";
 import { roleLabel } from "@/lib/roles";
 import { ease } from "@/lib/motion";
 
@@ -165,6 +166,12 @@ function describe(entry: AuditEntry): Described {
       return { text: <>replaced {target} in General info</>, icon: Upload, tone: "brand" };
     case "general_info.file_removed":
       return { text: <>removed {target} from General info</>, icon: Trash2, tone: "red" };
+    case "hr_document.added":
+      return { text: <>added {target} to {hrSectionName(details.section)}</>, icon: Upload, tone: "green" };
+    case "hr_document.replaced":
+      return { text: <>replaced {target} in {hrSectionName(details.section)}</>, icon: Upload, tone: "brand" };
+    case "hr_document.removed":
+      return { text: <>removed {target} from {hrSectionName(details.section)}</>, icon: Trash2, tone: "red" };
     case "portal_message.removed":
       return { text: <>removed a shared chat message from {target}</>, icon: Trash2, tone: "red" };
     case "superadmin.setup":

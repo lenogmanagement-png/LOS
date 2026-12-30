@@ -17,11 +17,15 @@ export const assignedRoleLabels: Record<AssignedRole, string> = {
   ...roleLabels,
   announcer: "Announcer",
   general_info_admin: "General Info Admin",
+  hr_admin: "HR Admin",
 };
 export const roleLabel = (role: string) => assignedRoleLabels[role as AssignedRole] ?? role;
 
 export const canManageGeneralInfo = (account: { role: string; roles?: AssignedRole[] | null }) =>
   account.role === "superadmin" || account.roles?.includes("general_info_admin") === true;
+
+export const canManageHrDocuments = (account: { role: string; roles?: AssignedRole[] | null }) =>
+  account.role === "superadmin" || account.roles?.includes("hr_admin") === true;
 
 export function assignedRoles(account: { role: string; announcer?: boolean; roles?: AssignedRole[] | null }): AssignedRole[] {
   return account.roles ?? [account.role as Role, ...(account.announcer ? ["announcer" as const] : [])];
